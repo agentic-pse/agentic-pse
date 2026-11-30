@@ -116,6 +116,13 @@ Coated & Higher than the reference \\
             "The landscape index tracks vegetation. We measured the cutting-edge radius.\n"
             "The test recorded a paradigm shift.\n"
             "Here is a revised version: uptake fell.\n"
+            "The median was not only lower\n"
+            "but also less variable.\n"
+            "The label was\n"
+            "Additionally Treated throughout.\n"
+            "There was a significant increase in uptake. The paired t-test gave p = 0.004.\n"
+            "A paired permutation test showed a significant difference.\n"
+            "At pressure p = 1 bar we observed a significant increase in yield.\n"
         )
         (self.root / "paper.tex").write_text(
             "The result sheds light on the mechanism.\n"
@@ -133,11 +140,13 @@ Coated & Higher than the reference \\
             ("paper.md:2", "not only reduced scatter but also"),
             ("paper.md:7", "significantly higher"),
             ("paper.md:10", "Here is a revised version"),
+            ("paper.md:11", "not only lower but also"),
+            ("paper.md:17", "significant increase"),
             ("paper.tex:1", "sheds light on"),
         ):
             self.assertIn(f"{location}: warning: writing tell {tell!r}", output)
         kinds = json.loads(self.run_checker("--summary-json", paths=paths))["kinds"]
-        self.assertEqual(7, kinds.get("writing-tell"), output)
+        self.assertEqual(9, kinds.get("writing-tell"), output)
 
     def test_print_form_in_standalone_printing_commands(self):
         (self.root / "paper.tex").write_text(

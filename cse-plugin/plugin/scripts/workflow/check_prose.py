@@ -78,7 +78,8 @@ WRITING_TELL_PATTERNS = {
 TRANSITIONS = {"Moreover", "Furthermore", "Additionally"}
 SENTENCE_START = re.compile(r"(?:^\s*(?:[-*+]\s+|\d+\.\s+)?|[.!?][”’\"')\]]*\s+)\Z")
 STATISTICAL_EVIDENCE = re.compile(
-    r"\b(?:p\s*(?:[=<>≤≥]|-values?\b)|confidence interval|credible interval|"
+    r"\b(?:p\s*(?:[=<>≤≥]\s*(?:0?\.\d|\d(?:\.\d+)?\s*(?:[eE]-|(?:×|x|\\times)\s*10))|-values?\b)|"
+    r"confidence interval|credible interval|permutation test|likelihood[- ]ratio test|"
     r"statistically|statistical significance|significance level|"
     r"anova|mann[–-]whitney|wilcoxon|kruskal[–-]wallis|chi[ -]square|"
     r"[tfz][ -]test|fisher['’]s exact test|(?:CI|CrI)\s*[\[(])",
@@ -320,16 +321,23 @@ def writing_tells(path, lines, rules, exceptions, changed):
     for number, line in lines.items():
         if changed is not None and not changed(path, number, number):
             continue
+        # Join the next line so a soft wrap cannot split a phrase; report only matches that start here.
+        text = line + " " + lines.get(number + 1, "")
         for term, pattern, prefer in rules:
-            for match in pattern.finditer(line):
-                if occurrence_is_excepted(line, match.start(), match.end(), exceptions):
+            for match in pattern.finditer(text):
+                if match.start() >= len(line) or occurrence_is_excepted(text, match.start(), match.end(), exceptions):
                     continue
-                if term in TRANSITIONS and not (match[0] == term and SENTENCE_START.search(line[:match.start()])):
-                    continue
+                if term in TRANSITIONS:
+                    before = line[:match.start()]
+                    if not before.strip():  # at a line start, the previous line must end a sentence
+                        before = lines.get(number - 1, "") + " " + before
+                    if not (match[0] == term and SENTENCE_START.search(before)):
+                        continue
                 if term in {"significant", "significantly"}:
-                    before = lines.get(number - 1, "") + " " + line[:match.start()]
-                    after = line[match.end():] + " " + lines.get(number + 1, "")
-                    nearby = SENTENCE_END.split(before)[-1] + match[0] + SENTENCE_END.split(after, maxsplit=1)[0]
+                    before = lines.get(number - 1, "") + " " + text[:match.start()]
+                    after = text[match.end():] + " " + lines.get(number + 2, "")
+                    # The test may be reported in the same sentence or the next one.
+                    nearby = SENTENCE_END.split(before)[-1] + match[0] + " ".join(SENTENCE_END.split(after, maxsplit=2)[:2])
                     if STATISTICAL_EVIDENCE.search(nearby):
                         continue
                 yield Finding(path, str(number), "writing-tell",
