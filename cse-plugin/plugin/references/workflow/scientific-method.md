@@ -39,7 +39,7 @@ Create no empty documents to satisfy a shape.
 
 Keep these questions distinct. Agreement with an experiment does not prove the code, and convergence does not prove the physical model.
 
-**Calibration is not validation** (AIAA definitions as quoted by Oberkampf and Trucano 2002): fitting parameters to data is calibration; validation compares the model with data it was not fitted to, for a stated use and range. When every data set was fitted, say so.
+**Calibration is not validation** (AIAA definitions as quoted by Oberkampf and Trucano 2002). Treat data used to select the model form, fit parameters, tune settings, or choose or fit preprocessing as development data, and validate transfer for the stated use and range on an entire held-out experimental series, tracing copies and derived values so they stay on the same side of the split. When every data set was fitted, say so.
 
 ## Model adoption and comparison
 
@@ -51,7 +51,8 @@ Weigh candidates in this order:
 3. Aggregate metrics.
 
 Run a cheap downstream test that would settle the choice before closing a
-candidate. State the recommendation as a physical tradeoff.
+candidate. When two factors always change together, report the joint contrast
+and leave their individual effects unresolved. State the recommendation as a physical tradeoff.
 
 Label each reported deviation as **correlation, prediction, or extrapolation**
 by its relation to the fit (Kontogeorgis et al. 2021). A predictive claim rests

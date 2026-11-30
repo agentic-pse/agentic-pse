@@ -22,9 +22,9 @@ Use the smallest set that can expose plausible scientific corruption:
 
 - reproduction of published model values (agreement with experimental data is a reported comparison, not a test);
 - analytic or manufactured solutions;
-- conservation and dimensional invariants;
+- conservation and dimensional invariants, plus a known physical reference state for model-dependent conversions;
 - symmetry, limiting behavior, monotonicity, and other metamorphic relations;
-- grid, step, sample, or solver convergence;
+- grid, step, sample, or solver convergence, with independent mesh and timestep refinement when attributing the error could change the conclusion;
 - cross-method or independent-implementation comparison;
 - parameter sensitivity and uncertainty propagation;
 - previous-failure cases for demonstrated numerical failures;
