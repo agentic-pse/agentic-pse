@@ -8,7 +8,7 @@ metadata:
   cse-tags: "workflow"
   cse-routing:
     direct: [operating-model, scientific-method]
-    conditional: [code-surface-review, github-and-git, decision-records, dependent-scientific-changes, numerical-testing]
+    conditional: [code-surface-review, github-and-git, decision-records, dependent-scientific-changes, numerical-testing, streamlining, flowsheets]
 ---
 
 # Design work
@@ -20,6 +20,11 @@ deletion. Activate [decision-records](../../references/workflow/decision-records
 a consequential alternative and [dependent-scientific-changes](../../references/workflow/dependent-scientific-changes.md) for real leaf
 dependencies. Activate [github-and-git](../../references/workflow/github-and-git.md) when tracker publication or Git state is part of the
 endpoint.
+
+Activate [streamlining](../../references/workflow/streamlining.md) for path
+consolidation or deliverable-led cleanup. Activate
+[flowsheets](../../references/workflow/flowsheets.md) for process structure,
+degrees of freedom, or campaign design.
 
 Define the question, model, assumptions, inputs, domain, method, sources,
 reference cases, outputs, claims, limitations, and checks. Name a correctness

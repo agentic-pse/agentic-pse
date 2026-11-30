@@ -8,7 +8,7 @@ metadata:
   cse-tags: "workflow"
   cse-routing:
     direct: [operating-model, failure-triage]
-    conditional: [scientific-method, numerical-testing]
+    conditional: [scientific-method, numerical-testing, flowsheets]
 ---
 
 # Diagnose numerical behavior
@@ -17,6 +17,8 @@ Read first: [operating-model](../../references/workflow/operating-model.md), [fa
 
 For expensive or unexpectedly slow runs, apply the
 [run-cost rule](../../references/workflow/failure-triage.md#run-cost-plausibility).
+Activate [flowsheets](../../references/workflow/flowsheets.md) when
+diagnosing process degrees of freedom, initialization, or campaign behavior.
 
 Apply the shared [decision-frontier rule](../../references/workflow/operating-model.md#decision-frontier-handoff-and-reference-reuse) after inspection to an unresolved causal
 distinction or the smallest bounded next probe.

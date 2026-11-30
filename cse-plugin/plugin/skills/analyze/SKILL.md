@@ -8,7 +8,7 @@ metadata:
   cse-tags: "workflow"
   cse-routing:
     direct: [operating-model, scientific-method]
-    conditional: [numerical-testing, failure-triage, analysis-sets]
+    conditional: [numerical-testing, failure-triage, analysis-sets, flowsheets]
 ---
 
 # Analyze results
@@ -20,6 +20,8 @@ tolerance checks; [failure-triage](../../references/workflow/failure-triage.md) 
 and its [run-cost rule](../../references/workflow/failure-triage.md#run-cost-plausibility)
 for expensive or unexpectedly slow runs; and
 [analysis-sets](../../references/workflow/analysis-sets.md) for retained analysis ownership.
+Activate [flowsheets](../../references/workflow/flowsheets.md) for process
+optimization, uncertainty campaigns, or balance and cost claims.
 Use
 `cse:plot` when an installed rendering capability is required and
 `cse:data` after checking the data capability and retained-input authority, columns,

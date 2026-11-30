@@ -7,7 +7,7 @@ metadata:
   cse-tags: "audit"
   cse-routing:
     direct: [operating-model, BANNED]
-    conditional: [retrospective, numerical-testing]
+    conditional: [retrospective, numerical-testing, streamlining]
 ---
 
 # Audit CSE practice
@@ -26,6 +26,8 @@ For an ordinary audit, inspect the requested repository or folder read-only. Thi
 audit, not scientific Review: judge whether the work stays centered on the
 question, model, method, calculation, retained values, numerical behavior, and
 interpretation. Do not grade scientific truth or apply edits.
+Use [streamlining](../../references/workflow/streamlining.md) for consolidation
+or cleanup that traces back from deliverables.
 
 Inspect active source, tests, instructions, configuration, analyses, and documentation. Skip vendored, generated, cache, and historical result archives
 unless the user includes them. Use `rg`, file and row counts, callers, and Git
@@ -58,6 +60,22 @@ Hunt for:
   [materiality scale](../../references/workflow/numerical-testing.md#fitness-for-purpose); and
 - existing generators, templates, or check seams that repeatedly recreate or
   permit the same problem.
+
+## Measure streamlining symptoms
+
+Report these measures where applicable to the inspected scope. Treat search
+matches as candidates and record missing evidence as unresolved.
+
+| Symptom | Measure |
+|---|---|
+| Parallel builders or paths | Diff paths and list the differences that change the physics |
+| Undeclared degrees of freedom | Count existence probes, ad hoc model attributes, and case-name branches |
+| Repeated values | Count definition sites per constant and flag conflicting values |
+| Inverted dependencies | Count library imports of analysis scripts |
+| Unreachable work | List and count files unreachable from retained deliverables |
+| Superseded copies | List files and labels marked old, superseded, or legacy |
+| Missing or wide bounds | Compare decision variable bounds with the tested window |
+| Campaign cost | Project wall time from retained timings by family. Flag immaterial families |
 
 ## Trace numerical limits
 

@@ -8,7 +8,7 @@ metadata:
   cse-tags: "workflow"
   cse-routing:
     direct: [operating-model, code-surface-review]
-    conditional: [scientific-method, numerical-testing, failure-triage, github-and-git, cse-pi-worker]
+    conditional: [scientific-method, numerical-testing, failure-triage, github-and-git, cse-pi-worker, streamlining]
 ---
 
 # Build methods
@@ -22,6 +22,8 @@ and its [run-cost rule](../../references/workflow/failure-triage.md#run-cost-pla
 for expensive or unexpectedly slow builds or validation runs. Activate
 [github-and-git](../../references/workflow/github-and-git.md) for
 the issue, branch, or integration authority.
+Activate [streamlining](../../references/workflow/streamlining.md) when
+consolidating paths or retiring work traced from deliverables.
 
 Use the accepted Design handoff as authority. Inspect its formulation,
 reference case, implementation, callers, evidence, authority, and Git state.
