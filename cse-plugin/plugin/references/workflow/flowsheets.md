@@ -23,7 +23,10 @@ library so the model can run independently of any study.
 variable one declaration in the case record, with its admissible choices or
 bounds. Use [single scientific ownership](code-surface-review.md#semantic-ownership-pass)
 for constants, defaults, and bounds. Ad hoc model attributes and existence
-probes can hide an unrecorded decision.
+probes can hide an unrecorded decision. Check the assembled model against the
+record: a fully specified simulation has zero degrees of freedom, and an
+optimization frees only the declared decisions. A complete record does not
+prove that, since a feed or split can still be left free by accident.
 
 **Bound the significant range.** Set bounds from the tested property or
 chemistry window and physical limits. Wider bounds invite extrapolation
@@ -43,8 +46,10 @@ and re-solve the continuous problem at the chosen design. Use local
 derivatives for first-order sensitivities when appropriate
 ([Pyomo Sensitivity Toolbox](https://pyomo.readthedocs.io/en/6.11.0/explanation/analysis/sensitivity_toolbox.html)).
 Redesign per draw only when the design decision itself is under study.
-These methods answer different questions about operating response and design
-choice.
+State which question each draw answers. To report how the chosen design
+performs, fix installed sizes and committed settings and adjust only the
+controls the operating policy allows. Re-optimizing every continuous variable
+per draw instead reports how the optimum itself moves.
 
 **Perturb the physics.** Choose perturbations from the supported parameter
 uncertainty and check that they exercise the mechanism under study. A common
