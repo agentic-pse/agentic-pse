@@ -104,6 +104,41 @@ Coated & Higher than the reference \\
         self.assertNotIn("paragraph density", output)
         self.assertIn("Summary: 0 advisories", output)
 
+    def test_writing_tells_respect_literal_and_scientific_usage(self):
+        (self.root / "paper.md").write_text(
+            "Certainly! Moreover, the coating could possibly fail.\n"
+            "The comparison not only reduced scatter but also lowered the mean.\n"
+            'The authors wrote "Certainly!" in the margin.\n'
+            "The example contains `could possibly` and ``Here is a revised version``.\n"
+            "Landscape ecology uses a significant wave height threshold.\n"
+            "The treated group had significantly lower uptake (Mann–Whitney, p = 0.003).\n"
+            "The uptake was significantly higher.\n"
+            "The landscape index tracks vegetation. We measured the cutting-edge radius.\n"
+            "The test recorded a paradigm shift.\n"
+            "Here is a revised version: uptake fell.\n"
+        )
+        (self.root / "paper.tex").write_text(
+            "The result sheds light on the mechanism.\n"
+            r"Use \texttt{could possibly} to quote ``Certainly!''." "\n"
+        )
+        (self.root / "GLOSSARY.md").write_text(
+            "## Language\n\n**Paradigm shift**: A benchmark outcome label.\nSource: Benchmark manual.\n"
+        )
+        paths = ("paper.md", "paper.tex")
+        output = self.run_checker(paths=paths)
+        for location, tell in (
+            ("paper.md:1", "Certainly!"),
+            ("paper.md:1", "Moreover"),
+            ("paper.md:1", "could possibly"),
+            ("paper.md:2", "not only reduced scatter but also"),
+            ("paper.md:7", "significantly higher"),
+            ("paper.md:10", "Here is a revised version"),
+            ("paper.tex:1", "sheds light on"),
+        ):
+            self.assertIn(f"{location}: warning: writing tell {tell!r}", output)
+        kinds = json.loads(self.run_checker("--summary-json", paths=paths))["kinds"]
+        self.assertEqual(7, kinds.get("writing-tell"), output)
+
     def test_print_form_in_standalone_printing_commands(self):
         (self.root / "paper.tex").write_text(
             "\\section{Threshold at 1e-3}\n\\caption{Pressure at 2e-3}\n\\footnote{Calibration at 3e-3}\n"

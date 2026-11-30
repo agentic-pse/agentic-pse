@@ -20,8 +20,9 @@ language decisions. Activate [zotero-companion](../../references/sources/zotero-
 Use this tool only for a bounded data need. A repository-owned file with a
 matching retained snapshot and provenance hash needs no Companion probe.
 Search project records first; query or validate only the required table or
-record. Preserve source, transformation, parameter-set, uncertainty, unit,
-and basis identity. Use `data-query`, `schema-validate`, `wiki-manifest`, and
+record. Preserve source, transformation, parameter-set, uncertainty, unit, and
+basis identity, plus censoring status and limit to distinguish below-detection
+values from zero and missing values. Use `data-query`, `schema-validate`, `wiki-manifest`, and
 `wiki-lineage` only for the corresponding bounded authority or lineage need.
 Report rejected fields and missing evidence rather than repairing values
 silently, and never promote a review-stage record to a project conclusion.
