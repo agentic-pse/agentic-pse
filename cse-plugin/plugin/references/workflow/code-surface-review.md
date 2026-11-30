@@ -2,6 +2,8 @@
 
 Use this reference for Design, Build, and Review when scientific code is added,
 repaired, replaced, or removed.
+For consolidation and deliverable-led cleanup, activate
+[streamlining](streamlining.md).
 
 ## Earn every addition
 
@@ -129,7 +131,9 @@ For every added or materially changed scientific execution path, Review checks:
   Mapping keeps typed failure visible.
 - **Single scientific owner:** repeated equations, derivatives, limits,
   constants, bounds, tolerances, and physical defaults trace to their owner;
-  secondary views use that owner rather than inline repetition.
+  secondary views use that owner rather than inline repetition. Give each
+  shared constant one named definition with its source. Resolve disagreeing
+  copies against that source.
 - **Executable falsification:** each changed scientific branch or failure
   transition has the smallest result-level check that can expose its loss.
   Success cases do not replace missing-input, boundary, conditioning, or

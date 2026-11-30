@@ -89,10 +89,13 @@ constraint violation, or objective change and its size against the
 mechanism, such as a Jacobian that stays singular or ill-conditioned after
 scaling (with its condition number), a constraint violation that will not
 reduce, an active bound, a discontinuity, or a start outside the basin. If the
-returned point satisfies the equations to within that scale, it converged for
-every practical purpose and the status was wrong. If the mechanism is fixable,
-it is a defect to fix, as above. Only a case with a demonstrated mechanism is
-a numerical non-result, and it is reported with that mechanism.
+returned point satisfies the relevant convergence checks at that scale, report
+it as converged for the stated use.
+
+A feasible point can reproduce a reference objective while a stalled
+stationarity residual leaves optimality unproved. Report the useful point and
+the missing convergence evidence separately. Fix any correctable mechanism as
+above. Report a numerical non-result only with its demonstrated mechanism.
 
 Once at least one useful result exists, failed or incomplete cases may remain
 in the retained analysis to bound coverage. Distinguish execution boundaries,
@@ -107,6 +110,11 @@ time from a small representative timed probe or comparable prior runs. State
 the evidence, workload, scaling assumptions, and uncertainty in the existing
 task record. Check whether the estimate itself is plausible for the work; a
 slow prior run is not sufficient justification.
+
+For parallel campaigns, time a sample of each substantial case family at the
+planned worker count and project elapsed wall time. Set a budget before launch.
+If the projection exceeds it, re-prune proposed cases using
+[fitness for purpose](numerical-testing.md#fitness-for-purpose) before running.
 
 Treat an expected or observed duration far beyond that estimate, or beyond
 what the work plausibly needs, as a defect to diagnose before launching or

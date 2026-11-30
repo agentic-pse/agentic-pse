@@ -156,6 +156,23 @@ Materiality cuts both ways: a solver status or a missed agent-chosen tolerance
 does not make a failure either. A case is reported as failed only with
 [numerical proof of its cause](failure-triage.md#bound-the-claim).
 
+## Published-result replay
+
+Before a behavior-preserving refactor, establish a replay through the normal
+scientific entry points with the inputs and conditions of each published
+result. Rerun it after the change. A reported number passes when it rounds to
+the same printed value under the original reporting convention. This makes
+printed precision the no-change tolerance and preserves checks for distinct
+scientific risks.
+
+## Independent recomputation
+
+For review, recompute selected material claims from retained raw records
+independently of the code that produced them. For example, close a mass or
+energy balance from stream records or reconcile a total cost from its
+accounts. This can expose a shared implementation error in both the model
+output and its derived displays.
+
 ## Test order
 
 1. Encode the result-level expectation and show that the absent or faulty implementation cannot satisfy it.

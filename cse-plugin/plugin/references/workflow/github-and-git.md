@@ -120,6 +120,13 @@ nonmutating trial merge with `git merge-tree --write-tree`, perform the agreed
 scientific review, and use a squash merge when selected. Pull requests may merge
 independently; they need not be leaves or members of a larger set.
 
+## Retire work reversibly
+
+Before deleting superseded paths or retiring side studies, tag the commit
+that contains them as `archive/<name>`. Recoverable history preserves
+negative results and their provenance without keeping obsolete copies in
+the active tree.
+
 ## Closeout
 
 After the host confirms the pull request merged and the remote head is deleted:
