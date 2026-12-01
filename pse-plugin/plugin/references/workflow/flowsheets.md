@@ -79,8 +79,9 @@ range. Evaluate balance and constraint residuals in their original physical
 units so their magnitudes can be judged against the quantities they affect.
 See [IDAES scaling theory](https://idaes-pse.readthedocs.io/en/stable/explanations/scaling_toolbox/scaling_theory.html).
 
-**Initialize in stages.** Initialize units in stream order with recycles torn,
-using each outlet to initialize the next inlet. Close recycle loops in stages
+**Initialize in stages.** Seed each tear-stream inlet with an admissible guess,
+then initialize units in stream order with recycles torn, using each outlet to
+initialize the next inlet. See [Pyomo tear-stream guesses](https://pyomo.readthedocs.io/en/stable/explanation/modeling/network.html#guesses-and-fixing-variables). Close recycle loops in stages
 and solve the coupled flowsheet. If the target operating point is difficult to
 reach, use continuation from a feasible operating point, reusing each solution
 as the conditions approach the target. See [IDAES flowsheet initialization](https://idaes-pse.readthedocs.io/en/stable/how_to_guides/workflow/general.html#initializing-the-model)
@@ -99,13 +100,18 @@ for balance and cost claims.
 **Bounds on optimality claims.** A feasible incumbent supplies only a bound on
 the optimal objective, an upper bound for minimization or a lower bound for
 maximization. Stationarity alone leaves local optimality unproved. A local
-optimum claim needs a sufficient condition, such as applicable second-order
-conditions.
-For a global claim, report the incumbent and objective with a valid opposing
-bound over the full declared search space and the resulting gap. State the
-tolerance to which the gap supports the claim. An applicable mathematical
-guarantee can establish global optimality, such as verified convexity and
-satisfied Karush–Kuhn–Tucker conditions for the full continuous problem.
+optimum claim needs a sufficient condition, such as the Karush–Kuhn–Tucker
+(KKT) conditions with strictly positive curvature of the Lagrangian along every
+nonzero critical direction. Nonnegative curvature is only necessary.
+
+**Certify a global claim.** Report the incumbent and objective with a valid
+opposing bound over the full declared search space and the resulting gap. The
+bound must come from a globally valid relaxation or another certified bound
+over the original feasible set. A local solve of a relaxation, or a linearized
+master of a nonconvex model, supplies no opposing bound. State the tolerance to
+which the gap supports the claim. An applicable mathematical guarantee can
+establish global optimality, such as verified convexity and satisfied KKT
+conditions for the full continuous problem.
 Report the guarantee and its assumptions with the incumbent.
 See [Gurobi objective bounds and gap](https://docs.gurobi.com/projects/optimizer/en/current/reference/attributes/model.html#objbound)
 and [Boyd and Vandenberghe, §5.5.3](https://web.stanford.edu/~boyd/cvxbook/bv_cvxbook.pdf#page=258).

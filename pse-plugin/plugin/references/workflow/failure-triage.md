@@ -80,8 +80,9 @@ relevant; if that is impossible, state why.
 
 **A failure needs numerical proof of its cause.** A solver message, exit code,
 or missed tolerance calls for diagnosis. Ipopt's local infeasibility message,
-for example, reports a point where feasibility restoration stalled at a
-local minimum of the constraint violation. See
+for example, means feasibility restoration stopped with primal infeasibility
+unresolved; it can follow a numerical stall as well as a true infeasibility.
+Diagnose the cause from the returned constraint violations. See
 [Ipopt output](https://coin-or.github.io/Ipopt/OUTPUT.html).
 
 Before reporting a case as nonconverged, infeasible, or undecided, compare
