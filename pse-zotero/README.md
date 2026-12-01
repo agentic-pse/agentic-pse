@@ -43,6 +43,8 @@ Configuration and private API key files live under `~/.config/zotero-companion/`
 the default retained corpus lives under `~/.local/share/zotero-companion/corpus/`.
 The config and data roots respect `XDG_CONFIG_HOME` and `XDG_DATA_HOME`.
 Acquisition pacing state lives at `~/.local/state/pse-zotero/acquire.json`.
+After an upgrade, the branded and legacy paths refer to the same ledger and
+lock so either installed CLI retains the same limits.
 Package upgrades leave user state in place.
 
 ## Contributor entry points

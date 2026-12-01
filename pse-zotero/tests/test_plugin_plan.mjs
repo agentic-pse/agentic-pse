@@ -328,7 +328,7 @@ function desktopFixture() {
   for (const name of ["cleanup-plan.js", "organize-plan.js", "zotero-companion.js"]) load(context, name);
   context.ZoteroCompanion.start();
   const call = async (path, data) => JSON.parse((await new Zotero.Server.Endpoints["/zotero-companion/" + path]().init({ data }))[2]);
-  const heartbeat = () => call("acquire-job", { action: "pickup", protocol: 1, compatible: true, version: "5.0.217", module_revision: 19 });
+  const heartbeat = (revision = 19) => call("acquire-job", { action: "pickup", protocol: 1, compatible: true, version: "5.0.217", module_revision: revision });
   return { call, heartbeat, calls, Zotero, fresh, old, context, now: () => clock, advance: ms => { clock += ms; } };
 }
 async function browserFixture(mode = "success") {
@@ -391,7 +391,7 @@ async function browserFixture(mode = "success") {
   return { outcome: await finished, desktop, created, closed, native, Zotero };
 }
 
-test("Connector prefers the build record from the existing unpacked folder", async () => {
+test("Connector stays ready when both directories exist and Chrome runs the newer copy", async () => {
   const desktop = desktopFixture();
   const files = {
     "/home/test/.local/share/cse/zotero/zotero-connector-agent/cse-agent-build.json": '{"module_revision":19}',
@@ -404,12 +404,13 @@ test("Connector prefers the build record from the existing unpacked folder", asy
   const status = () => desktop.call("acquire-job", { action: "status" });
   assert.equal((await status()).expected_revision, 19);
   assert.equal((await status()).ready, true);
-  files["/home/test/.local/share/pse/zotero/zotero-connector-agent/pse-agent-build.json"] = '{"module_revision":20}';
-  assert.equal((await status()).expected_revision, 19);
-  assert.equal((await status()).ready, true);
-  delete files["/home/test/.local/share/cse/zotero/zotero-connector-agent/cse-agent-build.json"];
-  assert.equal((await status()).expected_revision, 20);
+  files["/home/test/.local/share/pse/zotero/zotero-connector-agent/pse-agent-build.json"] = '{"module_revision":22}';
+  files["/home/test/.local/share/cse/zotero/zotero-connector-agent/cse-agent-build.json"] = '{"module_revision":21}';
+  assert.equal((await status()).expected_revision, 22);
   assert.equal((await status()).ready, false);
+  await desktop.heartbeat(22);
+  assert.equal((await status()).expected_revision, 22);
+  assert.equal((await status()).ready, true);
 });
 
 test("native save finishes with its session, closes the window and merges into the alive parent", async () => {

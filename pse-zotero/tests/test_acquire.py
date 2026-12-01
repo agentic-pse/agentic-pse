@@ -1,4 +1,5 @@
 """Acquisition regressions: route boundaries, hard stops and persistent limits."""
+import fcntl
 import json
 from pathlib import Path
 
@@ -9,14 +10,15 @@ from zotero_companion.acquire import request as http_request
 from zotero_companion.plugin_client import PluginClientError
 
 
-def test_coexisting_acquisition_state_honors_legacy_lock_and_combines_pacing(monkeypatch, tmp_path):
+def test_interrupted_acquisition_migration_survives_an_old_client_write(monkeypatch, tmp_path):
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setattr(mod.time, "time", lambda: 1000000.0)
+    monkeypatch.setattr(mod.time, "sleep", lambda _: None)
     root = tmp_path / ".local/state"
     legacy = root / "cse-zotero/acquire.json"
     current = root / "pse-zotero/acquire.json"
     day = "1970-01-12"
-    older = {"plos": {"day": day, "count": 25, "stopped_at": 990000, "stop_reason": "access challenge"},
+    older = {"plos": {"day": day, "count": 23, "stopped_at": 990000, "stop_reason": "access challenge"},
              "last_api": 999900}
     newer = {"plos": {"day": day, "count": 1, "last_browser": 999950}, "last_api": 999800}
     for path, data in ((legacy, older), (current, newer)):
@@ -29,31 +31,64 @@ def test_coexisting_acquisition_state_honors_legacy_lock_and_combines_pacing(mon
                 pytest.fail("the legacy lock must block the canonical client")
     assert json.loads(current.read_text()) == newer
 
-    # An interruption after saving the canonical file must not count old attempts twice.
-    unlink = Path.unlink
-    def interrupted_unlink(path, *args, **kwargs):
-        if path == legacy:
-            raise OSError("interrupted after canonical save")
-        return unlink(path, *args, **kwargs)
+    replace = Path.replace
+    def interrupted_replace(path, target):
+        if target == current and path.is_symlink():
+            raise OSError("interrupted before publishing the ledger alias")
+        return replace(path, target)
 
     with monkeypatch.context() as interruption:
-        interruption.setattr(Path, "unlink", interrupted_unlink)
+        interruption.setattr(Path, "replace", interrupted_replace)
         with pytest.raises(mod.AcquireStop, match="Acquisition safety state is unreadable"):
             with mod.Safety():
-                pytest.fail("acquisition must wait until the old ledger can be retired")
-    assert legacy.is_file()
+                pytest.fail("the current client must wait until the ledger alias is in place")
 
+    # An old process can still write its physical ledger between attempts.
+    with mod.Safety(legacy) as safety:
+        safety.before("plos", "https://journals.plos.org/article", "browser", public=True)
     with mod.Safety() as safety:
         with pytest.raises(mod.AcquireStop, match="daily browser attempt cap"):
             safety.before("plos", "https://journals.plos.org/article", "browser", public=True)
         assert safety.data["last_api"] == 999900
-        assert safety.data["plos"] == {**older["plos"], "count": 26, "last_browser": 999950}
+        assert safety.data["plos"] == {**older["plos"], "count": 25, "last_browser": 1000000}
+    assert current.samefile(legacy)
+
+
+def test_legacy_writer_keeps_using_the_same_ledger_and_lock_after_migration(monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(mod.time, "time", lambda: 1000000.0)
+    monkeypatch.setattr(mod.time, "sleep", lambda _: None)
+    root = tmp_path / ".local/state"
+    legacy = root / "cse-zotero/acquire.json"
+    current = root / "pse-zotero/acquire.json"
+    for path, count in ((legacy, 23), (current, 1)):
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps({"plos": {"day": "1970-01-12", "count": count}}))
+
+    with mod.Safety():
+        with legacy.with_suffix(".lock").open("a") as old_lock:
+            with pytest.raises(BlockingIOError):
+                fcntl.flock(old_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    # This is the pre-rename save operation: it atomically replaces the
+    # named file, which would replace a symlink placed at the legacy path.
+    with legacy.with_suffix(".lock").open("a") as old_lock:
+        fcntl.flock(old_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        state = json.loads(legacy.read_text())
+        assert state["plos"]["count"] == 24
+        state["plos"]["count"] += 1
+        temporary = legacy.with_suffix(".tmp")
+        temporary.write_text(json.dumps(state))
+        temporary.replace(legacy)
         with pytest.raises(mod.AcquireStop, match="Another acquisition is running"):
-            with mod.Safety(legacy):
-                pytest.fail("migration must retain mutual exclusion with older clients")
-    assert not legacy.exists()
+            with mod.Safety():
+                pytest.fail("legacy writes must exclude the current client")
     with mod.Safety() as safety:
-        assert safety.data["plos"]["count"] == 26
+        assert safety.data["plos"]["count"] == 25
+        with pytest.raises(mod.AcquireStop, match="daily browser attempt cap"):
+            safety.before("plos", "https://journals.plos.org/article", "browser", public=True)
+    assert current.samefile(legacy)
+    assert current.with_suffix(".lock").samefile(legacy.with_suffix(".lock"))
 
 
 def fixture_pdf(pages=4):

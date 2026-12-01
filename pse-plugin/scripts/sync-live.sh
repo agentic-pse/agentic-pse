@@ -43,19 +43,29 @@ fi
 
 if [[ "$mode" == validate ]]; then
   command -v "$codex_bin" >/dev/null || { echo "Codex plugin capability unavailable: supported codex CLI is missing." >&2; exit 1; }
-  # Read-only preflight: the `pse` marketplace must be absent or already rooted at this checkout.
-  codex_state="$(python3 - "$repository_root" "$("$codex_bin" plugin marketplace list --json)" "$("$codex_bin" plugin list --json)" <<'PY'
-import json, os, sys, tomllib
+  codex_state="$(python3 - "$repository_root" "$codex_bin" <<'PY'
+import json, os, subprocess, sys, tomllib
 from pathlib import Path
 root = Path(sys.argv[1]).resolve()
 config_path = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "config.toml"
 config = tomllib.loads(config_path.read_text()) if config_path.is_file() else {}
 registered = config.get("marketplaces", {})
 plugins = config.get("plugins", {})
-marketplaces = [item for item in json.loads(sys.argv[2]).get("marketplaces", []) if item.get("name") == "pse"]
+
+def codex(*args):
+    return json.loads(subprocess.check_output([sys.argv[2], "plugin", *args, "--json"], text=True))
+
+# Codex rejects listing any plugins when a registered local catalog is gone.
+# Removing this unusable catalog leaves the legacy enablement for migration.
+legacy = registered.get("cse", {})
+source = legacy.get("source")
+if legacy.get("source_type") == "local" and source and not Path(source).expanduser().is_dir():
+    codex("marketplace", "remove", "cse")
+
+marketplaces = [item for item in codex("marketplace", "list").get("marketplaces", []) if item.get("name") == "pse"]
 if marketplaces and Path(marketplaces[0].get("root", "")).resolve() not in (root, root.parent):
     raise SystemExit(f"Codex marketplace 'pse' is rooted at {marketplaces[0].get('root')}, not {root}; remove it with `codex plugin marketplace remove pse` first.")
-entries = [entry for entry in json.loads(sys.argv[3]).get("installed", []) if entry.get("installed")]
+entries = [entry for entry in codex("list").get("installed", []) if entry.get("installed")]
 others = sorted({entry.get("pluginId") for entry in entries
                  if str(entry.get("pluginId", "")).split("@", 1)[0] == "pse" and entry.get("pluginId") != "pse@pse"})
 if others:

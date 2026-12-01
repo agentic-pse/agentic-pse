@@ -497,14 +497,16 @@ var ZoteroCompanion = (function (zotero, plan, organize, services) {
     let expected_revision = null;
     let connectorDirectory = ".local/share/pse/zotero/zotero-connector-agent";
     const home = services.dirsvc.get("Home", Components.interfaces.nsIFile).path;
-    // Chrome remembers the unpacked extension's original folder.
-    for (const identity of ["cse", "pse"]) {
+    // Either unpacked folder may still be installed after the rename.
+    for (const identity of ["pse", "cse"]) {
       try {
         const directory = `.local/share/${identity}/zotero/zotero-connector-agent`;
         const build = `${home}/${directory}/${identity}-agent-build.json`;
-        expected_revision = JSON.parse(await zotero.File.getContentsAsync(build)).module_revision;
-        connectorDirectory = directory;
-        break;
+        const revision = JSON.parse(await zotero.File.getContentsAsync(build)).module_revision;
+        if (Number.isInteger(revision) && (expected_revision === null || revision > expected_revision)) {
+          expected_revision = revision;
+          connectorDirectory = directory;
+        }
       } catch (_) {}
     }
     const revisionMismatch = Number.isInteger(expected_revision) && connectorHeartbeat && connectorHeartbeat.module_revision !== expected_revision;

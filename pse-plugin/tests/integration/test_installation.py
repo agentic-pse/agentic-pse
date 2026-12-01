@@ -80,6 +80,10 @@ class InstallationBehaviorTests(unittest.TestCase):
                 state = json.loads(state_path.read_text()) if state_path.exists() else {"marketplaces": {}, "installed": []}
                 args = [token for token in sys.argv[1:] if token != "--json"]
 
+                config = home / ".codex/config.toml"
+                dangling = config.is_file() and "[marketplaces.cse]" in config.read_text()
+                if dangling and args in (["plugin", "marketplace", "list"], ["plugin", "list"]):
+                    raise SystemExit("legacy marketplace root does not contain a supported manifest")
                 if args == ["plugin", "marketplace", "list"]:
                     print(json.dumps({"marketplaces": [{"name": name, "root": root} for name, root in state["marketplaces"].items()]}))
                     raise SystemExit
@@ -94,11 +98,15 @@ class InstallationBehaviorTests(unittest.TestCase):
                     state["marketplaces"][name] = source
                 elif args[:3] == ["plugin", "marketplace", "remove"]:
                     state["marketplaces"].pop(args[3])
+                    if dangling and args[3] == "cse":
+                        config.write_text(config.read_text().split("\\n\\n", 1)[1])
                 elif args[:2] in (["plugin", "add"], ["plugin", "remove"]):
                     name, marketplace = args[2].split("@")
                     cache = home / ".codex/plugins/cache" / marketplace / name / "local"
                     shutil.rmtree(cache, ignore_errors=True)
                     state["installed"] = [item for item in state["installed"] if item["pluginId"] != args[2]]
+                    if args == ["plugin", "remove", "cse@cse"] and config.is_file():
+                        config.write_text(config.read_text().split('\\n\\n[plugins."cse@cse"]', 1)[0])
                     if args[1] == "add":
                         root = Path(state["marketplaces"][marketplace])
                         catalog = json.loads((root / ".claude-plugin/marketplace.json").read_text())
@@ -228,6 +236,20 @@ class InstallationBehaviorTests(unittest.TestCase):
                 entry = home / ".local/bin" / command
                 self.assertTrue(entry.is_symlink())
                 self.assertTrue(entry.resolve().is_file())
+
+            # The old checkout folder disappears at merge. The list commands
+            # reject its saved local marketplace before they print JSON.
+            config = fake_state.parent / "config.toml"
+            config.write_text(f'[marketplaces.cse]\nsource_type = "local"\nsource = "{root / "repo/cse-plugin"}"\n\n'
+                              f'[marketplaces.pse]\nsource_type = "local"\nsource = "{source}"\n\n'
+                              '[plugins."pse@pse"]\nenabled = true\n\n[plugins."cse@cse"]\nenabled = true\n')
+            state["marketplaces"]["cse"] = str(root / "repo/cse-plugin")
+            fake_state.write_text(json.dumps(state))
+            recovered = sync_validate()
+            self.assertEqual(0, recovered.returncode, recovered.stderr)
+            self.assertNotIn("cse", json.loads(fake_state.read_text())["marketplaces"])
+            self.assertNotIn("cse@cse", tomllib.loads(config.read_text())["plugins"])
+            self.assertIn("pse@pse", recovered.stdout)
 
     @unittest.skipUnless(shutil.which("codex") and shutil.which("claude"), "host CLIs are required")
     def test_host_migration_preserves_codex_enablement_and_claude_scopes(self):
