@@ -1,0 +1,4 @@
+interface:
+  display_name: "PSE: Supporting Audit"
+  short_description: "Inspect PSE cleanup candidates and untraced numerical limits"
+  default_prompt: "Use $pse:audit to inspect this repository read-only for software ceremony that displaces computational science and numerical limits or tolerances without a traced origin."

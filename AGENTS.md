@@ -1,12 +1,12 @@
-# Agentic CSE
+# Agentic PSE
 
-This repository holds every Agentic CSE project in one Git history. Each folder
+This repository holds every Agentic PSE project in one Git history. Each folder
 was a separate repository until 2026-10-21; its earlier history is preserved
 under the folder, and the old repositories are archived.
 
-- `cse-plugin/` owns the CSE plugin: skills, references, assets, packaging, and Setup.
-- `cse-zotero/` owns the source-linked research and scientific data companion.
-- `cse-pi/` owns the headless scientific worker runtime.
+- `pse-plugin/` owns the PSE plugin: skills, references, assets, packaging, and Setup.
+- `pse-zotero/` owns the source-linked research and scientific data companion.
+- `pse-pi/` owns the headless scientific worker runtime.
 - `.github/` owns the issue and pull request templates and the shared contributing and security files.
 
 Before changing a project, read its `AGENTS.md` when present and run its

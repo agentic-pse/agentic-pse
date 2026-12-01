@@ -1,0 +1,4 @@
+interface:
+  display_name: "PSE: Research and design — Design"
+  short_description: "Design and publish the scientific work issue"
+  default_prompt: "Use $pse:design to design this scientific work and publish its GitHub issue when the repository uses GitHub issues."
