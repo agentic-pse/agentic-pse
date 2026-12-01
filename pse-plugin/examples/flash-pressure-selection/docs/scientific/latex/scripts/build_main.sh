@@ -17,4 +17,4 @@ if rg -n 'Citation.*undefined|There were undefined references' main.log; then
   printf '%s\n' 'Manuscript contains unresolved citations or references.' >&2
   exit 1
 fi
-printf 'Draft manuscript built: %s/main.pdf\n' "$output_dir"
+printf 'Manuscript built: %s/main.pdf\n' "$output_dir"

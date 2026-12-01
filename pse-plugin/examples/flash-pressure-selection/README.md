@@ -35,9 +35,10 @@ uses only the Python standard library and runs offline.
    [both screens](analyses/flash-pressure-selection/results/decision.csv)
 4. **`pse:review`** calls for a fresh reviewer to recompute closure, purity and
    recovery from the retained streams, check the ranking and figure, and
-   bound the claim. Delivered review is pending.
-5. **`pse:write`** has a draft handoff in the [scientific records](docs/scientific/README.md).
-   Investigator approval of the reviewed revision and its teaching use is pending.
+   bound the claim. A fresh reviewer recomputed the flash by a different
+   method and found the claim Supported (see the [scientific records](docs/scientific/README.md)).
+5. **`pse:write`** carries the supported conclusion into a short article after
+   investigator approval of the reviewed revision for teaching use.
 
 ## The one result-level test
 
@@ -58,7 +59,7 @@ to the audited mass-fraction field. Its stream table was identical to the
 retained one. The test rejected the purity at both pressures and the audited
 eligibility at 0.52 bar.
 
-## Build the draft article
+## Build the article
 
 From this example directory, with `latexmk`, `pdflatex`, BibTeX, and
 `rsvg-convert` available:

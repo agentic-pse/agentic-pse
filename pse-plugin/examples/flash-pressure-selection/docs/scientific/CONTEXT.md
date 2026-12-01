@@ -68,6 +68,6 @@ teaching comparison. A continuous-pressure optimum and applicability to a
 real separator are outside the evidence.
 
 The implementer replayed the calculation and checked it against the binary
-solution. Delivered independent recomputation, ranking and figure review,
-and investigator approval of the exact reviewed revision for teaching use
-are pending. The accompanying article is a draft handoff.
+solution. An independent recomputation supported the ranking, and the
+investigator approved the reviewed revision for teaching use; the
+[scientific records](README.md) hold both.
