@@ -15,6 +15,9 @@ as `pse:<skill>` for Claude Code and Codex.
 - The **heptane vapor-pressure study** compares a thermodynamic model with
   experimental measurements and uses the retained comparison to illustrate
   the independent review step. [Heptane study](https://github.com/tannerpolley/agentic-pse/tree/main/pse-plugin/examples/heptane-vapor-pressure)
+- The **binary flash pressure-selection example** shows how a mass-basis product
+  specification changes the choice between two flash pressures.
+  [Flash pressure selection](https://github.com/tannerpolley/agentic-pse/tree/main/pse-plugin/examples/flash-pressure-selection)
 - The **heat-equation example** demonstrates numerical verification against an
   analytical solution and checks grid refinement and stability.
   [Heat-equation example](https://github.com/tannerpolley/agentic-pse/tree/main/pse-plugin/examples/heat-equation)

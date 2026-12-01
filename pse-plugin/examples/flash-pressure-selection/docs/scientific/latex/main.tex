@@ -1,0 +1,91 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,booktabs,geometry,graphicx}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\geometry{margin=1in}
+\title{Choosing a Binary Flash Pressure Under a Mass-Based Purity Specification}
+\date{Draft for independent review and investigator approval}
+\author{}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We compare two pressures for an isothermal flash of an equimolar
+benzene--toluene feed at 350~K. At 0.52~bar, the vapor recovers 91.1\% of
+the feed benzene, but its benzene content is 49.3~wt\%, below the 52~wt\%
+minimum. At 0.56~bar, the vapor meets the specification at 57.1~wt\%
+and recovers 65.1\% of the benzene. Both flashes close their component
+balances. Converting the vapor composition to the basis of the product
+specification changes the pressure choice.
+\end{abstract}
+
+\section{Question and formulation}
+
+The feed is 100~mol/h, with 50~mol/h of each component. Choose the pressure
+that maximizes benzene recovery in the vapor subject to a benzene mass
+fraction of at least 0.52. We assume a single equilibrium stage, an ideal
+liquid and vapor, and Raoult's law. The equilibrium ratio is
+\(K_i=P_i^{\rm sat}(T)/P\). We evaluate the original Antoine coefficients
+from Table~3 of \citet{willingham1945}, using
+\(\log_{10}(P_i^{\rm sat}/\mathrm{mmHg})=A_i-B_i/(C_i+t/{}^\circ\mathrm C)\).
+At 350~K (76.85~\({}^\circ\mathrm C\)), the two correlations give
+saturation pressures of 0.91567~bar for benzene and 0.34786~bar for
+toluene, within their respective source measurement ranges.
+
+With feed mole fractions \(z_i\), we solve the Rachford--Rice
+equation~\citep{rachford1952} for vapor fraction \(\beta=V/F\):
+\begin{equation}
+  \sum_i\frac{z_i(K_i-1)}{1+\beta(K_i-1)}=0,\quad
+  x_i=\frac{z_i}{1+\beta(K_i-1)},\quad y_i=K_i x_i .
+\end{equation}
+For each pressure the residual is positive at \(\beta=0\) and negative
+at \(\beta=1\). We bisect this bracket and retain the liquid and vapor
+component flows \(L_i=F(1-\beta)x_i\) and \(V_i=F\beta y_i\).
+The replay test compares the flows for both cases with the binary tie
+line and lever rule.
+
+\section{Audited comparison}
+
+Benzene recovery is \(V_B/F_B\), and vapor benzene mass fraction is
+\(w_B=V_BM_B/\sum_i V_iM_i\). The molar masses are
+78.1118~g/mol for benzene and 92.1384~g/mol for
+toluene~\citep{nistbenzene,nisttoluene}. The preliminary screen
+compares the vapor mole fraction, \(y_B\), with the numerical value
+of the mass-fraction specification. It marks both pressures eligible and
+chooses 0.52~bar for its higher recovery. The mass-basis screen rejects
+that pressure by 2.7 percentage points (Table~\ref{tab:decisions} and
+Figure~\ref{fig:purity}). Both benzene and toluene feed-minus-outlet
+residuals round to 0.0~mol/h at both pressures.
+
+\begin{table}[htbp]
+\centering
+\caption{Vapor benzene recovery and composition. Margin is vapor benzene
+content in wt\% minus the 52~wt\% minimum, in percentage points.}
+\label{tab:decisions}
+\begin{tabular}{rrrrrl}
+\toprule
+Pressure (bar) & Recovery (\%) & mol\% & wt\% & Margin & Meets spec. \\
+\midrule
+0.52 & 91.1 & 53.4 & 49.3 & \(-2.7\) & No \\
+0.56 & 65.1 & 61.1 & 57.1 & \(+5.1\) & Yes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth]{vapor-purity.pdf}
+\caption{Benzene mass percentage in the flash vapor at the two
+pressures. The dashed line marks the 52~wt\% minimum.}
+\label{fig:purity}
+\end{figure}
+
+\section{Conclusion}
+
+Select 0.56~bar for this teaching case. It is the only qualifying candidate
+under the stated ideal equilibrium model. The decision covers the two
+specified pressures at 350~K for this feed.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{document}

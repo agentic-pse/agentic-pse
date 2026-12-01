@@ -1,0 +1,23 @@
+{
+  "temperature_K": 350,
+  "pressures_bar": [0.52, 0.56],
+  "minimum_benzene_mass_fraction": 0.52,
+  "K_to_degC_offset": 273.15,
+  "mmHg_to_bar": 0.001333224,
+  "components": {
+    "benzene": {
+      "feed_mol_h": 50,
+      "molar_mass_g_mol": 78.1118,
+      "antoine_mmHg_degC": {"A": 6.89324, "B": 1203.835, "C": 219.924},
+      "temperature_range_degC": [14.5, 80.9],
+      "pressure_range_mmHg": [57, 780]
+    },
+    "toluene": {
+      "feed_mol_h": 50,
+      "molar_mass_g_mol": 92.1384,
+      "antoine_mmHg_degC": {"A": 6.95337, "B": 1343.943, "C": 219.377},
+      "temperature_range_degC": [35.4, 111.5],
+      "pressure_range_mmHg": [48, 780]
+    }
+  }
+}

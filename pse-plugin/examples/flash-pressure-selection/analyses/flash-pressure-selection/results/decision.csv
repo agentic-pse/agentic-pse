@@ -1,0 +1,3 @@
+pressure_bar,benzene_recovery_pct,vapor_benzene_mol_pct,vapor_benzene_wt_pct,minimum_benzene_wt_pct,preliminary_wrong_basis_margin_pp,preliminary_wrong_basis_pass,audited_mass_basis_margin_pp,audited_mass_basis_pass,preliminary_wrong_basis_selected,audited_mass_basis_selected
+0.52,91.10445761312741,53.38434327091277,49.260813336269244,52.0,1.384343270912769,True,-2.7391866637307585,False,True,False
+0.56,65.0780358508439,61.08997045230551,57.10031122455524,52.0,9.089970452305508,True,5.100311224555243,True,False,True
