@@ -237,10 +237,11 @@ class InstallationBehaviorTests(unittest.TestCase):
                 self.assertTrue(entry.is_symlink())
                 self.assertTrue(entry.resolve().is_file())
 
-            # The old checkout folder disappears at merge. The list commands
-            # reject its saved local marketplace before they print JSON.
+            # The merge removes the old catalog but leaves ignored caches in its
+            # folder. The list commands reject it before they print JSON.
             config = fake_state.parent / "config.toml"
             missing = root / "Workspaces/Agentic-Coding/plugins/cse/cse-plugin"
+            (missing / ".venv").mkdir(parents=True)
             config.write_text(f'[marketplaces.cse]\nsource_type = "local"\nsource = "{missing}"\n\n'
                               '[plugins."cse@cse"]\nenabled = true\n')
             fake_state.write_text(json.dumps({"marketplaces": {"cse": str(missing)}, "installed": []}))
