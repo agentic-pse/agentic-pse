@@ -1,0 +1,4 @@
+interface:
+  display_name: "PSE: Execute and deliver — Analyze"
+  short_description: "Run and interpret a defined numerical study"
+  default_prompt: "Use $pse:analyze to analyze the numerical results for this question."

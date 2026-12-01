@@ -1,0 +1,4 @@
+interface:
+  display_name: "PSE: Research and design — Research"
+  short_description: "Find literature, equations, data, and methods"
+  default_prompt: "Use $pse:research to research the sources and evidence for this question."

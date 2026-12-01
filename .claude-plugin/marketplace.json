@@ -1,12 +1,12 @@
 {
-  "name": "cse",
+  "name": "pse",
   "owner": {
     "name": "Tanner Polley"
   },
   "plugins": [
     {
-      "name": "cse",
-      "source": "./cse-plugin/plugin"
+      "name": "pse",
+      "source": "./pse-plugin/plugin"
     }
   ]
 }

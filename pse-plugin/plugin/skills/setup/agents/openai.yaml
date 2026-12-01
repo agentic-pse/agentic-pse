@@ -1,0 +1,4 @@
+interface:
+  display_name: "PSE: Research and design — Setup"
+  short_description: "Establish or revise a repository's PSE setup"
+  default_prompt: "Use $pse:setup to establish or revise this repository's scientific setup for the work."
