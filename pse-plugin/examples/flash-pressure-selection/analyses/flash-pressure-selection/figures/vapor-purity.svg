@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="310" viewBox="0 0 600 310" role="img" aria-labelledby="title desc">
+<title id="title">Benzene purity in the flash vapor</title>
+<desc id="desc">Vapor benzene mass percentages at the two candidate pressures, with the minimum specification shown as a dashed line.</desc>
+<rect width="600" height="310" fill="white"/>
+<g font-family="sans-serif" font-size="16" fill="#222">
+<path d="M82 236.0 H570" stroke="#ddd"/>
+<text x="70" y="241.0" text-anchor="end">48</text>
+<path d="M82 172.0 H570" stroke="#ddd"/>
+<text x="70" y="177.0" text-anchor="end">52</text>
+<path d="M82 108.0 H570" stroke="#ddd"/>
+<text x="70" y="113.0" text-anchor="end">56</text>
+<path d="M82 44.0 H570" stroke="#ddd"/>
+<text x="70" y="49.0" text-anchor="end">60</text>
+<path d="M82 44 V236 H570" fill="none" stroke="#222"/>
+<path d="M82 172.0 H570" stroke="#555" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="560" y="164.0" text-anchor="end">52.0 wt% minimum</text>
+<circle cx="218" cy="215.83" r="6" fill="#0072B2"/>
+<text x="218" y="202.83" text-anchor="middle">49.3</text>
+<text x="218" y="261" text-anchor="middle">0.52</text>
+<circle cx="436" cy="90.40" r="6" fill="#0072B2"/>
+<text x="436" y="77.40" text-anchor="middle">57.1</text>
+<text x="436" y="261" text-anchor="middle">0.56</text>
+<text x="326" y="291" text-anchor="middle">Flash pressure (bar)</text>
+<text transform="translate(24 140) rotate(-90)" text-anchor="middle">Vapor benzene (wt%)</text>
+</g></svg>
