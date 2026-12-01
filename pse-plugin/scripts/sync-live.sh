@@ -57,9 +57,12 @@ def codex(*args):
 
 # Codex rejects listing any plugins when a registered local catalog is gone.
 # Removing this unusable catalog leaves the legacy enablement for migration.
+# The folder itself can outlive the catalog because ignored caches stay behind.
 legacy = registered.get("cse", {})
 source = legacy.get("source")
-if legacy.get("source_type") == "local" and source and not Path(source).expanduser().is_dir():
+catalogs = (".claude-plugin/marketplace.json", ".agents/plugins/marketplace.json")
+if legacy.get("source_type") == "local" and source and not any(
+        (Path(source).expanduser() / catalog).is_file() for catalog in catalogs):
     codex("marketplace", "remove", "cse")
 
 marketplaces = [item for item in codex("marketplace", "list").get("marketplaces", []) if item.get("name") == "pse"]
