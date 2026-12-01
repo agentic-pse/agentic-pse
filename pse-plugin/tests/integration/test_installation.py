@@ -106,7 +106,7 @@ class InstallationBehaviorTests(unittest.TestCase):
                     shutil.rmtree(cache, ignore_errors=True)
                     state["installed"] = [item for item in state["installed"] if item["pluginId"] != args[2]]
                     if args == ["plugin", "remove", "cse@cse"] and config.is_file():
-                        config.write_text(config.read_text().split('\\n\\n[plugins."cse@cse"]', 1)[0])
+                        config.write_text(config.read_text().partition('[plugins."cse@cse"]')[0])
                     if args[1] == "add":
                         root = Path(state["marketplaces"][marketplace])
                         catalog = json.loads((root / ".claude-plugin/marketplace.json").read_text())
@@ -240,15 +240,16 @@ class InstallationBehaviorTests(unittest.TestCase):
             # The old checkout folder disappears at merge. The list commands
             # reject its saved local marketplace before they print JSON.
             config = fake_state.parent / "config.toml"
-            config.write_text(f'[marketplaces.cse]\nsource_type = "local"\nsource = "{root / "repo/cse-plugin"}"\n\n'
-                              f'[marketplaces.pse]\nsource_type = "local"\nsource = "{source}"\n\n'
-                              '[plugins."pse@pse"]\nenabled = true\n\n[plugins."cse@cse"]\nenabled = true\n')
-            state["marketplaces"]["cse"] = str(root / "repo/cse-plugin")
-            fake_state.write_text(json.dumps(state))
+            missing = root / "Workspaces/Agentic-Coding/plugins/cse/cse-plugin"
+            config.write_text(f'[marketplaces.cse]\nsource_type = "local"\nsource = "{missing}"\n\n'
+                              '[plugins."cse@cse"]\nenabled = true\n')
+            fake_state.write_text(json.dumps({"marketplaces": {"cse": str(missing)}, "installed": []}))
             recovered = sync_validate()
             self.assertEqual(0, recovered.returncode, recovered.stderr)
-            self.assertNotIn("cse", json.loads(fake_state.read_text())["marketplaces"])
-            self.assertNotIn("cse@cse", tomllib.loads(config.read_text())["plugins"])
+            recovered_state = json.loads(fake_state.read_text())
+            self.assertEqual({"pse": str(source)}, recovered_state["marketplaces"])
+            self.assertEqual(["pse@pse"], [plugin["pluginId"] for plugin in recovered_state["installed"]])
+            self.assertNotIn("cse@cse", tomllib.loads(config.read_text()).get("plugins", {}))
             self.assertIn("pse@pse", recovered.stdout)
 
     @unittest.skipUnless(shutil.which("codex") and shutil.which("claude"), "host CLIs are required")
