@@ -78,24 +78,27 @@ supports only what it directly identifies. Before generalizing from one case,
 run a bounded direct or neighboring-state probe when safe and scientifically
 relevant; if that is impossible, state why.
 
-**A failure needs numerical proof of its cause.** A solver status
-("local infeasibility", "maximum iterations", "restoration failed"), an
-exit code, or a miss of an agent-chosen tolerance only says that something
-got in the way; it is not a finding that the case cannot converge or has no
-feasible design. Before a case is reported as nonconverged, infeasible, or
-undecided, read what the method actually returned: the final residual,
-constraint violation, or objective change and its size against the
-[materiality scale](numerical-testing.md#fitness-for-purpose), and the
+**A failure needs numerical proof of its cause.** A solver message, exit code,
+or missed tolerance calls for diagnosis. Ipopt's local infeasibility message,
+for example, means feasibility restoration stopped with primal infeasibility
+unresolved; it can follow a numerical stall as well as a true infeasibility.
+Diagnose the cause from the returned constraint violations. See
+[Ipopt output](https://coin-or.github.io/Ipopt/OUTPUT.html).
+
+Before reporting a case as nonconverged, infeasible, or undecided, compare
+the returned residual, constraint violation, or objective change with the
+[materiality scale](numerical-testing.md#fitness-for-purpose). Identify the
 mechanism, such as a Jacobian that stays singular or ill-conditioned after
 scaling (with its condition number), a constraint violation that will not
 reduce, an active bound, a discontinuity, or a start outside the basin. If the
 returned point satisfies the relevant convergence checks at that scale, report
 it as converged for the stated use.
 
-A feasible point can reproduce a reference objective while a stalled
-stationarity residual leaves optimality unproved. Report the useful point and
-the missing convergence evidence separately. Fix any correctable mechanism as
-above. Report a numerical non-result only with its demonstrated mechanism.
+If a feasible point reproduces a reference objective and the stationarity
+residual stalls, report the useful point and the missing convergence evidence
+separately. Fix any correctable mechanism as above. Apply
+[bounds on optimality claims](flowsheets.md#optimization-claims) to the
+retained point.
 
 Once at least one useful result exists, failed or incomplete cases may remain
 in the retained analysis to bound coverage. Distinguish execution boundaries,
