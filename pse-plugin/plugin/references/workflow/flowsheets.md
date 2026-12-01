@@ -8,6 +8,16 @@ thermophysical properties and reaction chemistry through packages, as in
 Evaluate properties at each unit's own state so a shared package does not
 imply shared temperature, pressure, or composition.
 
+**Property-model applicability.** Choose a package that represents the
+mixture and phases over the operating temperature, pressure, and composition
+range. Compare properties that drive the decision, such as phase splits or
+enthalpy changes, with reference data in that range. Trace binary interaction
+parameters to their source and check that they apply to the component pairs and
+model in use. At package boundaries, reconcile mass and molar bases for flows
+and properties, and put enthalpies on a common reference before combining
+them. See [IDAES property packages](https://idaes-pse.readthedocs.io/en/stable/explanations/components/property_package/general/generic_definition.html)
+and [component conventions](https://idaes-pse.readthedocs.io/en/stable/explanations/components/property_package/general/component_def.html).
+
 **One superstructure with declared switches.** Put the package and layout
 choices in the case record and have its fields drive construction. For
 example, let a field choose where pretreatment occurs. Branching on a case's
@@ -38,8 +48,8 @@ and spend solve time outside the supported domain.
 such as stage counts or equipment choices. Optimize the continuous variables
 within their bounds for each surviving design. For minimization, prune
 against the incumbent only when a valid lower bound cannot improve it. If an
-unresolved alternative could improve the objective, report the best feasible
-objective as an upper bound on the minimum.
+unresolved alternative could improve the objective, apply the
+[bounds on optimality claims](#optimization-claims) to the full search space.
 
 **Uncertainty at fixed structure.** Start with 10–25 Latin hypercube draws
 and re-solve the continuous problem at the chosen design. Use local
@@ -63,10 +73,39 @@ case family before launch.
 
 ## Solving and diagnosis
 
+**Scale over the operating range.** Use representative magnitudes or
+variations to scale variables and equation terms across the intended operating
+range. Evaluate balance and constraint residuals in their original physical
+units so their magnitudes can be judged against the quantities they affect.
+See [IDAES scaling theory](https://idaes-pse.readthedocs.io/en/stable/explanations/scaling_toolbox/scaling_theory.html).
+
+**Initialize in stages.** Initialize units in stream order with recycles torn,
+using each outlet to initialize the next inlet. Close recycle loops in stages
+and solve the coupled flowsheet. If the target operating point is difficult to
+reach, use continuation from a feasible operating point, reusing each solution
+as the conditions approach the target. See [IDAES flowsheet initialization](https://idaes-pse.readthedocs.io/en/stable/how_to_guides/workflow/general.html#initializing-the-model)
+and [homotopy](https://idaes-pse.readthedocs.io/en/stable/reference_guides/core/homotopy.html).
+
 **Match warm starts to the case.** Save each start with the conditions that
 produced it, such as feed and composition. Check those conditions before
 reuse so an initialization mismatch does not masquerade as a solver defect.
 
-Apply [claim bounds](failure-triage.md#bound-the-claim) to incomplete solves
-and use [independent recomputation](numerical-testing.md#independent-recomputation)
+See [failure triage](failure-triage.md#bound-the-claim) for solver-message
+interpretation and [independent recomputation](numerical-testing.md#independent-recomputation)
 for balance and cost claims.
+
+## Optimization claims
+
+**Bounds on optimality claims.** A feasible incumbent supplies only a bound on
+the optimal objective, an upper bound for minimization or a lower bound for
+maximization. Stationarity alone leaves local optimality unproved. A local
+optimum claim needs a sufficient condition, such as applicable second-order
+conditions.
+For a global claim, report the incumbent and objective with a valid opposing
+bound over the full declared search space and the resulting gap. State the
+tolerance to which the gap supports the claim. An applicable mathematical
+guarantee can establish global optimality, such as verified convexity and
+satisfied Karush–Kuhn–Tucker conditions for the full continuous problem.
+Report the guarantee and its assumptions with the incumbent.
+See [Gurobi objective bounds and gap](https://docs.gurobi.com/projects/optimizer/en/current/reference/attributes/model.html#objbound)
+and [Boyd and Vandenberghe, §5.5.3](https://web.stanford.edu/~boyd/cvxbook/bv_cvxbook.pdf#page=258).

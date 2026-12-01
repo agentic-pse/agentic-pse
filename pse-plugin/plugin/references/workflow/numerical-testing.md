@@ -152,9 +152,8 @@ precision, never as an open question. Pursuing an immaterial difference,
 
 For the weight a point carries in a manuscript, apply [Emphasis in proportion](scientific-writing.md#emphasis-in-proportion).
 
-Materiality cuts both ways: a solver status or a missed agent-chosen tolerance
-does not make a failure either. A case is reported as failed only with
-[numerical proof of its cause](failure-triage.md#bound-the-claim).
+Use [failure triage](failure-triage.md#bound-the-claim) when a solve misses a
+tolerance or stops early.
 
 ## Published-result replay
 
