@@ -495,20 +495,22 @@ var ZoteroCompanion = (function (zotero, plan, organize, services) {
       connectorJob.result = { error: "Connector attempt timed out; no retry" };
     }
     let expected_revision = null;
-    let connectorDirectory = ".local/share/pse/zotero/zotero-connector-agent";
-    const home = services.dirsvc.get("Home", Components.interfaces.nsIFile).path;
-    // Either unpacked folder may still be installed after the rename.
-    for (const identity of ["pse", "cse"]) {
-      try {
-        const directory = `.local/share/${identity}/zotero/zotero-connector-agent`;
-        const build = `${home}/${directory}/${identity}-agent-build.json`;
-        const revision = JSON.parse(await zotero.File.getContentsAsync(build)).module_revision;
-        if (Number.isInteger(revision) && (expected_revision === null || revision > expected_revision)) {
-          expected_revision = revision;
-          connectorDirectory = directory;
-        }
-      } catch (_) {}
+    const reportedBuild = data.action === "pickup" ? data.build : connectorHeartbeat?.build;
+    const build = reportedBuild === "cse" || reportedBuild === "pse" ? reportedBuild : null;
+    const home = services.dirsvc.get("Home", Components.interfaces.nsIFile);
+    let identity = build;
+    if (!identity) {
+      // Older Connectors send no identity. Match the builder's default folder.
+      const legacy = home.clone();
+      legacy.setRelativePath(home, ".local/share/cse/zotero/zotero-connector-agent");
+      identity = legacy.exists() && legacy.isDirectory() ? "cse" : "pse";
     }
+    const connectorDirectory = `.local/share/${identity}/zotero/zotero-connector-agent`;
+    try {
+      const record = `${home.path}/${connectorDirectory}/${identity}-agent-build.json`;
+      const revision = JSON.parse(await zotero.File.getContentsAsync(record)).module_revision;
+      if (Number.isInteger(revision)) expected_revision = revision;
+    } catch (_) {}
     const revisionMismatch = Number.isInteger(expected_revision) && connectorHeartbeat && connectorHeartbeat.module_revision !== expected_revision;
     const ready = connectorHeartbeat && connectorHeartbeat.compatible && now - connectorHeartbeat.at < 45000 && !revisionMismatch;
     if (data.action === "status") return response(200, {
@@ -524,7 +526,7 @@ var ZoteroCompanion = (function (zotero, plan, organize, services) {
     });
     if (data.action === "pickup") {
       connectorHeartbeat = { at: now, version: String(data.version || ""), supported_version: data.supported_version, module_revision: data.module_revision,
-        compatible: data.protocol === 1 && data.compatible === true };
+        build, compatible: data.protocol === 1 && data.compatible === true };
       const job = connectorJob && connectorJob.state === "queued" && connectorHeartbeat.compatible &&
         !(expected_revision > data.module_revision) ? connectorJob : null;
       if (job) { job.state = "running"; job.deadline = now + 180000; quietUntil = job.deadline + 30000; }

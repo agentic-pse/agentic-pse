@@ -30,6 +30,7 @@ def build(source=None, output=None):
     module = (Path(__file__).resolve().parents[1] / "zotero-plugin/connector-agent.js").read_bytes()
     supported = re.search(rb'CONNECTOR_VERSION = "([^"]+)"', module)[1].decode()
     revision = int(re.search(rb'MODULE_REVISION = (\d+)', module)[1])
+    module = module.replace(b"BUILD_IDENTITY = null", f'BUILD_IDENTITY = "{identity}"'.encode("ascii"), 1)
     manifest = json.loads((source / "manifest.json").read_text())
     version = manifest["version"]
     if version != supported:

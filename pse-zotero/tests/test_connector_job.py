@@ -21,6 +21,7 @@ def test_connector_rebuild_updates_the_existing_unpacked_folder(monkeypatch, tmp
     result = build(source)
     assert result["output"] == str(legacy)
     assert result["module_revision"] > 1
+    assert 'const BUILD_IDENTITY = "cse";' in (legacy / "connector-agent.js").read_text()
     assert json.loads((legacy / "cse-agent-build.json").read_text())["module_revision"] == result["module_revision"]
     assert not (tmp_path / ".local/share/pse/zotero/zotero-connector-agent").exists()
 
@@ -105,7 +106,9 @@ def test_connector_build_keeps_official_files_and_rejects_version_mismatch(tmp_p
     assert (output / 'itemSaver_background.js').read_text() == native
     assert (output / 'pse-agent-job.html').is_file()
     record = json.loads((output / 'pse-agent-build.json').read_text())
-    assert record['module_revision'] == int((output / 'connector-agent.js').read_text().split('MODULE_REVISION = ')[1].split(';')[0])
+    worker = (output / 'connector-agent.js').read_text()
+    assert 'const BUILD_IDENTITY = "pse";' in worker
+    assert record['module_revision'] == int(worker.split('MODULE_REVISION = ')[1].split(';')[0])
     (source / 'manifest.json').write_text('{"version":"5.0.218"}')
     with pytest.raises(ValueError, match='version mismatch'):
         build(source, output)

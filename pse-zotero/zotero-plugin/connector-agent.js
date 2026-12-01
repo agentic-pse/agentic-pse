@@ -2,6 +2,7 @@
 (() => {
   const CONNECTOR_VERSION = "5.0.217";
   const MODULE_REVISION = 22;
+  const BUILD_IDENTITY = null;
   // Wake this worker when Chrome starts without a tab to trigger its native listeners.
   chrome.runtime.onStartup.addListener(() => {});
   const marker = Zotero.getExtensionURL("pse-agent-job.html") + "#";
@@ -98,7 +99,7 @@
     try {
       await chrome.runtime.getPlatformInfo();
       const result = await api("pickup", { protocol: 1, version: Zotero.version, supported_version: CONNECTOR_VERSION,
-        module_revision: MODULE_REVISION, compatible: Zotero.version === CONNECTOR_VERSION });
+        module_revision: MODULE_REVISION, build: BUILD_IDENTITY, compatible: Zotero.version === CONNECTOR_VERSION });
       if (!result.job && result.expected_revision > MODULE_REVISION) {
         const key = "pseAgentReloadRevision", stored = await chrome.storage.local.get(key);
         if (stored[key] !== result.expected_revision) {

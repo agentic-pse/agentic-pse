@@ -288,7 +288,14 @@ test("legacy Zotero add-ons receive the same update feed", () => {
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 const load = (context, name) => vm.runInContext(readFileSync(new URL(`../zotero-plugin/${name}`, import.meta.url), "utf8"), context);
-function desktopFixture() {
+function desktopFixture(builds = { pse: 19 }) {
+  const home = "/home/test";
+  const directory = identity => `${home}/.local/share/${identity}/zotero/zotero-connector-agent`;
+  const homeFile = { path: home, clone: () => ({
+    setRelativePath(base, relative) { this.path = `${base.path}/${relative}`; },
+    exists() { return Object.keys(builds).some(identity => this.path === directory(identity)); },
+    isDirectory() { return this.exists(); },
+  }) };
   let clock = 0;
   const calls = [], collection = { id: 2, key: "COLL", libraryID: 1 };
   class Item {
@@ -320,16 +327,27 @@ function desktopFixture() {
     Items: { getByLibraryAndKey: (_, key) => key === "OLD" ? old : null, getAsync: async ids => ids.map(id => id === 3 ? pdf : { key: "PREVIEW", attachmentContentType: "application/pdf" }),
       merge: async (parent, items) => { calls.push(["merge", parent.key, items[0].key]); parent.children.push(...items[0].children); } },
     Linter: { hooks }, ActionsTags: { api: { actionManager } }, ZoteroAttanger: { data: { menu } },
-    File: { getContentsAsync: async () => '{"module_revision":19}' },
+    File: { getContentsAsync: async path => {
+      for (const [identity, revision] of Object.entries(builds)) {
+        if (path === `${directory(identity)}/${identity}-agent-build.json` && revision !== null) {
+          return JSON.stringify({ module_revision: revision });
+        }
+      }
+      throw new Error("absent");
+    } },
     ProgressWindow: function() { this.show = () => { calls.push(["popup"]); return true; }; this.close = () => calls.push(["close"]); }
   };
-  const context = vm.createContext({ Zotero, Services: { dirsvc: { get: () => ({ path: "/home/test" }) } }, Components: { interfaces: {} },
+  const context = vm.createContext({ Zotero, Services: { dirsvc: { get: () => homeFile } }, Components: { interfaces: {} },
     Date: class extends Date { static now() { return clock; } }, atob });
   for (const name of ["cleanup-plan.js", "organize-plan.js", "zotero-companion.js"]) load(context, name);
   context.ZoteroCompanion.start();
-  const call = async (path, data) => JSON.parse((await new Zotero.Server.Endpoints["/zotero-companion/" + path]().init({ data }))[2]);
-  const heartbeat = (revision = 19) => call("acquire-job", { action: "pickup", protocol: 1, compatible: true, version: "5.0.217", module_revision: revision });
-  return { call, heartbeat, calls, Zotero, fresh, old, context, now: () => clock, advance: ms => { clock += ms; } };
+  const request = (path, data) => new Zotero.Server.Endpoints["/zotero-companion/" + path]().init({ data });
+  const call = async (path, data) => JSON.parse((await request(path, data))[2]);
+  const heartbeat = (revision = 19, build) => call("acquire-job", {
+    action: "pickup", protocol: 1, compatible: true, version: "5.0.217", module_revision: revision,
+    ...(build === undefined ? {} : { build }),
+  });
+  return { call, request, heartbeat, calls, Zotero, fresh, old, context, now: () => clock, advance: ms => { clock += ms; } };
 }
 async function browserFixture(mode = "success") {
   const desktop = desktopFixture(), created = [], closed = [], native = [];
@@ -383,34 +401,57 @@ async function browserFixture(mode = "success") {
   const context = vm.createContext({ Zotero, chrome, AbortSignal, MESSAGES, Date: class extends Date { static now() { return desktop.now(); } },
     setInterval() {}, setTimeout: (fn, ms) => { if (ms === 500) { desktop.advance(ms); queueMicrotask(fn); } },
     fetch: async (_, request) => {
-      const data = JSON.parse(request.body), result = await desktop.call("acquire-job", data);
+      const data = JSON.parse(request.body);
+      if (data.action === "pickup") assert.equal(data.build, "pse");
+      const result = await desktop.call("acquire-job", data);
       if (data.action === "finish") finish(data.result);
       return { ok: true, json: async () => result };
     } });
-  load(context, "connector-agent.js");
+  const worker = readFileSync(new URL("../zotero-plugin/connector-agent.js", import.meta.url), "utf8");
+  vm.runInContext(worker.replace("BUILD_IDENTITY = null", 'BUILD_IDENTITY = "pse"'), context);
   return { outcome: await finished, desktop, created, closed, native, Zotero };
 }
 
-test("Connector stays ready when both directories exist and Chrome runs the newer copy", async () => {
-  const desktop = desktopFixture();
-  const files = {
-    "/home/test/.local/share/cse/zotero/zotero-connector-agent/cse-agent-build.json": '{"module_revision":19}',
-  };
-  desktop.Zotero.File.getContentsAsync = async path => {
-    if (!(path in files)) throw new Error("absent");
-    return files[path];
-  };
-  await desktop.heartbeat();
-  const status = () => desktop.call("acquire-job", { action: "status" });
-  assert.equal((await status()).expected_revision, 19);
-  assert.equal((await status()).ready, true);
-  files["/home/test/.local/share/pse/zotero/zotero-connector-agent/pse-agent-build.json"] = '{"module_revision":22}';
-  files["/home/test/.local/share/cse/zotero/zotero-connector-agent/cse-agent-build.json"] = '{"module_revision":21}';
-  assert.equal((await status()).expected_revision, 22);
-  assert.equal((await status()).ready, false);
-  await desktop.heartbeat(22);
-  assert.equal((await status()).expected_revision, 22);
-  assert.equal((await status()).ready, true);
+test("running CSE build remains ready and accepts a job with an unused newer PSE build", async () => {
+  const desktop = desktopFixture({ cse: 21, pse: 22 });
+  assert.equal((await desktop.heartbeat(21, "cse")).expected_revision, 21);
+  const status = await desktop.call("acquire-job", { action: "status" });
+  assert.equal(status.expected_revision, 21);
+  assert.equal(status.ready, true);
+  const [code] = await desktop.request("acquire-job", { action: "submit", job: { id: "accepted" } });
+  assert.equal(code, 200);
+});
+
+test("running PSE build remains ready with a legacy CSE build on disk", async () => {
+  const desktop = desktopFixture({ cse: 21, pse: 22 });
+  assert.equal((await desktop.heartbeat(22, "pse")).expected_revision, 22);
+  const status = await desktop.call("acquire-job", { action: "status" });
+  assert.equal(status.expected_revision, 22);
+  assert.equal(status.ready, true);
+});
+
+test("rebuilding the running CSE folder reports a revision mismatch until Chrome reloads", async () => {
+  const builds = { cse: 21, pse: 23 };
+  const desktop = desktopFixture(builds);
+  await desktop.heartbeat(21, "cse");
+  assert.equal((await desktop.call("acquire-job", { action: "status" })).ready, true);
+  builds.cse = 22;
+  const status = await desktop.call("acquire-job", { action: "status" });
+  assert.equal(status.expected_revision, 22);
+  assert.equal(status.revision_mismatch, true);
+  assert.equal(status.ready, false);
+});
+
+test("heartbeat without a build identity uses the legacy folder when present", async () => {
+  const desktop = desktopFixture({ cse: 21, pse: 22 });
+  const initial = await desktop.call("acquire-job", { action: "status" });
+  assert.equal(initial.expected_revision, 21);
+  assert.match(initial.error, /~\/\.local\/share\/cse\/zotero\/zotero-connector-agent/);
+  await desktop.heartbeat(22, "pse");
+  assert.equal((await desktop.heartbeat(21)).expected_revision, 21);
+  const status = await desktop.call("acquire-job", { action: "status" });
+  assert.equal(status.expected_revision, 21);
+  assert.equal(status.ready, true);
 });
 
 test("native save finishes with its session, closes the window and merges into the alive parent", async () => {
