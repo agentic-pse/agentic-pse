@@ -25,7 +25,9 @@ def claude_config_dirs() -> list[Path]:
     """Claude Code config homes in use; PSE_CLAUDE_CONFIG_DIRS (os.pathsep-separated) overrides."""
     value = os.environ.get("PSE_CLAUDE_CONFIG_DIRS", os.environ.get("CSE_CLAUDE_CONFIG_DIRS"))
     homes = value.split(os.pathsep) if value is not None else [
-        os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude",
+        # A session inside T3 sets CLAUDE_CONFIG_DIR; the default profile still needs migrating.
+        os.environ.get("CLAUDE_CONFIG_DIR"),
+        Path.home() / ".claude",
         Path.home() / ".t3/provider-homes/claude",
     ]
     return list(dict.fromkeys(Path(home).resolve() for home in homes if home and Path(home).is_dir()))
