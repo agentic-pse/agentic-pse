@@ -274,8 +274,10 @@ Then, in your everyday Chrome:
 
 1. Open `chrome://extensions` and turn on **Developer mode**.
 2. Turn **off** the existing Zotero Connector.
-3. Click **Load unpacked** and select
-   `~/.local/share/pse/zotero/zotero-connector-agent/`.
+3. For a fresh install, click **Load unpacked** and select the folder reported
+   by the builder. The default is `~/.local/share/pse/zotero/zotero-connector-agent/`.
+   For an existing install, the builder reuses the original unpacked folder.
+   Reload the existing extension in Chrome after rebuilding.
 4. Confirm **Zotero Connector (agent)** is enabled and has no errors; keep
    Zotero Desktop running. Run
    `pse-zotero doctor --json`; `acquisition.connector.ready` should be `true`

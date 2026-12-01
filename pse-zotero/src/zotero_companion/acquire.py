@@ -195,40 +195,69 @@ def local_pdf(api, key, pages):
     return pdf_bytes(path.read_bytes(), pages)
 
 
+def read_safety_state(path):
+    data = json.loads(path.read_text()) if path.exists() else {}
+    if not isinstance(data, dict) or any(
+        not isinstance(value, (int, float) if key == "last_api" else dict)
+        for key, value in data.items()
+    ):
+        raise ValueError("Invalid acquisition state")
+    return data
+
+
 class Safety:
     def __init__(self, path=None):
+        self.legacy = None
         if path is None:
             root = Path.home() / ".local/state"
             path = root / "pse-zotero/acquire.json"
-            # Keep using the legacy file and lock when it owns the durable
-            # rate limits and access stops, including with older clients.
-            legacy = root / "cse-zotero/acquire.json"
-            if not path.exists() and (legacy.exists() or legacy.with_suffix(".lock").exists()):
-                path = legacy
+            self.legacy = root / "cse-zotero/acquire.json"
         self.path = Path(path)
 
     def __enter__(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.lock = self.path.with_suffix(".lock").open("a")
-        try:
-            fcntl.flock(self.lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            self.lock.close()
-            raise AcquireStop("Another acquisition is running") from None
-        try:
-            self.data = json.loads(self.path.read_text()) if self.path.exists() else {}
-            if not isinstance(self.data, dict) or any(
-                not isinstance(value, (int, float) if key == "last_api" else dict)
-                for key, value in self.data.items()
-            ):
-                raise ValueError()
-        except (OSError, ValueError):
-            self.lock.close()
-            raise AcquireStop("Acquisition safety state is unreadable; refusing remote access") from None
+        with ExitStack() as locks:
+            try:
+                fcntl.flock(locks.enter_context(self.path.with_suffix(".lock").open("a")), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                if self.legacy is not None and self.legacy.parent.is_dir():
+                    # Honor the old lock while an older acquisition can still be running.
+                    fcntl.flock(locks.enter_context(self.legacy.with_suffix(".lock").open("a")), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                raise AcquireStop("Another acquisition is running") from None
+            try:
+                self.data = read_safety_state(self.path)
+                if self.legacy is not None and self.legacy.exists():
+                    self.migrate_legacy()
+                self.data.pop("_legacy_migration", None)
+            except (OSError, KeyError, TypeError, ValueError):
+                raise AcquireStop("Acquisition safety state is unreadable; refusing remote access") from None
+            self.locks = locks.pop_all()
         return self
 
     def __exit__(self, *_):
-        self.lock.close()
+        self.locks.close()
+
+    def migrate_legacy(self):
+        fingerprint = hashlib.sha256(self.legacy.read_bytes()).hexdigest()
+        # A retry after saving but before unlinking must not count the old attempts twice.
+        if self.data.get("_legacy_migration", {}).get("sha256") != fingerprint:
+            for key, older in read_safety_state(self.legacy).items():
+                if key == "last_api":
+                    self.data[key] = max(older, self.data.get(key, 0))
+                    continue
+                current = self.data.setdefault(key, {})
+                if older.get("stopped_at", 0) >= current.get("stopped_at", 0) and "stopped_at" in older:
+                    current.update(stopped_at=older["stopped_at"], stop_reason=older["stop_reason"])
+                if "last_browser" in older:
+                    current["last_browser"] = max(older["last_browser"], current.get("last_browser", 0))
+                if "day" in older:
+                    if older["day"] == current.get("day"):
+                        current["count"] = current.get("count", 0) + older.get("count", 0)
+                    elif older["day"] > current.get("day", ""):
+                        current.update(day=older["day"], count=older.get("count", 0))
+            self.data["_legacy_migration"] = {"sha256": fingerprint}
+            self.save()
+        self.legacy.unlink()
 
     def save(self):
         temp = self.path.with_suffix(".tmp")

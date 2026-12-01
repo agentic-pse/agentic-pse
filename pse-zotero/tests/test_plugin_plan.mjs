@@ -279,6 +279,12 @@ test("manifest has the fields Zotero 10 requires to install an add-on", async ()
   for (const field of ["id", "update_url", "strict_max_version"]) assert.ok(zotero[field], field);
 });
 
+test("legacy Zotero add-ons receive the same update feed", () => {
+  const feed = readFileSync(new URL("../zotero-plugin/updates.json", import.meta.url), "utf8");
+  const legacy = readFileSync(new URL("../../cse-zotero/zotero-plugin/updates.json", import.meta.url), "utf8");
+  assert.deepEqual(JSON.parse(legacy), JSON.parse(feed));
+});
+
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 const load = (context, name) => vm.runInContext(readFileSync(new URL(`../zotero-plugin/${name}`, import.meta.url), "utf8"), context);
@@ -385,7 +391,7 @@ async function browserFixture(mode = "success") {
   return { outcome: await finished, desktop, created, closed, native, Zotero };
 }
 
-test("Connector accepts the existing build record and prefers its new location", async () => {
+test("Connector prefers the build record from the existing unpacked folder", async () => {
   const desktop = desktopFixture();
   const files = {
     "/home/test/.local/share/cse/zotero/zotero-connector-agent/cse-agent-build.json": '{"module_revision":19}',
@@ -399,6 +405,9 @@ test("Connector accepts the existing build record and prefers its new location",
   assert.equal((await status()).expected_revision, 19);
   assert.equal((await status()).ready, true);
   files["/home/test/.local/share/pse/zotero/zotero-connector-agent/pse-agent-build.json"] = '{"module_revision":20}';
+  assert.equal((await status()).expected_revision, 19);
+  assert.equal((await status()).ready, true);
+  delete files["/home/test/.local/share/cse/zotero/zotero-connector-agent/cse-agent-build.json"];
   assert.equal((await status()).expected_revision, 20);
   assert.equal((await status()).ready, false);
 });

@@ -9,27 +9,51 @@ from zotero_companion.acquire import request as http_request
 from zotero_companion.plugin_client import PluginClientError
 
 
-def test_legacy_acquisition_state_and_lock_remain_authoritative(monkeypatch, tmp_path):
+def test_coexisting_acquisition_state_honors_legacy_lock_and_combines_pacing(monkeypatch, tmp_path):
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(mod.time, "time", lambda: 1000000.0)
     root = tmp_path / ".local/state"
     legacy = root / "cse-zotero/acquire.json"
-    expected = {"example.org": {"stop_reason": "rate limited", "stopped_at": 200.0}}
-    legacy.parent.mkdir(parents=True)
-    legacy.write_text(json.dumps(expected))
+    current = root / "pse-zotero/acquire.json"
+    day = "1970-01-12"
+    older = {"plos": {"day": day, "count": 25, "stopped_at": 990000, "stop_reason": "access challenge"},
+             "last_api": 999900}
+    newer = {"plos": {"day": day, "count": 1, "last_browser": 999950}, "last_api": 999800}
+    for path, data in ((legacy, older), (current, newer)):
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps(data))
+
+    with mod.Safety(legacy):
+        with pytest.raises(mod.AcquireStop, match="Another acquisition is running"):
+            with mod.Safety():
+                pytest.fail("the legacy lock must block the canonical client")
+    assert json.loads(current.read_text()) == newer
+
+    # An interruption after saving the canonical file must not count old attempts twice.
+    unlink = Path.unlink
+    def interrupted_unlink(path, *args, **kwargs):
+        if path == legacy:
+            raise OSError("interrupted after canonical save")
+        return unlink(path, *args, **kwargs)
+
+    with monkeypatch.context() as interruption:
+        interruption.setattr(Path, "unlink", interrupted_unlink)
+        with pytest.raises(mod.AcquireStop, match="Acquisition safety state is unreadable"):
+            with mod.Safety():
+                pytest.fail("acquisition must wait until the old ledger can be retired")
+    assert legacy.is_file()
+
     with mod.Safety() as safety:
-        assert safety.data == expected
+        with pytest.raises(mod.AcquireStop, match="daily browser attempt cap"):
+            safety.before("plos", "https://journals.plos.org/article", "browser", public=True)
+        assert safety.data["last_api"] == 999900
+        assert safety.data["plos"] == {**older["plos"], "count": 26, "last_browser": 999950}
         with pytest.raises(mod.AcquireStop, match="Another acquisition is running"):
             with mod.Safety(legacy):
-                pytest.fail("the legacy lock must guard both clients")
-        safety.data["last_api"] = 201.0
-        safety.save()
-    assert json.loads(legacy.read_text())["last_api"] == 201.0
-
-    current = root / "pse-zotero/acquire.json"
-    current.parent.mkdir()
-    current.write_text('{"last_api": 202.0}')
+                pytest.fail("migration must retain mutual exclusion with older clients")
+    assert not legacy.exists()
     with mod.Safety() as safety:
-        assert safety.data == {"last_api": 202.0}
+        assert safety.data["plos"]["count"] == 26
 
 
 def fixture_pdf(pages=4):

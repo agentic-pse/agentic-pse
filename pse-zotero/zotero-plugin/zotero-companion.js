@@ -495,12 +495,15 @@ var ZoteroCompanion = (function (zotero, plan, organize, services) {
       connectorJob.result = { error: "Connector attempt timed out; no retry" };
     }
     let expected_revision = null;
+    let connectorDirectory = ".local/share/pse/zotero/zotero-connector-agent";
     const home = services.dirsvc.get("Home", Components.interfaces.nsIFile).path;
     // Chrome remembers the unpacked extension's original folder.
-    for (const identity of ["pse", "cse"]) {
+    for (const identity of ["cse", "pse"]) {
       try {
-        const build = `${home}/.local/share/${identity}/zotero/zotero-connector-agent/${identity}-agent-build.json`;
+        const directory = `.local/share/${identity}/zotero/zotero-connector-agent`;
+        const build = `${home}/${directory}/${identity}-agent-build.json`;
         expected_revision = JSON.parse(await zotero.File.getContentsAsync(build)).module_revision;
+        connectorDirectory = directory;
         break;
       } catch (_) {}
     }
@@ -515,7 +518,7 @@ var ZoteroCompanion = (function (zotero, plan, organize, services) {
       error: revisionMismatch ? "Connector module revision mismatch: running " + connectorHeartbeat.module_revision + ", expected " + expected_revision
         : ready ? null : connectorHeartbeat && !connectorHeartbeat.compatible
         ? "Connector version mismatch: " + connectorHeartbeat.version + "; rebuild for the supported version " + connectorHeartbeat.supported_version
-        : "Load ~/.local/share/pse/zotero/zotero-connector-agent in chrome://extensions and disable the official Connector; see README setup"
+        : `Load ~/${connectorDirectory} in chrome://extensions and disable the official Connector; see README setup`
     });
     if (data.action === "pickup") {
       connectorHeartbeat = { at: now, version: String(data.version || ""), supported_version: data.supported_version, module_revision: data.module_revision,

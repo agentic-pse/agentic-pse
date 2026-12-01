@@ -290,10 +290,14 @@ if [[ "${PSE_FAIL_AT-${CSE_FAIL_AT-}}" == "late:after-install" ]]; then
   exit 1
 fi
 
-# Refresh each Claude Code copy from this checkout, then check Codex and Claude
-# copies against the source payload. A refreshed Claude copy is not rolled back.
-python3 "$repository_root/scripts/check-installed.py" --refresh-claude --codex-enabled "$codex_enabled"
+# Verify the replacements before retiring the old Codex registration. Once
+# retirement can begin, rollback must keep the verified install usable.
+python3 "$repository_root/scripts/check-installed.py" --refresh-claude --codex-enabled "$codex_enabled" --defer-codex-retirement
 committed=1
+if ! python3 "$repository_root/scripts/check-installed.py" --retire-legacy-codex; then
+  echo "PSE installation verified; rerun sync-live.sh --validate to finish legacy Codex cleanup." >&2
+  exit 1
+fi
 # Migrate known user-owned files only when there is no newer copy.
 python3 - "$user_data_home" <<'PYTHON'
 import os

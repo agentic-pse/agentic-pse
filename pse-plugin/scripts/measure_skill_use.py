@@ -25,7 +25,8 @@ import re
 HOME = Path.home()
 CLAUDE = HOME / ".t3/provider-homes/claude/projects"
 CODEX = HOME / ".t3/provider-homes/codex/sessions"
-SKILL_PATH = re.compile(r"(?:plugins/cache/[^/\s'\"]+/pse[^/\s'\"]*/[^/\s'\"]+|pse-plugin/plugin|plugins/pse[^/\s'\"]*)"
+NAMESPACE = r"(?:pse|cse)"
+SKILL_PATH = re.compile(rf"(?:plugins/cache/[^/\s'\"]+/{NAMESPACE}[^/\s'\"]*/[^/\s'\"]+|{NAMESPACE}-plugin/plugin|plugins/{NAMESPACE}[^/\s'\"]*)"
                         r"/skills/([a-z]+)/SKILL\.md")
 READ_VERB = re.compile(r"(?:^|[\s(\"'`])(?:cat|sed|head|nl|awk|less|bat|tail)\s")
 LISTING = re.compile(r"\*|(?:^|[\s(\"'`])(?:ls|find|wc|rg|grep|fd|du)\s")
@@ -39,7 +40,7 @@ def shell_reads(command: str) -> set[str]:
         if READ_VERB.search(segment) and not LISTING.search(segment):
             names.update(SKILL_PATH.findall(segment))
     return names
-SLASH = re.compile(r"<command-name>/pse:([a-z]+)</command-name>")
+SLASH = re.compile(rf"<command-name>/{NAMESPACE}:([a-z]+)</command-name>")
 
 
 def empty() -> dict:
@@ -56,7 +57,7 @@ def claude_file(path: Path, root: str, since: str) -> tuple[bool, int, int, int,
             if cwd is None and '"cwd"' in line:
                 cwd = (re.search(r'"cwd":"([^"]*)"', line) or [None, None])[1]
                 stamp = (re.search(r'"timestamp":"([^"]*)"', line) or [None, ""])[1]
-            if "Skill" not in line and "SKILL.md" not in line and "/pse:" not in line and "tool_use_id" not in line:
+            if "Skill" not in line and "SKILL.md" not in line and "/pse:" not in line and "/cse:" not in line and "tool_use_id" not in line:
                 continue
             try:
                 record = json.loads(line)
@@ -77,7 +78,7 @@ def claude_file(path: Path, root: str, since: str) -> tuple[bool, int, int, int,
                     skills.update(found)
                 elif block.get("type") == "tool_use" and block.get("name") == "Skill":
                     name = str((block.get("input") or {}).get("skill", ""))
-                    if name.startswith("pse:"):
+                    if name.startswith(("pse:", "cse:")):
                         uses += 1
                         skills[name[4:]] += 1
                         pending.add(block.get("id", ""))

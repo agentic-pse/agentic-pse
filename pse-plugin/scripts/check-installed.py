@@ -18,7 +18,7 @@ import tomllib
 from package_inventory import ROOT, package, runtime_payload, source_root
 
 sys.path.insert(0, str(ROOT / "plugin/scripts/workflow"))
-from install_pse_hooks import codex_app_server, migrate_user_registration
+from install_pse_hooks import atomic_write, check_target, codex_app_server, migrate_user_registration
 
 
 def claude_config_dirs() -> list[Path]:
@@ -28,13 +28,7 @@ def claude_config_dirs() -> list[Path]:
         os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude",
         Path.home() / ".t3/provider-homes/claude",
     ]
-    seen, result = set(), []
-    for home in map(Path, homes):
-        # Homes that share one plugins directory hold one copy.
-        if home.is_dir() and (home / "plugins").resolve() not in seen:
-            seen.add((home / "plugins").resolve())
-            result.append(home)
-    return result
+    return list(dict.fromkeys(Path(home).resolve() for home in homes if home and Path(home).is_dir()))
 
 
 PLUGIN_ID = "pse@pse"
@@ -50,6 +44,28 @@ def claude_enabled(home: Path, entry: dict) -> bool:
         settings = Path(entry["projectPath"]) / ".claude" / filename
     data = json.loads(settings.read_text()) if settings.is_file() else {}
     return data.get("enabledPlugins", {}).get(entry["id"], entry.get("enabled", True))
+
+
+def claude_legacy_settings(home: Path, marketplace_root: Path | None = None, *, retire: bool = False) -> bool:
+    path = home / "settings.json"
+    check_target(path)
+    if not path.is_file():
+        return False
+    settings = json.loads(path.read_text())
+    plugins = settings.get("enabledPlugins", {})
+    markets = settings.get("extraKnownMarketplaces", {})
+    present = LEGACY_ID in plugins or "cse" in markets
+    if present and marketplace_root is not None:
+        if LEGACY_ID in plugins:
+            plugins.setdefault(PLUGIN_ID, plugins[LEGACY_ID])
+            if retire:
+                del plugins[LEGACY_ID]
+        if "cse" in markets:
+            markets.setdefault("pse", {"source": {"source": "directory", "path": str(marketplace_root)}})
+            if retire:
+                del markets["cse"]
+        atomic_write(path, (json.dumps(settings, indent=2) + "\n").encode(), path.stat().st_mode & 0o777)
+    return present
 
 
 def claude_copies(claude: str, refresh: bool) -> list[dict]:
@@ -70,14 +86,20 @@ def claude_copies(claude: str, refresh: bool) -> list[dict]:
     def scope_key(entry: dict) -> tuple[str, str | None]:
         return entry["scope"], entry.get("projectPath")
 
-    report = []
+    # Marketplace and cache operations are shared. Each profile still owns
+    # its user settings, including enablement and hooks.
+    groups: dict[Path, list[Path]] = {}
     for home in claude_config_dirs():
-        if refresh:
-            migrate_user_registration(Path.home(), "claude", home / "settings.json")
+        groups.setdefault((home / "plugins").resolve(), []).append(home)
+
+    report = []
+    for profiles in groups.values():
+        home = profiles[0]
+        legacy_profiles = [profile for profile in profiles if claude_legacy_settings(profile)]
         markets = {item["name"]: item for item in json.loads(run(home, "marketplace", "list"))}
         entries = json.loads(run(home, "list"))
         legacy = [entry for entry in entries if entry.get("id") == LEGACY_ID]
-        if not refresh and (legacy or "cse" in markets):
+        if not refresh and (legacy or "cse" in markets or legacy_profiles):
             raise RuntimeError(f"Claude Code still has a legacy registration in {home}; run sync-live.sh --validate")
         marketplace = markets.get("pse")
         if marketplace:
@@ -86,10 +108,14 @@ def claude_copies(claude: str, refresh: bool) -> list[dict]:
                 raise RuntimeError(f"Claude marketplace 'pse' in {home} is rooted at {root}, expected {ROOT} or {ROOT.parent}")
             if refresh:
                 run(home, "marketplace", "update", "pse")
-        elif legacy or "cse" in markets:
+        elif legacy or "cse" in markets or legacy_profiles:
             run(home, "marketplace", "add", str(ROOT))
+            root = ROOT
         else:
-            report.append({"configDir": str(home), "state": "pse marketplace not registered; skipped"})
+            for profile in profiles:
+                report.append({"configDir": str(profile), "state": "pse marketplace not registered; skipped"})
+                if refresh:
+                    migrate_user_registration(Path.home(), "claude", profile / "settings.json")
             continue
 
         installed = {scope_key(entry): entry for entry in entries if entry.get("id") == PLUGIN_ID}
@@ -116,8 +142,11 @@ def claude_copies(claude: str, refresh: bool) -> list[dict]:
             if refresh:
                 run(home, "update", PLUGIN_ID, "--scope", scope, cwd=project)
             verify(entry, home)
-            report.append({"configDir": str(home), "scope": scope, "installPath": entry["installPath"],
-                           "enabled": claude_enabled(home, entry), "matchesSource": True})
+        if refresh:
+            for profile in profiles:
+                migrate_user_registration(Path.home(), "claude", profile / "settings.json")
+            for profile in legacy_profiles:
+                claude_legacy_settings(profile, root)
         for entry in legacy:
             scope, project_path = scope_key(entry)
             if (scope, project_path) not in installed:
@@ -125,6 +154,14 @@ def claude_copies(claude: str, refresh: bool) -> list[dict]:
             run(home, "uninstall", LEGACY_ID, "--scope", scope, cwd=Path(project_path or ROOT))
         if "cse" in markets:
             run(home, "marketplace", "remove", "cse")
+        if refresh:
+            for profile in legacy_profiles:
+                claude_legacy_settings(profile, root, retire=True)
+        for profile in profiles:
+            for (scope, project_path), entry in installed.items():
+                if Path(project_path or ROOT).is_dir():
+                    report.append({"configDir": str(profile), "scope": scope, "installPath": entry["installPath"],
+                                   "enabled": claude_enabled(profile, entry), "matchesSource": True})
     return report
 
 
@@ -149,6 +186,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--refresh-claude", action="store_true", help="refresh Claude copies and complete the legacy migration")
     parser.add_argument("--codex-enabled", choices=("true", "false"), help="enabled state captured before refreshing Codex")
+    parser.add_argument("--defer-codex-retirement", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--retire-legacy-codex", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     refresh = args.refresh_claude
     codex = os.environ.get("PSE_CODEX_BIN", os.environ.get("CSE_CODEX_BIN", "codex"))
@@ -171,7 +210,7 @@ def main() -> int:
         legacy = LEGACY_ID in listed or LEGACY_ID in plugins
         legacy_market = "cse" in config.get("marketplaces", {}) or any(
             item["name"] == "cse" for item in run("marketplace", "list").get("marketplaces", []))
-        if not refresh and (legacy or legacy_market):
+        if not refresh and not args.retire_legacy_codex and (legacy or legacy_market):
             raise RuntimeError("Codex still has a legacy registration; run sync-live.sh --validate")
         marketplace = (entry.get("marketplaceSource") or {}).get("source")
         if not marketplace or Path(marketplace).resolve() not in (ROOT, ROOT.parent):
@@ -187,12 +226,16 @@ def main() -> int:
                 enabled = next(item["enabled"] for item in run("list")["installed"] if item["pluginId"] == PLUGIN_ID)
                 if enabled != desired:
                     raise RuntimeError(f"Codex did not preserve the enabled setting for {PLUGIN_ID}")
-        claude_report = (claude_copies(claude, refresh) if shutil.which(claude)
-                         else "Claude Code CLI absent; Claude copy not checked")
-        if legacy_market:
-            run("marketplace", "remove", "cse")
-        if legacy:
-            run("remove", LEGACY_ID)
+        if not args.retire_legacy_codex:
+            claude_report = (claude_copies(claude, refresh) if shutil.which(claude)
+                             else "Claude Code CLI absent; Claude copy not checked")
+        if not args.defer_codex_retirement:
+            if legacy:
+                run("remove", LEGACY_ID)
+            if legacy_market:
+                run("marketplace", "remove", "cse")
+        if args.retire_legacy_codex:
+            return 0
     except (OSError, RuntimeError, KeyError, StopIteration, subprocess.SubprocessError, ValueError) as exc:
         detail = f"{exc}: {exc.stderr.strip()}" if isinstance(exc, subprocess.CalledProcessError) and exc.stderr else exc
         print(f"PSE installed check failed: {detail}", file=sys.stderr)

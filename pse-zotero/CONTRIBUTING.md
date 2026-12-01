@@ -53,3 +53,11 @@ uv run python scripts/build_plugin.py
 
 Keep the add-on manifest and XPI identity unchanged when editing
 `zotero-plugin/`. Do not install it or mutate Zotero as part of routine tests.
+
+## Zotero update feed transition
+
+Publish the same JSON at `pse-zotero/zotero-plugin/updates.json` and the
+[legacy feed path](../cse-zotero/zotero-plugin/updates.json). Installed add-ons
+use the path baked into their manifest to discover updates. Retire the legacy
+feed once every supported installed build has had a supported upgrade path to
+an add-on that advertises the new URL and the legacy builds are out of support.

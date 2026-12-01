@@ -8,10 +8,16 @@ import shutil
 from pathlib import Path
 
 EXTENSION_ID = "ekhagklcjbdpajgpjgmbionohlpdbjgc"
-OUTPUT = Path.home() / ".local/share/pse/zotero/zotero-connector-agent"
 
 
-def build(source=None, output=OUTPUT):
+def build(source=None, output=None):
+    data = Path.home() / ".local/share"
+    legacy = data / "cse/zotero/zotero-connector-agent"
+    # Chrome identifies an unpacked extension by its loaded directory.
+    if output is None:
+        output = legacy if legacy.is_dir() else data / "pse/zotero/zotero-connector-agent"
+    identity = "cse" if Path(output).resolve() == legacy.resolve() else "pse"
+    build_record = f"{identity}-agent-build.json"
     if source is None:
         root = Path.home() / f".config/google-chrome/Default/Extensions/{EXTENSION_ID}"
         versions = list(root.glob("*/manifest.json"))
@@ -41,14 +47,14 @@ def build(source=None, output=OUTPUT):
     (output / "pse-agent-job.html").write_text('<!doctype html><meta charset="utf-8"><title>Saving paper to Zotero</title>\n')
     with (output / "background-worker.js").open("ab") as worker:
         worker.write(b'\nimportScripts("connector-agent.js");\n')
-    (output / "pse-agent-build.json").write_text(json.dumps({"module_revision": revision}) + "\n")
-    return {"version": version, "module_revision": revision, "output": str(output), "modified": ["manifest.json", "background-worker.js"], "added": ["connector-agent.js", "pse-agent-job.html", "pse-agent-build.json"]}
+    (output / build_record).write_text(json.dumps({"module_revision": revision}) + "\n")
+    return {"version": version, "module_revision": revision, "output": str(output), "modified": ["manifest.json", "background-worker.js"], "added": ["connector-agent.js", "pse-agent-job.html", build_record]}
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path)
-    parser.add_argument("--output", type=Path, default=OUTPUT)
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     try:
         print(json.dumps(build(args.source, args.output), indent=2))

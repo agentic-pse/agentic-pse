@@ -8,6 +8,23 @@ from zotero_companion import acquire as acquisition
 from zotero_companion import connector_job as bridge
 
 
+def test_connector_rebuild_updates_the_existing_unpacked_folder(monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    source = tmp_path / "official"
+    source.mkdir()
+    (source / "manifest.json").write_text('{"version":"5.0.217","permissions":[]}')
+    legacy = tmp_path / ".local/share/cse/zotero/zotero-connector-agent"
+    legacy.mkdir(parents=True)
+    (legacy / "manifest.json").write_text("{}")
+    (legacy / "cse-agent-build.json").write_text('{"module_revision":1}')
+
+    result = build(source)
+    assert result["output"] == str(legacy)
+    assert result["module_revision"] > 1
+    assert json.loads((legacy / "cse-agent-build.json").read_text())["module_revision"] == result["module_revision"]
+    assert not (tmp_path / ".local/share/pse/zotero/zotero-connector-agent").exists()
+
+
 def test_missing_extension_stops_before_pacing_or_publisher_visit(monkeypatch, tmp_path):
     clock = [0]
     monkeypatch.setattr(bridge, 'ensure_chrome', lambda: None)
