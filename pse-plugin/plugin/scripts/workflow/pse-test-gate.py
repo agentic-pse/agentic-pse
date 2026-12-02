@@ -237,7 +237,7 @@ def dirty_tests(repository: Path, project: Path) -> dict[str, str | None]:
         except ValueError:
             continue
         if is_test_path(project_relative):
-            records[repository_relative] = file_record(path) if (path.exists() or path.is_symlink()) else None
+            records[repository_relative] = file_record(path) if (path.is_symlink() or path.is_file()) else None
     return records
 
 
@@ -248,7 +248,7 @@ def test_paths_between(repository: Path, project: Path, old_head: str | None, ne
     raw_items: list[bytes] = []
     if old_head and new_head:
         try:
-            raw_items = git(repository, "diff", "--name-only", "-z", old_head, new_head, "--", scope).split(b"\0")
+            raw_items = git(repository, "diff", "--no-renames", "--name-only", "-z", old_head, new_head, "--", scope).split(b"\0")
         except HookError:
             raw_items = git(repository, "ls-tree", "-r", "--name-only", "-z", new_head, "--", scope).split(b"\0")
     elif active := (new_head or old_head):

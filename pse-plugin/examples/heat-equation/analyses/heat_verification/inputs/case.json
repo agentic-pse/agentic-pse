@@ -3,9 +3,6 @@
   "title": "FTCS and Crank-Nicolson heat-equation verification",
   "provenance": "Reviewed calculation conditions; source identifiers resolve through the project bibliography snapshot.",
   "source": {
-    "zotero_parent": "NPC9836V",
-    "pdf_attachment": "R4GC8HTF",
-    "markdown_attachment": "I5DDQJH8",
     "doi": "10.1017/S0305004100023197"
   },
   "conditions": {

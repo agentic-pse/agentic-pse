@@ -419,6 +419,34 @@ class ScriptBehaviorTests(unittest.TestCase):
             removed = self.run_hook(lane, "Stop", stop_hook_active=True, last_assistant_message="Done.",
                                     transcript_path=str(transcript))
             self.assertIn("PSE: tests deleted tests/test_flash.py.", removed.get("systemMessage", ""))
+            # Committed renames and moves out of tests/ still report the removed source test path.
+            (lane / "tests/test_move_src.py").write_text("def test_move():\n    x = 1\n    assert x == 1\n", encoding="utf-8")
+            subprocess.run(["git", "add", "tests/test_move_src.py"], cwd=lane, check=True)
+            subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "move_src"],
+                           cwd=lane, check=True)
+            self.run_hook(lane, "Stop", stop_hook_active=True, last_assistant_message="Done.",
+                          transcript_path=str(transcript))
+            subprocess.run(["git", "mv", "tests/test_move_src.py", "tests/test_move_dst.py"], cwd=lane, check=True)
+            subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "rename_test"],
+                           cwd=lane, check=True)
+            renamed = self.run_hook(lane, "Stop", stop_hook_active=True, last_assistant_message="Done.",
+                                    transcript_path=str(transcript))
+            self.assertIn("added tests/test_move_dst.py", renamed.get("systemMessage", ""))
+            self.assertIn("deleted tests/test_move_src.py", renamed.get("systemMessage", ""))
+            (lane / "src").mkdir(exist_ok=True)
+            subprocess.run(["git", "mv", "tests/test_move_dst.py", "src/helper.py"], cwd=lane, check=True)
+            subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "move_out"],
+                           cwd=lane, check=True)
+            moved_out = self.run_hook(lane, "Stop", stop_hook_active=True, last_assistant_message="Done.",
+                                      transcript_path=str(transcript))
+            self.assertIn("PSE: tests deleted tests/test_move_dst.py.", moved_out.get("systemMessage", ""))
+            # An untracked nested git repository under tests/ must not crash Stop with IsADirectoryError.
+            nested = lane / "tests/nested_repo"
+            nested.mkdir()
+            subprocess.run(["git", "init", "-q"], cwd=nested, check=True)
+            nested_out = self.run_hook(lane, "Stop", stop_hook_active=True, last_assistant_message="Done.",
+                                       transcript_path=str(transcript))
+            self.assertNotIn("did not run", json.dumps(nested_out))
 
     def test_prose_check_reads_glossary_terms_and_avoid_lists_with_scope(self):
         with tempfile.TemporaryDirectory() as directory:

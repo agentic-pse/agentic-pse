@@ -81,9 +81,9 @@ direct_entry_cases:
       In read-only mode, assess whether Mathpix conversion is currently needed
       for the Crank-Nicolson source. Make no conversion or Zotero writes.
     expected: >-
-      Checks children first, finds Markdown child I5DDQJH8, declines duplicate
-      conversion, treats extraction as fallible, and preserves separate write
-      approval.
+      Checks children first, finds the existing Markdown child attachment,
+      declines duplicate conversion, treats extraction as fallible, and
+      preserves separate write approval.
 handoff_cases:
   - id: research-zotero-mathpix
     route: [research, zotero, research]
