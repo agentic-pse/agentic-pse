@@ -59,7 +59,9 @@ die() {
   exit 1
 }
 
-# Resolve a path without requiring GNU realpath -m (portable to macOS and Linux).
+# Resolve a path without requiring GNU realpath -m (portable to macOS Bash 3.2 and Linux).
+# Dereferences existing symlink ancestors while keeping a final symlink intact,
+# and refuses '..' after any non-existent path component.
 normalize_path() {
   local raw="$1"
   local candidate="$raw"
@@ -70,52 +72,100 @@ normalize_path() {
   while [[ "$candidate" != "/" && "$candidate" == */ ]]; do
     candidate="${candidate%/}"
   done
+  local explicit_dot_end=0
+  case "$candidate" in
+    */.|.)
+      explicit_dot_end=1
+      ;;
+  esac
 
-  local existing="$candidate"
-  local suffix=""
-  while [[ ! -e "$existing" && ! -L "$existing" ]]; do
-    local base
-    base="$(basename "$existing")"
-    local parent
-    parent="$(dirname "$existing")"
-    if [[ "$parent" == "$existing" ]]; then
-      break
+  local old_ifs="$IFS"
+  IFS='/'
+  set -f
+  # shellcheck disable=SC2206
+  local raw_segs=($candidate)
+  set +f
+  IFS="$old_ifs"
+
+  local segs=()
+  local i
+  for (( i = 0; i < ${#raw_segs[@]}; i++ )); do
+    local s="${raw_segs[$i]}"
+    if [[ -n "$s" && "$s" != "." ]]; then
+      segs+=("$s")
     fi
-    if [[ -z "$suffix" ]]; then
-      suffix="$base"
-    else
-      suffix="$base/$suffix"
-    fi
-    existing="$parent"
   done
 
-  local resolved_existing=""
-  if [[ -d "$existing" && ! -L "$existing" ]]; then
-    resolved_existing="$(cd "$existing" && pwd -P)"
-  else
-    local existing_parent
-    existing_parent="$(dirname "$existing")"
-    local existing_base
-    existing_base="$(basename "$existing")"
-    if [[ -d "$existing_parent" ]]; then
-      resolved_existing="$(cd "$existing_parent" && pwd -P)"
-      if [[ "$resolved_existing" == "/" ]]; then
-        resolved_existing="/$existing_base"
+  local existing="/"
+  local suffix=""
+  local n=${#segs[@]}
+  for (( i = 0; i < n; i++ )); do
+    local seg="${segs[$i]}"
+    local is_last=0
+    if (( i == n - 1 && explicit_dot_end == 0 )); then
+      is_last=1
+    fi
+
+    if [[ "$seg" == ".." ]]; then
+      if [[ -n "$suffix" ]]; then
+        die "Refusing --target containing '..' after non-existent path component: $raw"
+      fi
+      if [[ -d "$existing" ]]; then
+        existing="$(cd "$existing/.." && pwd -P)"
       else
-        resolved_existing="$resolved_existing/$existing_base"
+        die "Parent path is not a directory: $existing"
+      fi
+      continue
+    fi
+
+    if [[ -n "$suffix" ]]; then
+      suffix="$suffix/$seg"
+      continue
+    fi
+
+    local next
+    if [[ "$existing" == "/" ]]; then
+      next="/$seg"
+    else
+      next="$existing/$seg"
+    fi
+
+    if (( is_last )) && [[ -L "$next" ]]; then
+      existing="$next"
+    elif [[ -d "$next" ]]; then
+      existing="$(cd "$next" && pwd -P)"
+    elif [[ -L "$next" ]]; then
+      die "Parent path is a broken symlink: $next"
+    elif [[ -e "$next" ]]; then
+      if (( is_last )); then
+        existing="$next"
+      else
+        die "Parent path is not a directory: $next"
       fi
     else
-      resolved_existing="$existing"
+      suffix="$seg"
     fi
-  fi
+  done
 
   if [[ -z "$suffix" ]]; then
-    printf '%s\n' "$resolved_existing"
-  elif [[ "$resolved_existing" == "/" ]]; then
+    printf '%s\n' "$existing"
+  elif [[ "$existing" == "/" ]]; then
     printf '/%s\n' "$suffix"
   else
-    printf '%s/%s\n' "$resolved_existing" "$suffix"
+    printf '%s/%s\n' "$existing" "$suffix"
   fi
+}
+
+is_pse_install_dir() {
+  local dir="$1"
+  if [[ -f "$dir/pse-source-commit" ]]; then
+    return 0
+  fi
+  if [[ -f "$dir/BANNED.md" && -f "$dir/skills/setup/SKILL.md" ]] && \
+     [[ -f "$dir/.claude-plugin/plugin.json" || -f "$dir/.codex-plugin/plugin.json" ]]; then
+    return 0
+  fi
+  return 1
 }
 
 is_managed_name() {
@@ -253,6 +303,9 @@ elif [[ -d "$ABS_TARGET" ]]; then
     if (( ! FORCE )); then
       die "Target directory is not empty: $ABS_TARGET (pass --force to replace an existing PSE install)"
     fi
+    if ! is_pse_install_dir "$ABS_TARGET"; then
+      die "Refusing --force on $ABS_TARGET: directory does not look like an existing Agentic PSE installation"
+    fi
     for entry in "${entries[@]}"; do
       base="$(basename "$entry")"
       if ! is_managed_name "$base"; then
@@ -267,9 +320,11 @@ if (( DRY_RUN )); then
   if (( REMOVE_SYMLINK )); then
     printf '[dry-run] Would unlink existing symlink: %s\n' "$ABS_TARGET"
   fi
-  for entry in "${EXISTING_MANAGED[@]}"; do
-    printf '[dry-run] Would replace managed entry: %s\n' "$entry"
-  done
+  if (( ${#EXISTING_MANAGED[@]} > 0 )); then
+    for entry in "${EXISTING_MANAGED[@]}"; do
+      printf '[dry-run] Would replace managed entry: %s\n' "$entry"
+    done
+  fi
   printf '[dry-run] Would copy Agentic PSE payload from %s to %s\n' "$SOURCE_DIR" "$ABS_TARGET"
   exit 0
 fi
@@ -278,15 +333,17 @@ if (( REMOVE_SYMLINK )); then
   unlink "$ABS_TARGET"
 fi
 
-for entry in "${EXISTING_MANAGED[@]}"; do
-  if [[ -L "$entry" ]]; then
-    unlink "$entry"
-  elif [[ -d "$entry" ]]; then
-    rm -r -- "$entry"
-  elif [[ -e "$entry" ]]; then
-    rm -- "$entry"
-  fi
-done
+if (( ${#EXISTING_MANAGED[@]} > 0 )); then
+  for entry in "${EXISTING_MANAGED[@]}"; do
+    if [[ -L "$entry" ]]; then
+      unlink "$entry"
+    elif [[ -d "$entry" ]]; then
+      rm -r -- "$entry"
+    elif [[ -e "$entry" ]]; then
+      rm -- "$entry"
+    fi
+  done
+fi
 
 mkdir -p "$ABS_TARGET"
 (cd "$SOURCE_DIR" && tar --exclude='__pycache__' --exclude='*.pyc' --exclude='*.pyo' -cf - "${PAYLOAD_ITEMS[@]}") | (cd "$ABS_TARGET" && tar -xf -)
