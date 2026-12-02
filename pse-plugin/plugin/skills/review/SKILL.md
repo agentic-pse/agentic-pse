@@ -8,7 +8,7 @@ metadata:
   pse-tags: "workflow"
   pse-routing:
     direct: [operating-model]
-    conditional: [code-surface-review, scientific-method, numerical-testing, failure-triage, flowsheets, scientific-writing, manuscript-review, analysis-sets, dependent-scientific-changes, slide-decks]
+    conditional: [code-surface-review, scientific-method, numerical-testing, failure-triage, flowsheets, thermodynamics-and-properties, estimation-and-surrogates, dynamics-and-tea, scientific-writing, manuscript-review, analysis-sets, dependent-scientific-changes, slide-decks]
 ---
 
 # Review scientific work
@@ -20,6 +20,9 @@ and its [model adoption and comparison rule](../../references/workflow/scientifi
 [failure-triage](../../references/workflow/failure-triage.md) for incomplete cases or [test, CI, or run failures](../../references/workflow/failure-triage.md#triage-test-ci-and-run-failures),
 [flowsheets](../../references/workflow/flowsheets.md) for process flowsheets, degrees of freedom, balances, or campaign claims, and
 [dependent-scientific-changes](../../references/workflow/dependent-scientific-changes.md) for leaf dependencies.
+Activate [thermodynamics-and-properties](../../references/workflow/thermodynamics-and-properties.md) for phase stability, thermodynamic consistency, or `ThermophysicalRecord` provenance;
+[estimation-and-surrogates](../../references/workflow/estimation-and-surrogates.md) for identifiability, held-out splits, or full-order surrogate verification;
+and [dynamics-and-tea](../../references/workflow/dynamics-and-tea.md) for DAE initialization, dynamic discretization, TEA cost basis, or LCA boundaries.
 
 Review is independent of the two execution phases and occurs at two moments.
 Use a fresh reviewer for design readiness before Build and a separate fresh

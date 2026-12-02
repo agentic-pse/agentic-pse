@@ -8,7 +8,7 @@ metadata:
   pse-tags: "workflow"
   pse-routing:
     direct: [operating-model]
-    conditional: [code-surface-review, scientific-method, numerical-testing, failure-triage, flowsheets, github-and-git, streamlining]
+    conditional: [code-surface-review, scientific-method, numerical-testing, failure-triage, flowsheets, thermodynamics-and-properties, estimation-and-surrogates, dynamics-and-tea, github-and-git, streamlining]
 ---
 
 # Build methods
@@ -21,7 +21,10 @@ Activate [code-surface-review](../../references/workflow/code-surface-review.md)
 [failure-triage](../../references/workflow/failure-triage.md) for incomplete cases or [test, CI, or run failures](../../references/workflow/failure-triage.md#triage-test-ci-and-run-failures),
 and its [run-cost rule](../../references/workflow/failure-triage.md#run-cost-plausibility)
 for expensive or unexpectedly slow builds or validation runs; and
-[flowsheets](../../references/workflow/flowsheets.md) for process degrees of freedom, unit initialization, scaling, or campaign execution. Activate
+[flowsheets](../../references/workflow/flowsheets.md) for process degrees of freedom, unit initialization, scaling, or campaign execution.
+Activate [thermodynamics-and-properties](../../references/workflow/thermodynamics-and-properties.md) for flash stability, EoS root selection, derivative checks, or standard-state conventions;
+[estimation-and-surrogates](../../references/workflow/estimation-and-surrogates.md) for weighted or EIV estimation, covariance, or surrogate domain and invariant enforcement; and
+[dynamics-and-tea](../../references/workflow/dynamics-and-tea.md) for consistent DAE initialization, stiff solvers, events, or cost-account calculations. Activate
 [github-and-git](../../references/workflow/github-and-git.md) for
 the issue, branch, or integration authority.
 Activate [streamlining](../../references/workflow/streamlining.md) when
