@@ -265,7 +265,7 @@ Zotero writes retain their reviewed previews and explicit approval.
 ### One-time Connector setup
 
 Build the modified copy from the official Connector installed in Chrome's
-Default profile (currently 5.0.217):
+Default profile (currently 5.0.218):
 
 ```bash
 nice -n 10 uv run python scripts/build_connector.py
@@ -282,7 +282,7 @@ Then, in your everyday Chrome:
 4. Confirm **Zotero Connector (agent)** is enabled and has no errors; keep
    Zotero Desktop running. Run
    `pse-zotero doctor --json`; `acquisition.connector.ready` should be `true`
-   within about 20 seconds, with version `5.0.217`.
+   within about 20 seconds, with version `5.0.218`.
 
 The copy removes the store manifest key and uses a separate unpacked extension
 ID. It adds Chrome's `background` permission so the browser can stay available

@@ -338,7 +338,7 @@ function desktopFixture(builds = { pse: 19 }) {
   const request = (path, data) => new Zotero.Server.Endpoints["/zotero-companion/" + path]().init({ data });
   const call = async (path, data) => JSON.parse((await request(path, data))[2]);
   const heartbeat = (revision = 19, build) => call("acquire-job", {
-    action: "pickup", protocol: 1, compatible: true, version: "5.0.217", module_revision: revision,
+    action: "pickup", protocol: 1, compatible: true, version: "5.0.218", module_revision: revision,
     ...(build === undefined ? {} : { build }),
   });
   return { call, request, heartbeat, calls, Zotero, fresh, old, context, now: () => clock, advance: ms => { clock += ms; } };
@@ -371,7 +371,7 @@ async function browserFixture(mode = "success") {
     storage: { local: { get: async () => ({}), set: async () => {} } }
   };
   const Zotero = {
-    version: "5.0.217", getExtensionURL: path => "chrome-extension://test/" + path, initDeferred: { promise: Promise.resolve() },
+    version: "5.0.218", getExtensionURL: path => "chrome-extension://test/" + path, initDeferred: { promise: Promise.resolve() },
     logError: error => assert.fail(String(error)), Messaging: { sendMessage: async () => native.push("done") },
     Connector: { callMethod: async () => { native.push("saveItems"); return "native-result"; },
       saveSingleFile: async () => { native.push("snapshot"); return "native-snapshot"; } },

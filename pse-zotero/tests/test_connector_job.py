@@ -12,7 +12,7 @@ def test_connector_rebuild_updates_the_existing_unpacked_folder(monkeypatch, tmp
     monkeypatch.setenv("HOME", str(tmp_path))
     source = tmp_path / "official"
     source.mkdir()
-    (source / "manifest.json").write_text('{"version":"5.0.217","permissions":[]}')
+    (source / "manifest.json").write_text('{"version":"5.0.218","permissions":[]}')
     target = tmp_path / ".local/share/pse/zotero/zotero-connector-agent"
     target.mkdir(parents=True)
     (target / "manifest.json").write_text("{}")
@@ -72,7 +72,7 @@ def test_job_roundtrip_counts_one_visit_and_preserves_session_and_refusal(monkey
                 return {'job': {'id': self.job_id, 'publisher': 'wiley', 'state': 'done', 'result': {
                     'session_id': 'SESSION', 'url': 'https://WILEY.COM./paper', 'title': 'Just a moment', 'status': 403,
                     'stop': {'reason': 'Publisher access challenge: Cloudflare', 'host': 'wiley.com'}}}}
-            return {'ready': True, 'version': '5.0.217'}
+            return {'ready': True, 'version': '5.0.218'}
     plugin = Plugin()
     monkeypatch.setattr(bridge, 'ZoteroPluginClient', lambda *a, **k: plugin)
     with acquisition.Safety(tmp_path / 'state.json') as safety:
@@ -88,14 +88,14 @@ def test_job_roundtrip_counts_one_visit_and_preserves_session_and_refusal(monkey
 def test_connector_build_keeps_official_files_and_rejects_version_mismatch(tmp_path, permissions):
     source, output = tmp_path / 'official', tmp_path / 'agent'
     source.mkdir()
-    (source / 'manifest.json').write_text(json.dumps({'version': '5.0.217', 'permissions': permissions, 'key': 'official-key'}))
+    (source / 'manifest.json').write_text(json.dumps({'version': '5.0.218', 'permissions': permissions, 'key': 'official-key'}))
     (source / 'background-worker.js').write_bytes(b'official worker\n')
     (source / 'native.js').write_bytes(b'official save logic\n')
     native = 'let options = { responseType: "arraybuffer", timeout: 60000, successCodes: false };'
     (source / 'itemSaver_background.js').write_text(native)
     build(source, output)
     manifest = json.loads((output / 'manifest.json').read_text())
-    assert manifest == {'version': '5.0.217', 'permissions': ['tabs', 'background'], 'name': 'Zotero Connector (agent)'}
+    assert manifest == {'version': '5.0.218', 'permissions': ['tabs', 'background'], 'name': 'Zotero Connector (agent)'}
     assert json.loads((source / 'manifest.json').read_text())['permissions'] == permissions
     assert json.loads((source / 'manifest.json').read_text())['key'] == 'official-key'
     assert (source / 'native.js').read_bytes() == (output / 'native.js').read_bytes()
@@ -108,7 +108,7 @@ def test_connector_build_keeps_official_files_and_rejects_version_mismatch(tmp_p
     worker = (output / 'connector-agent.js').read_text()
     assert 'const BUILD_IDENTITY = "pse";' in worker
     assert record['module_revision'] == int(worker.split('MODULE_REVISION = ')[1].split(';')[0])
-    (source / 'manifest.json').write_text('{"version":"5.0.218"}')
+    (source / 'manifest.json').write_text('{"version":"5.0.219"}')
     with pytest.raises(ValueError, match='version mismatch'):
         build(source, output)
 

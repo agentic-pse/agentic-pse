@@ -1,7 +1,7 @@
 /* Agent jobs use the native Connector; ordinary tabs keep its ordinary behavior. */
 (() => {
-  const CONNECTOR_VERSION = "5.0.217";
-  const MODULE_REVISION = 22;
+  const CONNECTOR_VERSION = "5.0.218";
+  const MODULE_REVISION = 23;
   const BUILD_IDENTITY = null;
   // Wake this worker when Chrome starts without a tab to trigger its native listeners.
   chrome.runtime.onStartup.addListener(() => {});
