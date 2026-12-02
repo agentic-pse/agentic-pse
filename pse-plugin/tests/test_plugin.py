@@ -67,7 +67,7 @@ print("F8")
                 for value in expected:
                     self.assertIn(repr(value), result.stdout)
                 self.assertNotIn('F8', result.stdout)
-                self.assertIn('writing-editorial.md#reader-facing-identifiers', result.stdout)
+                self.assertIn('manuscript-review.md#reader-facing-identifiers', result.stdout)
                 self.assertIn(f'{path}:2:', result.stdout)
                 self.assertEqual(len(expected), result.stdout.count(': warning:'))
             path.write_text('The schema changed with F2.\n')
@@ -364,14 +364,15 @@ One | Two | Three | Four | Five
         self.assertIn("final manuscript check", prose)
         direct, conditional = "direct", "conditional"
         writing_routes = {
-            "write": {direct: {"scientific-writing", "writing-editorial"},
-                      conditional: {"manuscript-review", "latex-article-profiles"}},
-            "prose": {direct: {"scientific-writing", "writing-editorial"}, conditional: {"manuscript-review"}},
-            "review": {conditional: {"scientific-writing", "writing-editorial", "manuscript-review"}},
-            "latex": {conditional: {"latex-article-profiles", "manuscript-review"}},
-            "quarto": {conditional: {"latex-article-profiles"}},
-            "beamer": {conditional: {"writing-editorial"}},
-            "plot": {conditional: {"writing-editorial"}},
+            "write": {direct: {"scientific-writing", "manuscript-review"},
+                      conditional: {"latex-layout-and-qa"}},
+            "prose": {direct: {"scientific-writing", "manuscript-review"}},
+            "review": {conditional: {"scientific-writing", "manuscript-review"}},
+            "latex": {conditional: {"latex-layout-and-qa", "manuscript-review"}},
+            "quarto": {conditional: {"latex-layout-and-qa"}},
+            "beamer": {direct: {"latex-layout-and-qa"}, conditional: {"manuscript-review"}},
+            "plot": {conditional: {"manuscript-review"}},
+            "flowsheet": {conditional: {"manuscript-review"}},
         }
         for skill, expected in writing_routes.items():
             text = (PLUGIN / f"skills/{skill}/SKILL.md").read_text()
@@ -381,7 +382,7 @@ One | Two | Three | Four | Five
                 with self.subTest(skill=skill, kind=kind):
                     self.assertLessEqual(references, set(routing[kind]))
             if skill == "write":
-                self.assertNotIn("latex-article-profiles", routing[direct])
+                self.assertNotIn("latex-layout-and-qa", routing[direct])
         manuscript_routes = {
             "write": ("scientific-writing.md#fixing-a-review-finding",
                       "scientific-writing.md#emphasis-in-proportion",

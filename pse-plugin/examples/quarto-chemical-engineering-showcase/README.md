@@ -34,9 +34,8 @@ full size before recording a release disposition.
 - `appendices/supported-tools.qmd`: complete curated bundle inventory and
   quick examples.
 
-Agent-facing layout QA and local-manual lookup guidance lives in
-`../../plugin/references/visualize/latex-layout-and-qa.md` and
-`../../plugin/references/visualize/latex-manuals.md`.
+Agent-facing house LaTeX, layout QA, and package lookup guidance lives in
+`../../plugin/references/visualize/latex-layout-and-qa.md`.
 
 The article demonstrates the author-controlled KOMA-Script profile. The deck
 demonstrates the 16:9 Moloch profile with high-contrast semantic text colors;

@@ -8,7 +8,7 @@ metadata:
   pse-tags: "workflow"
   pse-routing:
     direct: [operating-model]
-    conditional: [code-surface-review, scientific-method, numerical-testing, failure-triage, flowsheets, scientific-writing, writing-editorial, manuscript-review, analysis-sets, dependent-scientific-changes, slide-decks]
+    conditional: [code-surface-review, scientific-method, numerical-testing, failure-triage, flowsheets, scientific-writing, manuscript-review, analysis-sets, dependent-scientific-changes, slide-decks]
 ---
 
 # Review scientific work
@@ -61,16 +61,18 @@ such as "not converged" from an objective tolerance while the parameters are
 unchanged at their standard error; the correction is to delete it, move it to
 the record, or state it once.
 
-For manuscripts/decks, the Result lens activates the
-[standing decisions](../../references/workflow/writing-editorial.md#standing-editorial-decisions),
-[editorial compliance](../../references/workflow/writing-editorial.md#editorial-compliance), and
-[manuscript reference coverage](../../references/workflow/manuscript-review.md#manuscript-reference-coverage).
-For manuscripts, apply [methods reproducibility](../../references/workflow/scientific-writing.md#methods-reproducibility),
+For manuscripts and decks, the Result lens owns scientific claim support,
+display and value accuracy against retained files, and
+[manuscript reference coverage](../../references/workflow/manuscript-review.md#manuscript-reference-coverage),
+reading applicable [standing decisions](../../references/workflow/manuscript-review.md#standing-editorial-decisions)
+where they scope claims or displays. Apply
+[methods reproducibility](../../references/workflow/scientific-writing.md#methods-reproducibility),
 the [evidence guard](../../references/workflow/scientific-writing.md#evidence-guard),
 [comparison reconciliation](../../references/workflow/manuscript-review.md#comparison-reconciliation),
 and the [display read](../../references/workflow/scientific-writing.md#shared-article-requirements).
 For an internal referee assignment, use the [round procedure](../../references/workflow/manuscript-review.md#internal-referee-rounds).
-At a deck's final checkpoint, inspect it read-only against [slide-decks](../../references/visualize/slide-decks.md) and the project's deck decisions.
+For decks, verify plotted quantities, reported numbers, and required scientific limits against retained results and
+[slide-decks](../../references/visualize/slide-decks.md); writing quality, editorial compliance, and story-spine checks belong to `pse:prose`.
 
 **Capability lens —** inspect the final implementation tree, complete changed functions,
 and direct callers and callees using [code-surface-review](../../references/workflow/code-surface-review.md). Check
@@ -104,4 +106,4 @@ the affected final-tree conclusion and requires the complete applicable lens
 again; preserve still-valid evidence.
 
 For source, figure, and deck identifier advisories, follow the shared
-[reader-facing identifier check](../../references/workflow/writing-editorial.md#reader-facing-identifiers).
+[reader-facing identifier check](../../references/workflow/manuscript-review.md#reader-facing-identifiers).
