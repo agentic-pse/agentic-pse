@@ -1,34 +1,58 @@
 # Agentic PSE
 
-*Provider- and model-agnostic agentic coding for process systems engineering*
+*Full-stack, provider- and model-agnostic agentic coding for process systems engineering*
 
-Agentic PSE helps investigators carry a research question through stated
-equations, numerical work, checked results, publication figures, and a
-manuscript. Its research-to-manuscript handoff works with any simulator and any
-coding agent. Reviewers who did not produce a result check it, selected claims
-are recomputed independently from retained records, and the investigator
-approves the exact reviewed revision, its intended use, and its limits before
-the manuscript uses it. The plugin supplies 19 skills as `pse:<skill>` for
-Claude Code, Codex, and any agent or IDE reading `SKILL.md` and `AGENTS.md`.
+Agentic PSE turns a coding agent into a disciplined process systems engineering
+collaborator across four connected layers:
 
-![Process engineering symbol gallery](assets/visualize/process-symbols/gallery.png)
+1. **Thermodynamic & solver packages (`repository role: tool`):** exact first
+   and second derivatives and Hessians, CAPE-OPEN Thermo v1.1 interface
+   principles, single-boundary input validation, typed outcomes, and
+   deterministic work-count gates.
+2. **Thermodynamics, speciation & parameter estimation:** Michelsen TPD phase
+   stability, Gibbs–Duhem and NIST TDE / DIPPR 801 data consistency, GUM
+   uncertainty weighting, observation quarantine, and held-out series
+   validation.
+3. **Equation-oriented optimization, flowsheets & TEA:** Pyomo, IDAES, and
+   IPOPT diagnostics (`DiagnosticsToolbox`, `SVDToolbox`, `derivative_test`),
+   certified global bounds alongside local incumbents, and AACE RP 18R-97 /
+   DOE/NETL QGESS techno-economic analysis.
+4. **Manuscripts, figures & peer review:** standalone `verify_citations.py`,
+   `check_prose.py` (`--claims`), `latex_visual_qa.py`,
+   `submission_preflight.py`, structured referee rebuttals, and ISO 10628
+   BFDs/PFDs.
+
+It works with any simulator and any coding agent. Reviewers who did not produce
+a result check it, selected claims are recomputed independently from retained
+records, and the investigator approves the exact reviewed revision, its
+intended use, and its limits before the manuscript uses it. The plugin supplies
+19 skills as `pse:<skill>` for Claude Code, Codex, and any agent or IDE reading
+`SKILL.md` and `AGENTS.md`.
 
 ## Worked examples
 
-- The **HDA recycle and optimization study** solves a toluene hydrodealkylation
-  recycle flowsheet in Pyomo with Ipopt, overturns a cooling-water local
-  optimum using a certified global upper bound, and compares ideal VLE with
-  PC-SAFT at 35 bar.
+- **Reusable packages (`tool`):**
+  [Peng–Robinson derivative kernel](https://github.com/tannerpolley/agentic-pse/tree/main/pse-plugin/examples/eos-derivative-kernel)
+  (self-contained Python/NumPy exact derivatives, boundary refusals, and
+  work-count ceilings) and
+  [`tannerpolley/epcsaft`](https://github.com/tannerpolley/epcsaft) (public
+  electrolyte PC-SAFT package built with the `tool`-role workflow).
+- **HDA recycle and optimization study (`analysis`):** solves a toluene
+  hydrodealkylation recycle flowsheet in Pyomo with IPOPT, overturns a
+  cooling-water local optimum using a certified global upper bound, and
+  compares ideal VLE with PC-SAFT at 35 bar.
   [HDA recycle and optimization](https://github.com/tannerpolley/agentic-pse/tree/main/pse-plugin/examples/hda-recycle-optimization)
-- The **binary flash pressure-selection example** shows how a mass-basis product
-  specification changes the choice between two flash pressures.
+- **Heptane vapor-pressure study (`analysis`):** compares a published Antoine
+  correlation against independent experimental measurements and illustrates
+  independent review from retained records.
+  [Heptane study](https://github.com/tannerpolley/agentic-pse/tree/main/pse-plugin/examples/heptane-vapor-pressure)
+- **Binary flash pressure selection (`analysis`):** shows how a mass-basis
+  product specification changes the selection between two flash pressures.
   [Flash pressure selection](https://github.com/tannerpolley/agentic-pse/tree/main/pse-plugin/examples/flash-pressure-selection)
-- The **heptane vapor-pressure study** compares a thermodynamic model with
-  experimental measurements and uses the retained comparison to illustrate
-  the independent review step. [Heptane study](https://github.com/tannerpolley/agentic-pse/tree/main/pse-plugin/examples/heptane-vapor-pressure)
 
-Additional numerical-verification and LaTeX-typesetting references remain under
-`pse-plugin/examples/` (`heat-equation` and `quarto-chemical-engineering-showcase`).
+Additional numerical-verification and LaTeX/Quarto typesetting references live
+under `pse-plugin/examples/` (`heat-equation` and
+`quarto-chemical-engineering-showcase`).
 
 ## Install
 
@@ -81,50 +105,70 @@ Ask the agent to run this from the installed plugin root (the directory with
 python3 scripts/workflow/check_readiness.py
 ```
 
-In a source checkout, run it from `pse-plugin/plugin/`. It reports tools,
+In a source checkout, run it from `pse-plugin/plugin/`. It reports local tools,
 missing capabilities, and the skills they enable. It installs nothing and
-contacts no paid service. The three tiers are independent additions:
+contacts no paid service. Readiness is reported across independent categories:
 
-| Tier | External tools | What you can do |
+| Category | External tools | What you can do |
 |---|---|---|
-| Core | Git and Python | Setup, planning, Design, Build, Analyze, Review, and writing checks |
-| Documents | Quarto; LuaLaTeX and `latexmk`; optional Snakemake | Render articles, slides, diagrams, and plots |
-| Sources | `pse-zotero`; optional Mathpix credentials | Inspect and curate Zotero sources and scientific data |
+| Core | Git and Python ≥ 3.11 | Setup, planning, Design, Build, Analyze, Review, `check_prose.py`, `verify_citations.py`, and `submission_preflight.py` |
+| Documents (Plain LaTeX) | LuaLaTeX and `latexmk` | Compile LaTeX articles (`pse:latex`) and TikZ figures (`pse:tikz`) |
+| Documents (Quarto / Beamer / ChemE) | Quarto, `beamer.cls`, `mhchem.sty`, LaTeX toolchain check | Render Quarto manuscripts (`pse:quarto`) and slide decks (`pse:beamer`) |
+| Visuals & QA | `matplotlib`, `cv2`, PDF QA (`pdffonts`, `pdftotext`, `pdftoppm`, `mutool`), Typst + Latin Modern OTF | Publication plots (`pse:plot`), plot digitization (`pse:digitize`), `latex_visual_qa.py`, and process flowsheets (`pse:flowsheet`) |
+| Sources | `pse-zotero`; optional Mathpix credentials | Local Zotero source lineage and data curation; standalone `verify_citations.py` works without Zotero |
+| Workflow automation (opt-in) | Snakemake | Optional step automation only when a repository uses a `Snakefile` or explicitly requests Snakemake |
 
 Running a project's model also requires that project's scientific software.
-Snakemake manages adopted calculation steps, and Mathpix transcribes PDFs when
-needed. The readiness report distinguishes an executable being present from a
-complete rendering toolchain or a configured source library. A missing tier
-leaves independent work available.
+The readiness report distinguishes an executable being present from a complete
+rendering toolchain or a configured source library. A missing category leaves
+independent work available.
 
 ## Your first five minutes
 
-Open your project in the agent host and invoke `/pse:setup` in Claude Code,
-`$pse:setup` in Codex, or direct another agent to read `skills/setup/SKILL.md`.
-Setup inspects the repository, recommends `analysis` (a study answering a
-question) or `tool` (reusable scientific software), and asks one round of
-questions. It previews and writes two scientific records and a managed protocol
-in `AGENTS.md`. Defaults are no hooks, no source/data adoption, and no
-Snakemake.
+You do not need to memorize 19 commands—describe your goal in plain English or
+start with `/pse:setup` in Claude Code, `$pse:setup` in Codex, or
+`skills/setup/SKILL.md` in any other host.
 
-Then start one bounded study:
+**One-question `pse:setup` fast path:** Setup inspects the repository, infers
+`analysis` (a study answering a question) or `tool` (reusable scientific
+software when package metadata or library modules are detected), and asks one
+confirmation question (`Accept defaults` or `Customize`). Defaults are no
+hooks, no source/data adoption, and no Snakemake. After preview and approval,
+Setup writes `docs/scientific/README.md`, `docs/scientific/CONTEXT.md` (using
+the `analysis` or `tool` template), and the managed protocol block in
+`AGENTS.md`.
 
-1. `pse:design`: state the question, equations, method, a correctness check
-   where code correctness is at stake, and the comparisons a result will be
-   reported against, such as data uncertainty or a literature model. A limit
-   fails a result only when its origin is named. Accept the complete plan
-   before execution.
-2. `pse:build`: implement the agreed calculation and its checks.
-3. `pse:analyze`: run it and inspect balances, residuals, convergence, and
-   failed cases. Keep **retained values**: saved numerical inputs and results
-   with their origin, so later figures can be checked against them.
-   Summarize the retained results and limitations in chat.
-4. `pse:review`: independently check the retained evidence and the limits of
-   the claim. Review also checks design readiness before Build.
-5. `pse:write`: bring retained results into a manuscript through
-   [Review and investigator promotion](references/workflow/operating-model.md#continuation-and-investigator-promotion).
-   Use the [story-spine read](references/workflow/manuscript-review.md#story-spine-read)
-   when revisions change the argument.
+### `tool` vs. `analysis` workflows side by side
+
+| Stage | Reusable package (`repository role: tool`) | Scientific study (`repository role: analysis`) |
+|---|---|---|
+| `pse:design` | Define governing equations, public validation boundary, typed refusals, derivative/invariant falsifiers, and work-count ceilings (Capability shape). | State the question, equations, domain, method, correctness checks, comparisons, and claim limits (Result shape). |
+| `pse:build` | Implement the numerical kernel under one owner with exact derivatives and boundary validation. | Implement the agreed model, study scripts, and checks. |
+| `pse:analyze` | Run multi-state verification sweeps and work-count checks when numerical evidence is needed. | Run the study, inspect balances/residuals/convergence, and keep **retained values** with provenance. |
+| `pse:review` | Check derivatives, physical invariants, boundary refusals, and work-count ceilings (Capability lens). | Independently verify retained records, recompute selected claims, and bound claim limits (Result lens). |
+| `pse:write` | Document equations, usage boundaries, or a methods paper when publishing. | Promote investigator-approved results into a manuscript ([Review and investigator promotion](references/workflow/operating-model.md#continuation-and-investigator-promotion)) and run the [story-spine read](references/workflow/manuscript-review.md#story-spine-read). |
+
+**Quick feasibility probe (opt-in escape hatch):** when solver convergence,
+equation-of-state behavior, or flowsheet initialization is uncertain, `pse:design`
+allows one bounded exploratory probe before paying for a full study design.
+Probe outputs are stamped exploratory and cannot be cited as confirmatory
+evidence without full Design, Build, and Review.
+
+### Standalone publishing and QA checks (zero Zotero required)
+
+Run these directly from the plugin root on any manuscript or BibTeX file:
+
+- `python3 scripts/sources/verify_citations.py references.bib --annotate` —
+  zero-dependency verifier checking Crossref, DataCite, OpenAlex, and arXiv for
+  title, author, year, and retraction signals.
+- `python3 scripts/visualize/submission_preflight.py paper.tex [--blind]` —
+  pre-upload audit for archive size, `.bbl` presence, missing/unreferenced
+  files, private markers, stray editorial/aux files, and double-blind leaks.
+- `python3 scripts/workflow/check_prose.py --claims paper.tex` — checks banned
+  terminology, glossary rules, reader-facing internal identifiers, numeric
+  density, and unanchored prose paragraphs (`--claims`).
+- `python3 scripts/visualize/latex_visual_qa.py paper.pdf` — checks text
+  overlaps, page margins, embedded raster DPI, and grayscale contrast.
 
 The first session establishes the question and next action.
 [Workflow terminology](references/workflow/terminology.md)
@@ -135,6 +179,19 @@ and delivery.
 Independent `review` checks scientific support; `prose` checks writing quality.
 Direct execution is the default, with native host delegation for bounded
 independent work when useful.
+
+## Process diagrams and visualization
+
+`pse:flowsheet` includes a Typst chemical-engineering symbol library for
+publication-grade BFDs and PFDs aligned with ISO 10628-1/2 and minimal
+ANSI/ISA-5.1 primary regulatory control loops (`TIC`, `PIC`, `FIC`, `LIC`) tied
+to a retained H&MB table. Full P&IDs, piping specifications, and safety
+interlock diagrams are outside scope.
+
+![Process engineering symbol gallery](assets/visualize/process-symbols/gallery.png)
+
+*Built-in Typst chemical-engineering flowsheet symbol library in
+`assets/visualize/process-symbols/`.*
 
 ## Prior art and credits
 
