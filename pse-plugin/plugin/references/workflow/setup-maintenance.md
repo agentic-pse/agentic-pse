@@ -37,8 +37,8 @@ creating, moving, or modifying glossary files. Project-specific avoid rules with
 their own scope or exceptions live in `docs/scientific/CONTEXT.md` under
 `## Prose avoid rules` and are preserved untouched during reconciliation. See
 [scientific-projects](scientific-projects.md) for glossary and prose-rule syntax
-and [personal tool integrations](personal-tool-integrations.md) when optional
-engineering plugins are installed.
+and [skill families](skill-families.md) when optional engineering skills are
+installed.
 
 Audit root `AGENTS.md` for exactly one managed PSE Protocol section between
 `<!-- PSE:BEGIN PROTOCOL -->` and `<!-- PSE:END PROTOCOL -->`, after the title.
@@ -88,6 +88,6 @@ host for all PSE repositories and worktrees, preserving unrelated settings. Move
 an existing repository registration with `--remove --repo <root>` so it does not
 run twice. Keep existing hook configuration otherwise. A declined choice is not
 failure; retain the managed protocol and do not re-ask unless host state
-materially changes. Read the applicable [Codex](../hosts/codex.md) or
-[Claude Code](../hosts/claude.md) host reference for installation, trust,
-diagnostics, and invocation.
+materially changes. Read the applicable [Codex](../hosts/codex.md),
+[Claude Code](../hosts/claude.md), or [generic agent](../hosts/generic.md) host
+reference for installation, trust, diagnostics, and invocation.

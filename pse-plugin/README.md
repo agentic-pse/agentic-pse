@@ -8,17 +8,19 @@ study, and prior art and credits.
 
 This repository is the source for the single `pse` plugin. The installable
 payload lives in [`plugin/`](plugin/); contributor checks and setup commands
-live in [`scripts/`](scripts/). Repository-only examples, tests, and archived material stay outside
-the payload; ScienceBench owns live workflow and routing evaluation.
+live in [`scripts/`](scripts/); the plugin architecture overview lives in
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Repository-only examples, tests,
+and archived material stay outside the payload; private evaluation harnesses
+outside this repository own live workflow and routing evaluation.
 
 ## Where to work
 
 - Scientific workflow, source, and rendering skills: [`plugin/skills/`](plugin/skills/)
 - Shared doctrine and tool references: [`plugin/references/`](plugin/references/)
+- Architecture and design summary: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Offline source validation: prepare the ignored `.venv` as documented below,
   then run `./scripts/validate.sh`. This does not invoke a host CLI, package
   resolver, renderer, or model.
-- Skill-use comparison (read-only, T3 transcripts): `nice python3 scripts/measure_skill_use.py [--since YYYY-MM-DD]` counts PSE skill use per session for Claude Code and Codex.
 - Isolated installation check: `python -m unittest discover -s tests/integration -p 'test_installation.py' -v`
 - Selected rendering check: `python -m unittest discover -s tests/integration -p 'test_rendering.py' -v`
 - Codex runtime check: `./scripts/sync-live.sh --check` builds a task-owned Zotero wheel and verifies its CLI
@@ -40,19 +42,20 @@ uv pip install --python .venv/bin/python -r requirements-validation.txt
 PSE_VALIDATION_PYTHON=.venv/bin/python ./scripts/validate.sh
 ```
 
-Codex and Claude Code use the same 19 skills and scientific content. See the
-host-specific setup and diagnostics in
-[`plugin/references/hosts/codex.md`](plugin/references/hosts/codex.md) and
-[`plugin/references/hosts/claude.md`](plugin/references/hosts/claude.md).
+Claude Code, Codex, and any agent supporting `SKILL.md` + `AGENTS.md` use the
+same 19 skills and scientific content. See the host-specific setup and
+diagnostics in [`plugin/references/hosts/codex.md`](plugin/references/hosts/codex.md),
+[`plugin/references/hosts/claude.md`](plugin/references/hosts/claude.md), and
+[`plugin/references/hosts/generic.md`](plugin/references/hosts/generic.md).
 
 The two execution phases are Research and design, then Execute and deliver.
 Independent Review checks design readiness before execution and delivered
 evidence afterward; it is not a third phase. Direct execution is the default,
-with native host delegation for bounded independent work when useful. T3 Code
-supplies its delegated tasks and completion delivery; PSE owns scientific
-stages and acceptance.
+with native host delegation for bounded independent work when useful. Host tools
+supply any delegated tasks and completion delivery; PSE owns scientific stages
+and acceptance.
 
-Live model-backed workflow and routing trials belong to
-[ScienceBench](https://github.com/tannerpolley/cse-sciencebench) and are never
-part of plugin validation. Do not run live Zotero or corpus checks or live
-installation while validating this candidate.
+Live model-backed workflow and routing trials live in a separate private
+evaluation harness outside this repository and are never part of plugin
+validation. Do not run live Zotero or corpus checks or live installation while
+validating this candidate.

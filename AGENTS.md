@@ -12,8 +12,7 @@ Before changing a project, read its `AGENTS.md` when present and run its
 commands from that folder. One branch, commit, or pull request may span several
 folders when the change belongs together.
 
-The private benchmark and its run base stay in their own repositories,
-`tannerpolley/cse-sciencebench` and `tannerpolley/cse-workflow-benchmark`, so a
-checkout of this repository never contains hidden answers or trusted
-verifiers. Never copy benchmark material here, and never hand a checkout of
-this repository to a benchmark candidate.
+Private evaluation harnesses and their run bases live outside this repository,
+so a checkout here never contains hidden answers or trusted verifiers. Never
+copy private evaluation material here, and never hand a checkout of this
+repository to an evaluation candidate.

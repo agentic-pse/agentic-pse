@@ -122,8 +122,9 @@ scientific prose this session wrote, reports advisories on other prose edits,
 and reports test-file changes. A
 changed installed runtime requires the explicit `--replace-runtime` guard.
 
-Codex never runs a hook that lacks persisted trust. If using T3 Code, which
-has no hook review screen, use the installer's trust step below. After
+Codex never runs a hook that lacks persisted trust. When running Codex headless
+or through a host without an interactive hook review screen, use the installer's
+trust step below. After
 registering, the installer asks `codex app-server` (`hooks/list`, then one `config/value/write` upsert under
 `hooks.state`) to record trust for exactly the PSE hooks it wrote to the
 selected registration source, and prints which it trusted. It never trusts

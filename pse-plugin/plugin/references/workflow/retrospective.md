@@ -1,7 +1,7 @@
 # Science retrospectives and history audits
 
-For a requested `/retro` session retrospective, include these categories
-alongside engineering findings. Every candidate must trace to a specific
+For a requested session retrospective, include these science categories
+alongside any engineering findings. Every candidate must trace to a specific
 moment in the session. Present candidates by severity; change nothing until
 the user picks one.
 
@@ -27,8 +27,8 @@ for judgments a check cannot make. Keep always-loaded guidance to navigation.
    those threads from the host’s thread store or complete supported export,
    following pagination. Inspect authorship/origin metadata: agent briefs and
    generated prompts are not owner testimony even when a host gives them a user
-   role. In T3, distinguish owner-typed messages from agent briefs and include
-   stored question responses. Read surrounding exchanges to interpret the
+   role. Distinguish owner-typed messages from agent briefs and include
+   stored question responses whenever the host records them. Read surrounding exchanges to interpret the
    owner’s words; exclude assistant restatements from counts. Name inaccessible
    records, truncation, or ambiguous authorship and limit conclusions
    accordingly. Do not substitute keyword hits or summaries for the full read.

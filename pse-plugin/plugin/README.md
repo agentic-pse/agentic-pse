@@ -1,14 +1,17 @@
 # Agentic PSE
 
-*Agentic coding for process systems engineering*
+*Provider- and model-agnostic agentic coding for process systems engineering*
 
-Agentic PSE helps investigators carry a research question through equations,
-numerical work, checked results, and a manuscript. Its research-to-manuscript
-handoff works with any simulator. Reviewers who did not produce the result
-check it, selected claims are recomputed independently from retained records,
-and the investigator approves the exact reviewed revision, its intended use,
-and its limits before the manuscript uses it. The plugin supplies 19 skills
-as `pse:<skill>` for Claude Code and Codex.
+Agentic PSE helps investigators carry a research question through stated
+equations, numerical work, checked results, publication figures, and a
+manuscript. Its research-to-manuscript handoff works with any simulator and any
+coding agent. Reviewers who did not produce a result check it, selected claims
+are recomputed independently from retained records, and the investigator
+approves the exact reviewed revision, its intended use, and its limits before
+the manuscript uses it. The plugin supplies 19 skills as `pse:<skill>` for
+Claude Code, Codex, and any agent or IDE reading `SKILL.md` and `AGENTS.md`.
+
+![Process engineering symbol gallery](assets/visualize/process-symbols/gallery.png)
 
 ## Worked examples
 
@@ -29,12 +32,16 @@ Additional numerical-verification and LaTeX-typesetting references remain under
 
 ## Install
 
+### Claude Code
+
 With Claude Code installed, run:
 
 ```bash
 claude plugin marketplace add https://github.com/tannerpolley/agentic-pse.git
 claude plugin install pse@pse
 ```
+
+### Codex
 
 With Codex installed, run:
 
@@ -43,11 +50,26 @@ codex plugin marketplace add https://github.com/tannerpolley/agentic-pse.git
 codex plugin add pse@pse
 ```
 
-Use a host version with plugin marketplace support and read access to the Git
-address. These commands use the repository-root catalog and load
-`pse-plugin/plugin/`. The [Claude Code](references/hosts/claude.md) and
-[Codex](references/hosts/codex.md) references record the documentation checked,
-local-checkout installation, updates, and optional hooks. Hooks require
+### Any Agent / IDE (`SKILL.md` + `AGENTS.md`)
+
+Clone the repository and run the root `install.sh` helper to copy or symlink
+the plugin directory into any location your agent reads:
+
+```bash
+git clone https://github.com/tannerpolley/agentic-pse.git
+cd agentic-pse
+./install.sh --target ~/.local/share/agentic-pse
+```
+
+Use `--symlink` to track a checkout directly or point `--target` at a
+workspace skill directory (such as `.cursor/skills/pse`, `.gemini/skills/pse`,
+`.opencode/skills/pse`, `.windsurf/skills/pse`, or `.github/skills/pse`).
+
+The marketplace commands load `pse-plugin/plugin/` from the repository-root
+catalog. See the [Claude Code](references/hosts/claude.md),
+[Codex](references/hosts/codex.md), and
+[generic agent](references/hosts/generic.md) host references for local-checkout
+installation, updates, `AGENTS.md` wiring, and optional hooks. Hooks require
 separate opt-in; they are unnecessary for a first run.
 
 ## Check your machine
@@ -65,22 +87,25 @@ contacts no paid service. The three tiers are independent additions:
 
 | Tier | External tools | What you can do |
 |---|---|---|
-| Core | Git and Python | Setup, research planning, Design, Build, Analyze, Review, and writing checks; running a model also needs that project's scientific software |
-| Documents | Quarto; LuaLaTeX and `latexmk`; optional Snakemake | Render articles, slides, diagrams, and plots; Snakemake manages adopted calculation steps |
-| Sources | `pse-zotero`; optional Mathpix credentials | Inspect and curate Zotero sources and scientific data; Mathpix transcribes PDFs when needed |
+| Core | Git and Python | Setup, planning, Design, Build, Analyze, Review, and writing checks |
+| Documents | Quarto; LuaLaTeX and `latexmk`; optional Snakemake | Render articles, slides, diagrams, and plots |
+| Sources | `pse-zotero`; optional Mathpix credentials | Inspect and curate Zotero sources and scientific data |
 
-The readiness report distinguishes an executable being present from a complete
-rendering toolchain or a configured source library. A missing tier leaves
-independent work available.
+Running a project's model also requires that project's scientific software.
+Snakemake manages adopted calculation steps, and Mathpix transcribes PDFs when
+needed. The readiness report distinguishes an executable being present from a
+complete rendering toolchain or a configured source library. A missing tier
+leaves independent work available.
 
 ## Your first five minutes
 
-Open your project in the agent host and invoke `/pse:setup` in Claude Code or
-`$pse:setup` in Codex. Setup inspects the repository, recommends `analysis`
-(a study answering a question) or `tool` (reusable scientific software), and
-asks one round of questions. It previews and writes two scientific records
-and a managed protocol in `AGENTS.md`. Defaults are no hooks, no source/data
-adoption, and no Snakemake.
+Open your project in the agent host and invoke `/pse:setup` in Claude Code,
+`$pse:setup` in Codex, or direct another agent to read `skills/setup/SKILL.md`.
+Setup inspects the repository, recommends `analysis` (a study answering a
+question) or `tool` (reusable scientific software), and asks one round of
+questions. It previews and writes two scientific records and a managed protocol
+in `AGENTS.md`. Defaults are no hooks, no source/data adoption, and no
+Snakemake.
 
 Then start one bounded study:
 
@@ -125,10 +150,11 @@ independent work when useful.
 - Writing-tell advisories draw on KalarisLabs' academic writing skill (MIT).
   [unslop-academic-writing](https://github.com/KalarisLabs/research-agent-skills/tree/28c7166/skills/unslop-academic-writing)
 
-## Platform limits
+## Platform support
 
-The plugin's commands and validation are tested on Linux. macOS and Windows
-have not been tested.
+Validation and commands are tested on Linux in CI. macOS is supported (including
+native Apple Silicon and Intel Typst builds for process flowsheets and portable
+`install.sh`), and Windows is supported via WSL.
 
 The [public source](https://github.com/tannerpolley/agentic-pse) identifies
 payloads by source commit and content hash. Contributor checks live in the

@@ -16,8 +16,8 @@ Read first: [operating-model](../../references/workflow/operating-model.md), [BA
 When inspecting limits, read [Tolerances](../../references/workflow/numerical-testing.md#tolerances), the sole limit-origin rule owner.
 
 For a requested session retrospective, read [retrospective](../../references/workflow/retrospective.md)
-and use its science categories. If `/retro` is available, pair it with those
-categories. For a requested cross-session or owner-history audit, follow
+and use its science categories alongside any engineering retrospective notes.
+For a requested cross-session or owner-history audit, follow
 [Cross-session history audit](../../references/workflow/retrospective.md#cross-session-history-audit)
 and use that section’s report, without cleanup removal estimates. Report
 candidates only; change nothing until the user picks one.

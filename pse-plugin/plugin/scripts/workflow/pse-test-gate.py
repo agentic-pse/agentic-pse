@@ -21,7 +21,7 @@ SOURCE_ROUTING = SOURCE_STANCE.with_name("skill-routing.txt")
 ROUTING = SOURCE_ROUTING if SOURCE_ROUTING.is_file() else Path(__file__).with_name("pse-skill-routing.txt")
 ROUTING_LEAD = ("PSE skill routing: before doing a stage's work, invoke its skill (Claude Code: the Skill tool; "
                 "Codex: open that skill's SKILL.md from the skill list).")
-# T3 Code prefixes a delegated task with "Act as the <role> sub-agent"; each role is one PSE stage.
+# Delegated tasks prefixed with "Act as the <role> sub-agent" map each role to one PSE stage.
 DELEGATED_ROLE = re.compile(r"\A\s*Act as the ([\w-]+) sub-agent\b", re.IGNORECASE)
 ROLES_LINE = "delegated roles — "
 EXPLICIT_SKILL = re.compile(
@@ -454,7 +454,7 @@ def start(event: dict[str, object], repository: Path, project: Path) -> None:
 def test_changes(state: dict, repository: Path, project: Path) -> str:
     """Test files changed in this checkout since the last report, named once; the snapshot then advances."""
     # ponytail: a checkout first entered mid-turn is snapshotted at that Stop, so that turn's test
-    # edits there go unreported; T3 worktree handoffs happen between turns and are caught.
+    # edits there go unreported; worktree handoffs happen between turns and are caught.
     baseline = state["tests"].get(str(repository))
     current = test_snapshot(repository, project)
     state["tests"][str(repository)] = current

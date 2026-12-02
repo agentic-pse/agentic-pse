@@ -11,8 +11,8 @@ for that case.
 3. At a direct public entry, ask only material unresolved questions. During an
    internal handoff, inherit confirmed decisions and ask only delta questions.
 4. Continue to the requested endpoint or name a precise blocker.
-5. Remain self-contained within PSE. Do not invoke Project Truss,
-   Superpowers, Matt Pocock skills, or generic Zotero/Mathpix skills at runtime.
+5. Remain self-contained within PSE. Do not invoke external workflow skill
+   families or generic Zotero/Mathpix skills at runtime.
 6. Keep continuous, semidiscrete, and discrete oracle roles distinct.
 7. Require result-first tests tied to scientific failures. Do not prescribe
    coverage targets or one test per helper.
