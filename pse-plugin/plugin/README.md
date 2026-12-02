@@ -12,15 +12,20 @@ as `pse:<skill>` for Claude Code and Codex.
 
 ## Worked examples
 
-- The **heptane vapor-pressure study** compares a thermodynamic model with
-  experimental measurements and uses the retained comparison to illustrate
-  the independent review step. [Heptane study](https://github.com/tannerpolley/agentic-pse/tree/main/pse-plugin/examples/heptane-vapor-pressure)
+- The **HDA recycle and optimization study** solves a toluene hydrodealkylation
+  recycle flowsheet in Pyomo with Ipopt, overturns a cooling-water local
+  optimum using a certified global upper bound, and compares ideal VLE with
+  PC-SAFT at 35 bar.
+  [HDA recycle and optimization](https://github.com/tannerpolley/agentic-pse/tree/main/pse-plugin/examples/hda-recycle-optimization)
 - The **binary flash pressure-selection example** shows how a mass-basis product
   specification changes the choice between two flash pressures.
   [Flash pressure selection](https://github.com/tannerpolley/agentic-pse/tree/main/pse-plugin/examples/flash-pressure-selection)
-- The **heat-equation example** demonstrates numerical verification against an
-  analytical solution and checks grid refinement and stability.
-  [Heat-equation example](https://github.com/tannerpolley/agentic-pse/tree/main/pse-plugin/examples/heat-equation)
+- The **heptane vapor-pressure study** compares a thermodynamic model with
+  experimental measurements and uses the retained comparison to illustrate
+  the independent review step. [Heptane study](https://github.com/tannerpolley/agentic-pse/tree/main/pse-plugin/examples/heptane-vapor-pressure)
+
+Additional numerical-verification and LaTeX-typesetting references remain under
+`pse-plugin/examples/` (`heat-equation` and `quarto-chemical-engineering-showcase`).
 
 ## Install
 
