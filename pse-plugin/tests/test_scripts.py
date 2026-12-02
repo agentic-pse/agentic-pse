@@ -960,7 +960,9 @@ class ScriptBehaviorTests(unittest.TestCase):
     def test_visualization_and_source_helpers_have_single_payload_locations(self):
         for relative in (
             "plugin/scripts/sources/sync_bibliography.py",
+            "plugin/scripts/sources/verify_citations.py",
             "plugin/scripts/visualize/latex_visual_qa.py",
+            "plugin/scripts/visualize/submission_preflight.py",
             "plugin/assets/visualize/project/quarto/render.sh",
             "plugin/assets/workflow/codex/hooks.json",
         ):

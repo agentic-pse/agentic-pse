@@ -432,6 +432,11 @@ One | Two | Three | Four | Five
             self.assertEqual(sorted(SKILLS), sorted(identity["payloadSkills"]))
             style = Path("assets/visualize/project/matplotlib/pse.mplstyle")
             self.assertEqual((PLUGIN / style).read_bytes(), (destination / style).read_bytes())
+            for script in (
+                Path("scripts/sources/verify_citations.py"),
+                Path("scripts/visualize/submission_preflight.py"),
+            ):
+                self.assertEqual((PLUGIN / script).read_bytes(), (destination / script).read_bytes())
             self.assertFalse((destination / "tests").exists())
             self.assertFalse((destination / "extensions").exists())
 

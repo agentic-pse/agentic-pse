@@ -66,7 +66,8 @@ the record, or state it once.
 
 For manuscripts and decks, the Result lens owns scientific claim support,
 display and value accuracy against retained files, and
-[manuscript reference coverage](../../references/workflow/manuscript-review.md#manuscript-reference-coverage),
+[manuscript reference coverage](../../references/workflow/manuscript-review.md#manuscript-reference-coverage)
+(running `python3 <plugin>/scripts/sources/verify_citations.py <references.bib>` to verify BibTeX metadata and retractions without Zotero Companion),
 reading applicable [standing decisions](../../references/workflow/manuscript-review.md#standing-editorial-decisions)
 where they scope claims or displays. Apply
 [methods reproducibility](../../references/workflow/scientific-writing.md#methods-reproducibility),

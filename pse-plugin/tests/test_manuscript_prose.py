@@ -231,3 +231,49 @@ Coated & Higher than the reference \\
         output = self.run_checker(status=1)
         self.assertEqual(1, output.count("avoid 'contract'"))
         self.assertIn("1 terminology violation", output)
+
+    def test_claims_flag_is_opt_in_advisory_for_unanchored_long_paragraphs(self):
+        base_sentence = (
+            "The reactive membrane transport mechanism couples boundary-layer diffusion with "
+            "surface sorption across polymer channels during steady operation. "
+        )
+        unanchored = base_sentence * 3  # ~48 words, zero numbers/citations/refs
+        short_para = base_sentence  # ~16 words, < 40 words
+        with_number = base_sentence * 2 + "The operating temperature remained fixed at 313 K throughout the test."
+        with_tex_cite = base_sentence * 2 + r"This thermodynamic coupling matches earlier measurements \cite{smith2020}."
+        with_tex_ref = base_sentence * 2 + r"The conservation balance follows directly from Eq.~\eqref{eq:mass}."
+        with_md_cite = base_sentence * 2 + "This thermodynamic coupling matches earlier measurements [@smith2020]."
+        with_num_cite = base_sentence * 2 + "This thermodynamic coupling matches earlier measurements [1]."
+        with_md_ref = base_sentence * 2 + "The full sensitivity comparison appears in Table 2 and @fig-flux."
+
+        (self.root / "claims.tex").write_text(
+            "\\section{Discussion}\n\n"
+            + unanchored + "\n\n"
+            + short_para + "\n\n"
+            + with_number + "\n\n"
+            + with_tex_cite + "\n\n"
+            + with_tex_ref + "\n",
+            encoding="utf-8",
+        )
+        (self.root / "claims.md").write_text(
+            "# Discussion\n\n"
+            + unanchored + "\n\n"
+            + short_para + "\n\n"
+            + with_md_cite + "\n\n"
+            + with_num_cite + "\n\n"
+            + with_md_ref + "\n",
+            encoding="utf-8",
+        )
+
+        # Opt-in: default invocation emits zero unanchored-claim warnings.
+        default_out = self.run_checker(paths=("claims.tex", "claims.md"), status=0)
+        self.assertNotIn("unanchored prose paragraph", default_out)
+
+        # Enabled: emits advisories only for the two unanchored >=40-word paragraphs and still exits 0.
+        claims_out = self.run_checker("--claims", paths=("claims.tex", "claims.md"), status=0)
+        warnings = [line for line in claims_out.splitlines() if "unanchored prose paragraph" in line]
+        self.assertEqual(2, len(warnings), claims_out)
+        self.assertTrue(any("claims.tex:" in line for line in warnings))
+        self.assertTrue(any("claims.md:" in line for line in warnings))
+        kinds = json.loads(self.run_checker("--claims", "--summary-json", paths=("claims.tex", "claims.md")))["kinds"]
+        self.assertEqual(2, kinds.get("unanchored-claim"))

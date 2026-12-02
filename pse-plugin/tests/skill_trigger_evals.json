@@ -1,0 +1,253 @@
+{
+  "version": 1,
+  "description": "Offline trigger-routing evaluation set across all 19 PSE skills (realistic PSE positives and near-miss negatives).",
+  "skills": {
+    "analyze": {
+      "positives": [
+        "Run the accepted amine VLE parameter sweep and check mass balances, residuals, and failed cases.",
+        "What do these results show for the flash pressure sensitivity study across 1 to 20 bar?",
+        "Interpret the numerical results and uncertainty from our completed HDA recycle optimization campaign."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Why does my IPOPT solver diverge with NaNs during initialization of the distillation column?",
+          "expected_skill": "diagnose"
+        }
+      ]
+    },
+    "audit": {
+      "positives": [
+        "Audit this repo read-only to find hard-coded tolerances, duplicated constants, and misplaced records.",
+        "What can I delete in this scientific repository? Check owner history for ceremony and unsourced names.",
+        "Inspect the ePC-SAFT codebase read-only for untraced numerical limits and duplicated parameter values."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Is this result supported by the retained simulation output and uncertainty bounds?",
+          "expected_skill": "review"
+        }
+      ]
+    },
+    "beamer": {
+      "positives": [
+        "Build a Beamer talk for the AIChE annual meeting with frame-by-frame layout checks.",
+        "Fix this overflowing slide in our presentation deck where the VLE equation clips the footer.",
+        "Revise the slide deck and make slides for our group seminar on reactive distillation."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Compile the journal article LaTeX PDF and fix the overfull hbox warnings in section 3.",
+          "expected_skill": "latex"
+        }
+      ]
+    },
+    "build": {
+      "positives": [
+        "Implement the Peng-Robinson equation of state derivative kernel from the accepted design handoff.",
+        "Code a model for the reactive flash unit and its data transformations in Python.",
+        "Implement the ePC-SAFT fugacity numerical method specified in our accepted design plan."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Plan this study: define the thermodynamic model equations, correctness checks, and claim limits before coding.",
+          "expected_skill": "design"
+        }
+      ]
+    },
+    "data": {
+      "positives": [
+        "Where did this table come from? Trace the lineage of our retained CO2-MEA equilibrium dataset.",
+        "Check this dataset's units and validate authority across the retained experimental CSV files.",
+        "Query project data to inspect our retained scientific datasets and confirm composition basis."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Extract data points from this scanned XY figure image into a CSV table.",
+          "expected_skill": "digitize"
+        }
+      ]
+    },
+    "design": {
+      "positives": [
+        "Plan this study for comparing ePC-SAFT and UNIQUAC on CO2-MEA equilibrium with correctness checks and claim limits.",
+        "Define a scientific plan for an EoS model change, numerical method, and comparisons a result is reported against.",
+        "Design the scientific-tool correction for our Helmholtz residual package before implementation starts."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Code the accepted EoS derivative kernel model implementation in Python.",
+          "expected_skill": "build"
+        }
+      ]
+    },
+    "diagnose": {
+      "positives": [
+        "Why does my solver diverge with NaNs on the high-pressure flash calculation in Pyomo and IDAES?",
+        "Why is this run so slow? Diagnose the implausible run times and non-convergence with bounded probes.",
+        "Reproduce and diagnose the Jacobian singularity causing non-convergence in the absorber column."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Run the accepted sensitivity sweep and report what these results show for residuals and uncertainty.",
+          "expected_skill": "analyze"
+        }
+      ]
+    },
+    "digitize": {
+      "positives": [
+        "Digitize this plot of CO2 loading versus partial pressure from the paper's figure image into a CSV.",
+        "Extract data from this figure image of a ternary liquid-liquid phase diagram with a QA overlay.",
+        "Get the points off this graph image of a bar chart with calibrated values and provenance."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "OCR this paper PDF into Markdown and extract the equations from this PDF.",
+          "expected_skill": "zotero"
+        }
+      ]
+    },
+    "flowsheet": {
+      "positives": [
+        "Draw a flowsheet of the amine absorber-stripper CO2 capture plant in Typst and CeTZ.",
+        "Redraw this process schematic for the hydrodealkylation recycle loop using process-symbols.",
+        "Make a unit-model diagram and process diagram for the membrane-distillation hybrid train."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Plot this CSV of absorber temperature profiles as a model-vs-data Python figure.",
+          "expected_skill": "plot"
+        }
+      ]
+    },
+    "latex": {
+      "positives": [
+        "Compile the manuscript LaTeX PDF and fix the overfull boxes in the methods section.",
+        "Debug LaTeX compilation errors while building our paper PDF with LuaLaTeX.",
+        "Check manuscript layout, overfull boxes, and compile the scientific LaTeX PDF before upload."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Render this Quarto .qmd document to HTML and debug why quarto render fails.",
+          "expected_skill": "quarto"
+        }
+      ]
+    },
+    "plot": {
+      "positives": [
+        "Redesign Figure 3 in Python from retained values so the model-vs-data curves are readable.",
+        "Fix unreadable plots and plot this CSV of amine VLE isotherms with continuous lines and observation points.",
+        "Make a model-vs-data figure comparing ePC-SAFT predictions against experimental measurements."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Draw a process flowsheet schematic of the distillation and recycle loop in Typst.",
+          "expected_skill": "flowsheet"
+        }
+      ]
+    },
+    "prose": {
+      "positives": [
+        "Inspect our scientific writing read-only for banned language, clarity, and final cohesion.",
+        "Check revision meaning on this rejected draft and report-like manuscript before resubmission.",
+        "Review the manuscript prose read-only for clarity, banned language, and story cohesion."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Draft the response to journal referees and rewrite the discussion section from our accepted results.",
+          "expected_skill": "write"
+        }
+      ]
+    },
+    "quarto": {
+      "positives": [
+        "Render this Quarto document (.qmd) to HTML and PDF views without rerunning the thermodynamic model.",
+        "Quarto render fails on our analysis report .qmd source; fix the Quarto presentation view.",
+        "Render the .qmd manuscript source to project-selected HTML and PDF formats."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Compile our standalone raw LaTeX manuscript .tex file into a paper PDF and fix overfull boxes.",
+          "expected_skill": "latex"
+        }
+      ]
+    },
+    "research": {
+      "positives": [
+        "Find the paper for this liquid viscosity correlation and assess whether the equation is valid at 450 K.",
+        "Assess primary scientific sources, equations, correlations, and numerical methods for electrolyte VLE.",
+        "Is this equation valid here? Evaluate published correlations for CO2 solubility in aqueous MDEA."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Sync the Zotero bibliography, add this paper to our Zotero library, and OCR the PDF into Markdown.",
+          "expected_skill": "zotero"
+        }
+      ]
+    },
+    "review": {
+      "positives": [
+        "Is this result supported? Independently check our delivered numerical results and scientific code.",
+        "Check scientific design readiness (Ready, Revise, Block) for the proposed flash solver rewrite.",
+        "Review the delivered EoS implementation and retained results to assign Supported or Not supported verdicts."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Inspect the manuscript writing quality read-only for banned language and final prose cohesion.",
+          "expected_skill": "prose"
+        }
+      ]
+    },
+    "setup": {
+      "positives": [
+        "Set up this project with PSE scientific records, vocabulary, analysis role, and retained-data owners.",
+        "Install PSE hooks and reconcile the repository's scientific records and tool role.",
+        "Migrate scientific records and ownership while starting PSE in this chemical engineering repo."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Audit this repo read-only to find duplicated values, ceremony, and hard-coded tolerances we can delete.",
+          "expected_skill": "audit"
+        }
+      ]
+    },
+    "tikz": {
+      "positives": [
+        "Make a TikZ diagram showing the boundary-layer mass transfer schematic in LaTeX.",
+        "Draw the mesh geometry as a LaTeX-native TikZ schematic and make a pgfplots figure.",
+        "Plot this table in LaTeX using PGFPlots so the native figure matches the manuscript fonts."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Draw a full process flowsheet diagram of the chemical plant using Typst and CeTZ process-symbols.",
+          "expected_skill": "flowsheet"
+        }
+      ]
+    },
+    "write": {
+      "positives": [
+        "Draft the Results section and captions for our scientific manuscript from accepted amine VLE evidence.",
+        "Reply to journal referees with a point-by-point rebuttal and rewrite the methods section.",
+        "Restructure the scientific report and edit scientific wording and citations before submission."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Inspect the scientific writing read-only for banned language and check final manuscript cohesion.",
+          "expected_skill": "prose"
+        }
+      ]
+    },
+    "zotero": {
+      "positives": [
+        "Sync the bibliography from Zotero, search the library for MEA vapor pressure papers, and cite them.",
+        "Extract the equations from this PDF and OCR this paper into Markdown via Zotero.",
+        "Add a paper to the Zotero library, inspect its metadata, and update our cited Zotero sources."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Digitize this plot image from the paper to recover calibrated XY data points into a CSV.",
+          "expected_skill": "digitize"
+        }
+      ]
+    }
+  }
+}
