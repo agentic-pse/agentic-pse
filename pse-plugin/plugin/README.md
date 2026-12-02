@@ -161,14 +161,15 @@ Run these directly from the plugin root on any manuscript or BibTeX file:
 - `python3 scripts/sources/verify_citations.py references.bib --annotate` —
   zero-dependency verifier checking Crossref, DataCite, OpenAlex, and arXiv for
   title, author, year, and retraction signals.
-- `python3 scripts/visualize/submission_preflight.py paper.tex [--blind]` —
-  pre-upload audit for archive size, `.bbl` presence, missing/unreferenced
-  files, private markers, stray editorial/aux files, and double-blind leaks.
+- `python3 scripts/visualize/submission_preflight.py paper.tex [--double-blind]` —
+  pre-upload audit for archive size, `.bbl` presence, missing or
+  case-mismatched includes, stray editorial/aux files, private comments, and
+  optional `--double-blind` leaks.
 - `python3 scripts/workflow/check_prose.py --claims paper.tex` — checks banned
   terminology, glossary rules, reader-facing internal identifiers, numeric
   density, and unanchored prose paragraphs (`--claims`).
-- `python3 scripts/visualize/latex_visual_qa.py paper.pdf` — checks text
-  overlaps, page margins, embedded raster DPI, and grayscale contrast.
+- `python3 scripts/visualize/latex_visual_qa.py paper.pdf --profile article --output-dir .qa` —
+  checks text overlaps, page margins, embedded raster DPI, and grayscale contrast.
 
 The first session establishes the question and next action.
 [Workflow terminology](references/workflow/terminology.md)

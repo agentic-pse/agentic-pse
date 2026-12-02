@@ -27,7 +27,7 @@ outside this repository own live model-backed workflow and routing evaluation.
     zero-dependency BibTeX verifier (Crossref, DataCite, OpenAlex, arXiv,
     retraction detection, `--annotate`).
   - [`plugin/scripts/visualize/submission_preflight.py`](plugin/scripts/visualize/submission_preflight.py):
-    LaTeX/arXiv pre-submission and `--blind` audit.
+    LaTeX/arXiv pre-submission and `--double-blind` audit.
   - [`plugin/scripts/visualize/latex_visual_qa.py`](plugin/scripts/visualize/latex_visual_qa.py):
     PDF layout, margin, embedded raster DPI, and grayscale contrast QA.
   - [`plugin/scripts/workflow/check_prose.py`](plugin/scripts/workflow/check_prose.py):

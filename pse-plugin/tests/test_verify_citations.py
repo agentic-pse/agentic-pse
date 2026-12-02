@@ -289,6 +289,189 @@ class VerifyCitationsTests(unittest.TestCase):
         self.assertEqual(1, payload["summary"]["error"])
         self.assertEqual("error", payload["entries"][0]["status"])
 
+    def test_bibtex_parser_unpaired_quote_in_braces_and_braces_in_quotes(self) -> None:
+        bib = (
+            "@article{pipe2020,\n"
+            '  title = {Pressure drop in 2" pipes},\n'
+            "  author = {Smith, Jane},\n"
+            "  year = {2020},\n"
+            "  doi = {10.1000/pipe2020}\n"
+            "}\n\n"
+            "@article{quoted2021,\n"
+            '  title = "A {Quoted \\"Token\\"} Title",\n'
+            "  author = {Doe, Alex},\n"
+            "  year = {2021},\n"
+            "  doi = {10.1000/quoted2021}\n"
+            "}\n\n"
+            "@article{bracedquote2022,\n"
+            '  title = "A {Quoted "Token"} Title",\n'
+            "  author = {Roe, Sam},\n"
+            "  year = {2022}\n"
+            "}\n"
+        )
+        entries = vc.parse_bibtex(bib)
+        self.assertEqual(["pipe2020", "quoted2021", "bracedquote2022"], [e.key for e in entries])
+
+        pipe = entries[0]
+        self.assertEqual('Pressure drop in 2" pipes', pipe.title)
+        self.assertEqual("Smith, Jane", pipe.author)
+        self.assertEqual(2020, pipe.year)
+        self.assertEqual("10.1000/pipe2020", pipe.doi)
+
+        quoted = entries[1]
+        self.assertEqual('A {Quoted \\"Token\\"} Title', quoted.title)
+        self.assertEqual("Doe, Alex", quoted.author)
+        self.assertEqual(2021, quoted.year)
+        self.assertEqual("10.1000/quoted2021", quoted.doi)
+
+        braced = entries[2]
+        self.assertEqual('A {Quoted "Token"} Title', braced.title)
+        self.assertEqual("Roe, Sam", braced.author)
+        self.assertEqual(2022, braced.year)
+
+    def test_non_decomposing_latin_and_tex_letter_macros_in_surnames(self) -> None:
+        self.assertEqual("gross", vc.extract_surname("Gross, Joachim"))
+        self.assertEqual("gross", vc.extract_surname("Groß, Joachim"))
+        self.assertEqual("gross", vc.extract_surname(r"Gro{\ss}, Joachim"))
+        self.assertEqual("mollerup", vc.extract_surname("Mollerup, Jørgen"))
+        self.assertEqual("mollerup", vc.extract_surname("Møllerup, Jørgen"))
+        self.assertEqual("mollerup", vc.extract_surname(r"M{\o}llerup, J{\o}rgen"))
+
+        self.assertTrue(vc.surname_matches(vc.extract_surname("Gross, Joachim"), ["Joachim Groß"]))
+        self.assertTrue(vc.surname_matches(vc.extract_surname(r"Gro{\ss}, Joachim"), ["Gross, Joachim"]))
+        self.assertTrue(vc.surname_matches(vc.extract_surname("Mollerup, Jorgen"), ["Jørgen Møllerup"]))
+
+        # Verify additional TeX letter macros and non-decomposing Latin characters
+        self.assertEqual("kaer", vc.normalize_text(r"K{\ae}r"))
+        self.assertEqual("kaer", vc.normalize_text("Kær"))
+        self.assertEqual("angstrom", vc.normalize_text(r"{\AA}ngstr{\"o}m"))
+        self.assertEqual("lukasiewicz", vc.normalize_text(r"{\L}ukasiewicz"))
+        self.assertEqual("lukasiewicz", vc.normalize_text("Łukasiewicz"))
+        self.assertEqual("dokovic", vc.normalize_text("Đoković"))
+        self.assertEqual("thor", vc.normalize_text("Þór"))
+        self.assertEqual("oeuvres", vc.normalize_text(r"{\oe}uvres"))
+        self.assertEqual("oeuvres", vc.normalize_text("œuvres"))
+        self.assertEqual("maria", vc.normalize_text(r"Mar\'{\i}a"))
+
+        # End-to-end verification with Gross/Gro{\ss} and Mollerup/Møllerup
+        bib = r"""
+@article{gross2001,
+  author = {Gro{\ss}, Joachim and Sadowski, Gabriele},
+  title = {Perturbed-Chain SAFT: An Equation of State Based on a Perturbation Theory for Chain Molecules},
+  year = {2001},
+  doi = {10.1021/ie0003887}
+}
+
+@article{mollerup1986,
+  author = {Mollerup, Jorgen},
+  title = {A Note on the Derivation of Mixing Rules from Excess Gibbs Energy Models},
+  year = {1986},
+  doi = {10.1016/0378-3812(86)80007-3}
+}
+"""
+        routes = {
+            "api.crossref.org/works/10.1021": (
+                200,
+                json.dumps(
+                    {
+                        "message": {
+                            "DOI": "10.1021/ie0003887",
+                            "title": [
+                                "Perturbed-Chain SAFT: An Equation of State Based on a Perturbation Theory for Chain Molecules"
+                            ],
+                            "author": [{"family": "Gross", "given": "Joachim"}],
+                            "published-print": {"date-parts": [[2001]]},
+                        }
+                    }
+                ),
+            ),
+            "api.openalex.org/works/https%3A%2F%2Fdoi.org%2F10.1021": (404, "{}"),
+            "api.crossref.org/works/10.1016": (
+                200,
+                json.dumps(
+                    {
+                        "message": {
+                            "DOI": "10.1016/0378-3812(86)80007-3",
+                            "title": ["A Note on the Derivation of Mixing Rules from Excess Gibbs Energy Models"],
+                            "author": [{"family": "Møllerup", "given": "Jørgen"}],
+                            "published-print": {"date-parts": [[1986]]},
+                        }
+                    }
+                ),
+            ),
+            "api.openalex.org/works/https%3A%2F%2Fdoi.org%2F10.1016": (404, "{}"),
+        }
+        client = FakeClient(routes)
+        with tempfile.TemporaryDirectory() as tmp:
+            bib_path = Path(tmp) / "latin.bib"
+            bib_path.write_text(bib, encoding="utf-8")
+            results, code = vc.verify_file(bib_path, client=client)
+        self.assertEqual(0, code)
+        self.assertEqual(["verified", "verified"], [r.status for r in results])
+
+    def test_title_search_falls_back_to_crossref_when_openalex_fuzzy_hits_miss(self) -> None:
+        bib = r"""
+@article{michelsen1982,
+  author = {Michelsen, Michael L.},
+  title = {The Isothermal Flash Problem. Part I. Stability},
+  year = {1982}
+}
+"""
+        routes = {
+            "api.openalex.org/works?search=": (
+                200,
+                json.dumps(
+                    {
+                        "results": [
+                            {
+                                "id": "https://openalex.org/W999",
+                                "display_name": "Unrelated Fuzzy Match About Flash Chromatography",
+                                "publication_year": 2019,
+                                "is_retracted": False,
+                                "authorships": [{"author": {"display_name": "Other Author"}}],
+                            },
+                            {
+                                "id": "https://openalex.org/W998",
+                                "display_name": "The Isothermal Flash Problem. Part I. Stability",
+                                "publication_year": 1999,  # Wrong year
+                                "is_retracted": False,
+                                "authorships": [{"author": {"display_name": "Someone Else"}}],
+                            },
+                        ]
+                    }
+                ),
+            ),
+            "api.crossref.org/works?query.title=": (
+                200,
+                json.dumps(
+                    {
+                        "message": {
+                            "items": [
+                                {
+                                    "DOI": "10.1016/0378-3812(82)85001-2",
+                                    "title": ["The Isothermal Flash Problem. Part I. Stability"],
+                                    "author": [{"family": "Michelsen", "given": "Michael L."}],
+                                    "published-print": {"date-parts": [[1982]]},
+                                }
+                            ]
+                        }
+                    }
+                ),
+            ),
+        }
+        client = FakeClient(routes)
+        with tempfile.TemporaryDirectory() as tmp:
+            bib_path = Path(tmp) / "fallback.bib"
+            bib_path.write_text(bib, encoding="utf-8")
+            results, code = vc.verify_file(bib_path, client=client)
+        self.assertEqual(0, code)
+        self.assertEqual(1, len(results))
+        self.assertEqual("verified", results[0].status)
+        self.assertEqual("crossref", results[0].source)
+        self.assertEqual("10.1016/0378-3812(82)85001-2", results[0].doi)
+        self.assertTrue(any("api.openalex.org/works?search=" in url for url in client.requested))
+        self.assertTrue(any("api.crossref.org/works?query.title=" in url for url in client.requested))
+
     def test_missing_file_returns_exit_code_2(self) -> None:
         stderr = io.StringIO()
         with patch.object(sys, "stderr", stderr):

@@ -147,8 +147,8 @@ Git, Bash, and `ripgrep`:
   `--annotate` comments and `--json` reporting.
 - `plugin/scripts/visualize/submission_preflight.py`: pre-upload auditor for
   LaTeX manuscripts checking archive size, `.bbl` presence, missing or
-  unreferenced files, private markers, stray editorial/auxiliary files, and
-  optional `--blind` double-blind leakage.
+  case-mismatched includes, stray editorial/auxiliary files, private comments,
+  and optional `--double-blind` leaks.
 - `plugin/scripts/visualize/latex_visual_qa.py`: checks PDF text overlaps,
   margin encroachments, embedded raster image DPI (`pdfimages -list`), and
   rendered grayscale contrast (`pdftoppm` PGM) across `article`, `beamer`, and

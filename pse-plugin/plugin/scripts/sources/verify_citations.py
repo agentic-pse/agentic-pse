@@ -146,25 +146,48 @@ def _strip_bib_comments(text: str) -> str:
     return "".join(out)
 
 
-def _find_matching_delimiter(text: str, open_pos: int, open_ch: str, close_ch: str) -> int:
+def _find_matching_delimiter(
+    text: str,
+    open_pos: int,
+    open_ch: str,
+    close_ch: str,
+    *,
+    allow_quotes: bool = False,
+) -> int:
     depth = 1
     pos = open_pos + 1
     length = len(text)
     in_quotes = False
+    quote_brace_depth = 0
+    brace_depth = 0
     while pos < length:
         ch = text[pos]
         if ch == "\\" and pos + 1 < length:
             pos += 2
             continue
-        if open_ch == "{" and ch == '"' and depth == 1:
-            in_quotes = not in_quotes
-        elif not in_quotes:
-            if ch == open_ch:
-                depth += 1
-            elif ch == close_ch:
-                depth -= 1
-                if depth == 0:
-                    return pos
+        if in_quotes:
+            if ch == "{":
+                quote_brace_depth += 1
+            elif ch == "}" and quote_brace_depth > 0:
+                quote_brace_depth -= 1
+            elif ch == '"' and quote_brace_depth == 0:
+                in_quotes = False
+        elif open_ch == "(" and brace_depth > 0:
+            if ch == "{":
+                brace_depth += 1
+            elif ch == "}":
+                brace_depth -= 1
+        elif allow_quotes and ch == '"' and depth == 1:
+            in_quotes = True
+            quote_brace_depth = 0
+        elif open_ch == "(" and ch == "{":
+            brace_depth = 1
+        elif ch == open_ch:
+            depth += 1
+        elif ch == close_ch:
+            depth -= 1
+            if depth == 0:
+                return pos
         pos += 1
     return -1
 
@@ -179,7 +202,7 @@ def _read_field_value(body: str, pos: int) -> tuple[str, int]:
             break
         ch = body[pos]
         if ch == "{":
-            end = _find_matching_delimiter(body, pos, "{", "}")
+            end = _find_matching_delimiter(body, pos, "{", "}", allow_quotes=False)
             if end < 0:
                 parts.append(body[pos + 1 :])
                 pos = length
@@ -259,7 +282,7 @@ def parse_bibtex(text: str) -> list[BibEntry]:
         open_ch = match.group(2)
         close_ch = "}" if open_ch == "{" else ")"
         open_pos = match.end() - 1
-        close_pos = _find_matching_delimiter(masked, open_pos, open_ch, close_ch)
+        close_pos = _find_matching_delimiter(masked, open_pos, open_ch, close_ch, allow_quotes=True)
         if close_pos < 0:
             cursor = match.end()
             continue
@@ -286,12 +309,52 @@ def parse_bibtex(text: str) -> list[BibEntry]:
     return entries
 
 
+TEX_LETTER_MACROS = {
+    "ss": "ss",
+    "o": "o",
+    "O": "O",
+    "ae": "ae",
+    "AE": "AE",
+    "oe": "oe",
+    "OE": "OE",
+    "aa": "a",
+    "AA": "A",
+    "l": "l",
+    "L": "L",
+    "i": "i",
+    "j": "j",
+}
+TEX_LETTER_MACRO_RE = re.compile(r"\\(ss|ae|AE|oe|OE|aa|AA|o|O|l|L|i|j)(?![A-Za-z])(?:\{\})?")
+LATIN_TRANSLITERATIONS = str.maketrans(
+    {
+        "ß": "ss",
+        "ẞ": "SS",
+        "ø": "o",
+        "Ø": "O",
+        "æ": "ae",
+        "Æ": "AE",
+        "œ": "oe",
+        "Œ": "OE",
+        "ł": "l",
+        "Ł": "L",
+        "đ": "d",
+        "Đ": "D",
+        "ð": "d",
+        "Ð": "D",
+        "þ": "th",
+        "Þ": "TH",
+    }
+)
+
+
 def strip_latex(text: str) -> str:
     """Normalize LaTeX accents, braces, and punctuation to plain comparable ASCII."""
     if not text:
         return ""
+    # Map TeX letter macros (\ss, \o, \ae, ...) before accent and generic \cmd stripping.
+    cleaned = TEX_LETTER_MACRO_RE.sub(lambda m: TEX_LETTER_MACROS[m.group(1)], text)
     # Replace common LaTeX accent sequences like \'e, \"{o}, {\'a}, \c{c}
-    cleaned = re.sub(r"\\['\"`^~=.uvHc]\s*\{?([A-Za-z])\}?", r"\1", text)
+    cleaned = re.sub(r"\\['\"`^~=.uvHc]\s*\{?([A-Za-z])\}?", r"\1", cleaned)
     # Unwrap simple formatting commands like \emph{...}, \textit{...}, \ce{...}
     for _ in range(3):
         updated = re.sub(r"\\[A-Za-z]+\*?(?:\[[^\]]*\])?\{([^{}]*)\}", r"\1", cleaned)
@@ -300,6 +363,7 @@ def strip_latex(text: str) -> str:
         cleaned = updated
     cleaned = re.sub(r"\\[A-Za-z]+\*?", " ", cleaned)
     cleaned = cleaned.replace("{", "").replace("}", "").replace("$", "")
+    cleaned = cleaned.translate(LATIN_TRANSLITERATIONS)
     normalized = unicodedata.normalize("NFKD", cleaned)
     ascii_text = "".join(ch for ch in normalized if not unicodedata.combining(ch))
     return ascii_text
@@ -738,24 +802,25 @@ def verify_entry(entry: BibEntry, client: HttpClient) -> VerificationResult:
                 errors.append(err)
             meta = candidate
         else:
-            # No DOI or arXiv ID: search OpenAlex then Crossref by title.
+            # No DOI or arXiv ID: search OpenAlex first, then fall through to Crossref
+            # if OpenAlex yields no matching candidate.
             candidates: list[RemoteMetadata] = []
+            best_match: RemoteMetadata | None = None
             for search in (_search_openalex_by_title, _search_crossref_by_title):
                 found, err = search(entry, client)
                 if err:
                     errors.append(err)
                 candidates.extend(found)
-                if found:
-                    break
-            best_match: RemoteMetadata | None = None
-            for cand in candidates:
-                matched, _ = _compare_entry_with_metadata(entry, cand)
-                if matched:
-                    best_match = cand
+                for cand in found:
+                    matched, _ = _compare_entry_with_metadata(entry, cand)
+                    if matched:
+                        best_match = cand
+                        break
+                if best_match is not None:
                     break
             if best_match is not None:
                 meta = best_match
-            elif errors and not candidates:
+            elif errors:
                 return VerificationResult(
                     key=entry.key,
                     entry_type=entry.entry_type,
