@@ -1,0 +1,191 @@
+\documentclass[11pt]{article}
+\usepackage{fontspec}
+\usepackage{amsmath,booktabs,geometry,graphicx}
+\usepackage{microtype}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\geometry{margin=1in}
+
+\title{Certifying a Global Optimum and Property-Model Applicability in a Toluene Hydrodealkylation Recycle Flowsheet}
+\date{Worked teaching example, independently recomputed}
+\author{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We optimize a steady-state 35~bar toluene hydrodealkylation (HDA) flowsheet
+with vapor and liquid recycle over per-pass toluene conversion, gas purge
+fraction, and flash temperature. Started from a cooling-water flash guess,
+an interior-point nonlinear programming solver converges to a feasible,
+second-order stationary local maximum at 336.79~K with annualized profit
+20.651~M\$/yr. Outward-rounded interval branch-and-bound over the full
+three-dimensional operating box establishes a valid global upper bound of
+20.851~M\$/yr, overturning the cooling-water design and certifying a chilled
+flash optimum at 309.00~K with profit 20.849~M\$/yr and a remaining gap of
+0.002~M\$/yr. Re-evaluating the 35~bar flash with PC-SAFT instead of ideal
+Raoult's law raises benzene purge loss by 40\% to 51\%, introduces 5.3~mol\%
+dissolved light gases in the flash liquid, and lowers closed-loop profit by
+0.160 to 0.491~M\$/yr.
+\end{abstract}
+
+\section{Question and formulation}
+
+Consider a steady-state toluene hydrodealkylation process fed with 100.0~kmol/h
+of pure toluene and a makeup gas stream containing 95~mol\% hydrogen and
+5~mol\% methane~\citep{douglas1988,lee2021idaes}. The flowsheet comprises a
+feed mixer, an isothermal 925~K reactor at 35~bar, a feed--effluent heat
+exchanger and fired furnace, a 35~bar flash drum, a vapor purge splitter with
+recycle compression, and a benzene--toluene distillation train.
+
+In the reactor, toluene hydrodealkylates to benzene and methane while a side
+reaction converts benzene to diphenyl and hydrogen:
+\begin{equation}
+  \mathrm{C_7H_8} + \mathrm{H_2} \longrightarrow \mathrm{C_6H_6} + \mathrm{CH_4},
+  \qquad
+  2\,\mathrm{C_6H_6} \longrightarrow \mathrm{C_{12}H_{10}} + \mathrm{H_2}.
+\end{equation}
+Per-pass benzene selectivity follows the correlation of \citet{douglas1988},
+\(S(X) = 1 - 0.0036 / (1 - X)^{1.544}\), and coke suppression fixes the
+reactor-inlet hydrogen-to-toluene molar ratio at 5.0. Ideal-gas stream
+enthalpies come from nine-coefficient NASA Glenn polynomials~\citep{mcbride2002}.
+The optimization frees three continuous decisions on a compact operating box:
+per-pass conversion \(X \in [0.45, 0.85]\), vapor purge fraction
+\(\phi_p \in [0.05, 0.45]\), and flash temperature
+\(T_F \in [309.0, 354.0]\,\mathrm{K}\).
+
+For nonlinear optimization, the flash treats supercritical hydrogen and
+methane as noncondensable, keeps heavy diphenyl in the liquid, and applies
+Raoult's law to benzene and toluene using the Antoine correlations of
+\citet{willingham1945}. Both Antoine correlations lie strictly inside their
+source measurement ranges across the declared flash temperature window.
+Annualized net profit (8000~h/yr) subtracts raw materials, utilities, and
+0.6-exponent annualized equipment costs from benzene sales and fuel credits.
+Cooling below the 335~K cooling-water approach limit introduces a packaged
+mechanical chiller with Carnot-scaled electricity demand and a concave base
+plus capacity capital charge, creating two competing operating regimes.
+
+\section{Local optimum overturned by a certified global bound}
+
+We formulate the simultaneous flowsheet equations in Pyomo and solve with
+Ipopt~\citep{wachter2006}. Starting from a standard cooling-water flash guess
+at 337.0~K, Ipopt converges cleanly to an interior solution at 336.79~K with
+annualized profit 20.651~M\$/yr (Table~\ref{tab:optima}). All three
+eigenvalues of the reduced Hessian are strictly negative (\(-1218.3\),
+\(-70.9\), and \(-0.037\)), proving that this point is a strict local maximum
+rather than a numerical stopping defect.
+
+\begin{table}[htbp]
+\centering
+\caption{Comparison of the cooling-water local optimum, the certified
+chilled-flash global optimum, and the valid opposing upper bound over the
+declared operating box.}
+\label{tab:optima}
+\vspace{4pt}
+\begin{tabular}{lrrr}
+\toprule
+Quantity & Local (CW) & Global (chilled) & Certified UB \\
+\midrule
+Per-pass conversion \(X\) & 0.6597 & 0.6768 & \([0.45, 0.85]\) \\
+Purge fraction \(\phi_p\) & 0.0575 & 0.0663 & \([0.05, 0.45]\) \\
+Flash temperature \(T_F\) (K) & 336.79 & 309.00 & \([309.0, 354.0]\) \\
+Benzene product (kmol/h) & 95.93 & 97.04 & --- \\
+Benzene purge loss (kmol/h) & 1.66 & 0.59 & --- \\
+Refrigeration duty (GJ/h) & 0.03 & 3.02 & --- \\
+Annualized profit (M\$/yr) & 20.651 & 20.849 & 20.851 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A local solution supplies only a lower bound for maximization. Eliminating the
+linear balances reduces the ideal-VLE recycle loop to a strictly increasing
+scalar flash equation in vapor-to-liquid ratio, enabling an outward-rounded
+mean-value interval automatic-differentiation bound~\citep{moore1966} via the
+implicit function theorem. Spatial branch-and-bound over the full
+three-dimensional box converges in 1280 splits to a mathematically valid global
+upper bound of 20.851~M\$/yr. Because this opposing bound exceeds the
+cooling-water local maximum by 0.199~M\$/yr, the local design cannot be
+globally optimal.
+
+Seeding Ipopt from the surviving upper-bound region locates the chilled-flash
+optimum at 309.00~K with annualized profit 20.849~M\$/yr
+(Figure~\ref{fig:opt-vle}a). Free-variable reduced Hessian eigenvalues are
+strictly negative (\(-895.8\) and \(-81.5\)), and the active lower-bound
+temperature slope is negative (\(-0.0040\,\mathrm{M\$/(yr\cdot K)}\)).
+Chilling cuts benzene purge loss from 1.66 to 0.59~kmol/h and allows a higher
+purge fraction that shrinks the methane recycle loop, raising profit by
+0.197~M\$/yr. The certified remaining gap is 0.002~M\$/yr (0.010\%), nearly
+two orders of magnitude below the profit gain. Independent standard-library
+recomputation from the retained raw stream tables closes overall mass, carbon,
+hydrogen, unit species, energy, and economic balances and reproduces the bound
+proof.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{hda-optimization-and-vle.pdf}
+\caption{(a)~Reduced annualized profit versus flash temperature at 35~bar,
+showing the cooling-water local optimum, the chiller-onset valley, the
+chilled-flash global optimum, the certified global upper bound, and the
+closed-loop PC-SAFT shift. (b)~Corresponding benzene purge loss under ideal
+Raoult's law and closed-loop PC-SAFT.}
+\label{fig:opt-vle}
+\end{figure}
+
+\section{Property-model applicability at 35~bar}
+
+To test the ideal-VLE assumption at 35~bar, we re-evaluated the four-component
+hydrogen--methane--benzene--toluene flash using the nonassociating PC-SAFT
+equation of state~\citep{gross2001,ghosh2003,saajanlehto2014,yu2026} and
+closed the steady-state recycle loop at both operating points
+(Table~\ref{tab:vle} and Figure~\ref{fig:opt-vle}b).
+
+\begin{table}[htbp]
+\centering
+\caption{Ideal Raoult's law versus closed-loop PC-SAFT at 35~bar for the two
+operating points. Dissolved light gases are mole percentages in the flash
+liquid.}
+\label{tab:vle}
+\vspace{4pt}
+\begin{tabular}{lrr}
+\toprule
+Metric at 35~bar & Local (336.79~K) & Global (309.00~K) \\
+\midrule
+Ideal-VLE profit (M\$/yr) & 20.651 & 20.849 \\
+PC-SAFT closed-loop profit (M\$/yr) & 20.161 & 20.689 \\
+Profit shift, PC-SAFT minus ideal (M\$/yr) & \(-0.491\) & \(-0.160\) \\
+Ideal benzene purge loss (kmol/h) & 1.66 & 0.59 \\
+PC-SAFT benzene purge loss (kmol/h) & 2.33 & 0.89 \\
+Dissolved \(\mathrm{H_2 + CH_4}\) in liquid (mol\%) & 5.26 & 5.28 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two non-ideal effects shift the economics well beyond reporting precision.
+First, high-pressure vapor non-ideality increases benzene carryover into the
+flash overhead, raising closed-loop benzene purge loss by 40\% at 336.79~K and
+51\% at 309.00~K. Second, PC-SAFT predicts 5.3~mol\% dissolved light gas in
+the flash liquid (roughly 4.9~mol\% methane and 0.4~mol\% hydrogen), compared
+with zero solubility in the ideal model. In practice, that dissolved gas
+requires a downstream low-pressure stabilizer flash ahead of the
+benzene--toluene column. Because high-pressure vapor carryover penalizes the
+warmer flash more heavily, the chilled-flash advantage widens from
+0.197~M\$/yr under ideal VLE to 0.528~M\$/yr under PC-SAFT.
+
+\section{Conclusion and promotion boundary}
+
+Within the declared ideal-VLE HDA model, teaching economics, and operating box,
+select the chilled-flash design at 309.00~K (20.849~M\$/yr, certified within
+0.002~M\$/yr of the global upper bound) over the cooling-water local optimum
+at 336.79~K (20.651~M\$/yr). The PC-SAFT comparison shows that ideal Raoult's
+law is inadequate for predictive 35~bar sizing because it underpredicts vapor
+benzene losses and omits dissolved light gases in the flash liquid. Several PC-SAFT binary parameters used in the comparison, including the
+cryogenic hydrogen--methane interaction parameter and the hydrogen--benzene
+interaction parameter below 323~K, are evaluated outside their fitted
+temperature windows. Promoting this teaching result to plant design or external
+publication requires investigator review, validated high-pressure binary VLE
+data, and direct equation-of-state optimization with a downstream stabilizer
+unit.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{document}

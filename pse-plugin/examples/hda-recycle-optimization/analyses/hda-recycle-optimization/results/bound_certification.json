@@ -1,0 +1,40 @@
+{
+  "method": "Outward-rounded Mean-Value Interval AD + Implicit Function Theorem spatial branch-and-bound",
+  "search_box": {
+    "conversion_X": [
+      0.45,
+      0.85
+    ],
+    "purge_fraction_phi_p": [
+      0.05,
+      0.45
+    ],
+    "flash_temperature_T_F_K": [
+      309.0,
+      354.0
+    ]
+  },
+  "certified_global_upper_bound_MUSD_per_yr": 20.85074298627399,
+  "best_sbb_midpoint_lower_bound_MUSD_per_yr": 20.848761034705976,
+  "best_sbb_box_center": {
+    "conversion_X": 0.684375,
+    "purge_fraction_phi_p": 0.06367187499999999,
+    "flash_temperature_T_F_K": 309.703125
+  },
+  "best_sbb_feasible_point": {
+    "conversion_X": 0.6765625000000001,
+    "purge_fraction_phi_p": 0.066796875,
+    "flash_temperature_T_F_K": 309.087890625
+  },
+  "absolute_gap_MUSD_per_yr": 0.0019819515680126187,
+  "relative_gap_pct": 0.00950632780870458,
+  "target_gap_MUSD_per_yr": 0.002,
+  "target_gap_met": true,
+  "splits": 1280,
+  "active_boxes_remaining": 123,
+  "elapsed_seconds": 2.2088,
+  "incumbent_profit_MUSD_per_yr": 20.848761034705976,
+  "local_cw_profit_MUSD_per_yr": 20.65138475961868,
+  "bound_exceeds_local_optimum_MUSD_per_yr": 0.19935822665530978,
+  "global_minus_local_MUSD_per_yr": 0.19737627508729716
+}

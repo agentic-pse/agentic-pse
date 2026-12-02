@@ -1,0 +1,121 @@
+{
+  "study_id": "hda-recycle-optimization",
+  "operating_hours_per_year": 8000.0,
+  "fresh_toluene_feed_kmol_h": 100.0,
+  "makeup_gas_mole_fraction": {
+    "hydrogen": 0.95,
+    "methane": 0.05
+  },
+  "reactor": {
+    "temperature_K": 925.0,
+    "pressure_bar": 35.0,
+    "h2_to_toluene_inlet_molar_ratio": 5.0,
+    "selectivity_douglas_1988": {
+      "coefficient": 0.0036,
+      "exponent": 1.544
+    },
+    "volume_sizing_factor_m3_per_kmol_h": 0.022
+  },
+  "heat_integration": {
+    "fehe_outlet_reference_K": 420.0,
+    "fehe_recovery_fraction": 0.70,
+    "aromatics_latent_heat_kJ_per_mol": 34.0
+  },
+  "flash": {
+    "pressure_bar": 35.0,
+    "cooling_water_limit_K": 335.0,
+    "cooling_transition_width_K": 0.9,
+    "chiller_condensation_fraction": 0.15,
+    "chiller_condensation_half_dT_K": 5.0,
+    "chiller_evaporator_approach_K": 10.0,
+    "chiller_condenser_sink_K": 322.0,
+    "chiller_min_lift_K": 10.0,
+    "chiller_lift_smoothing_K": 1.0,
+    "chiller_carnot_efficiency": 0.42
+  },
+  "compressor": {
+    "suction_pressure_bar": 30.0,
+    "discharge_pressure_bar": 35.0,
+    "heat_capacity_ratio": 1.35,
+    "isentropic_efficiency": 0.75
+  },
+  "distillation": {
+    "benzene_recovery_to_product": 0.995,
+    "toluene_recovery_to_recycle": 0.995,
+    "reboiler_duty_kJ_per_mol_aromatics_feed": 105.0
+  },
+  "decision_bounds": {
+    "conversion_X": [0.45, 0.85],
+    "purge_fraction_phi_p": [0.05, 0.45],
+    "flash_temperature_T_F_K": [309.0, 354.0]
+  },
+  "initial_guesses": {
+    "warm_cooling_water_start": {
+      "conversion_X": 0.68,
+      "purge_fraction_phi_p": 0.08,
+      "flash_temperature_T_F_K": 337.0
+    },
+    "cold_chilled_start": {
+      "conversion_X": 0.68,
+      "purge_fraction_phi_p": 0.08,
+      "flash_temperature_T_F_K": 312.0
+    }
+  },
+  "antoine_willingham_1945": {
+    "K_to_degC_offset": 273.15,
+    "mmHg_to_bar": 0.001333224,
+    "benzene": {
+      "A": 6.89324,
+      "B": 1203.835,
+      "C": 219.924,
+      "temperature_range_degC": [14.5, 80.9],
+      "pressure_range_mmHg": [57.0, 780.0]
+    },
+    "toluene": {
+      "A": 6.95337,
+      "B": 1343.943,
+      "C": 219.377,
+      "temperature_range_degC": [35.4, 111.5],
+      "pressure_range_mmHg": [48.0, 780.0]
+    }
+  },
+  "lower_heating_values_kJ_per_mol": {
+    "hydrogen": 241.8,
+    "methane": 802.3,
+    "benzene": 3169.5,
+    "toluene": 3772.0,
+    "diphenyl": 6060.0
+  },
+  "economics": {
+    "benzene_price_usd_per_kmol": 114.0,
+    "toluene_price_usd_per_kmol": 72.0,
+    "makeup_gas_price_usd_per_kmol": 6.5,
+    "fuel_credit_usd_per_GJ": 4.5,
+    "furnace_fuel_usd_per_GJ": 7.5,
+    "reboiler_steam_usd_per_GJ": 10.0,
+    "cooling_water_usd_per_GJ": 0.35,
+    "electricity_usd_per_GJ": 25.0,
+    "annualized_capital_MUSD_per_yr": {
+      "reactor_coeff": 0.045,
+      "compressor_coeff": 0.14,
+      "distillation_coeff": 0.025,
+      "fehe_coeff": 0.04,
+      "exponent": 0.6,
+      "chiller_base_MUSD_per_yr": 0.45,
+      "chiller_half_duty_GJ_h": 0.25,
+      "chiller_var_coeff": 0.08,
+      "chiller_var_eps_GJ_h": 0.01
+    }
+  },
+  "verification": {
+    "sbb_target_gap_MUSD_per_yr": 0.002,
+    "sbb_max_splits": 8000,
+    "ipopt_tol": 1e-11,
+    "reporting_increments": {
+      "profit_MUSD_per_yr": 0.001,
+      "flow_kmol_h": 0.01,
+      "temperature_K": 0.01,
+      "mole_percent": 0.01
+    }
+  }
+}
