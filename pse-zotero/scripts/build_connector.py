@@ -12,11 +12,10 @@ EXTENSION_ID = "ekhagklcjbdpajgpjgmbionohlpdbjgc"
 
 def build(source=None, output=None):
     data = Path.home() / ".local/share"
-    legacy = data / "cse/zotero/zotero-connector-agent"
     # Chrome identifies an unpacked extension by its loaded directory.
     if output is None:
-        output = legacy if legacy.is_dir() else data / "pse/zotero/zotero-connector-agent"
-    identity = "cse" if Path(output).resolve() == legacy.resolve() else "pse"
+        output = data / "pse/zotero/zotero-connector-agent"
+    identity = "pse"
     build_record = f"{identity}-agent-build.json"
     if source is None:
         root = Path.home() / f".config/google-chrome/Default/Extensions/{EXTENSION_ID}"

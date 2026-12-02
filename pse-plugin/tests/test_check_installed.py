@@ -21,7 +21,7 @@ class ClaudeConfigDirsTests(unittest.TestCase):
             default.mkdir()
             t3.mkdir(parents=True)
             environ = {key: value for key, value in os.environ.items()
-                       if key not in ("PSE_CLAUDE_CONFIG_DIRS", "CSE_CLAUDE_CONFIG_DIRS")}
+                       if key != "PSE_CLAUDE_CONFIG_DIRS"}
             environ["CLAUDE_CONFIG_DIR"] = str(t3)
             with mock.patch.dict(os.environ, environ, clear=True), mock.patch.object(Path, "home", return_value=home):
                 self.assertEqual([t3.resolve(), default.resolve()], check_installed.claude_config_dirs())

@@ -80,10 +80,6 @@ class InstallationBehaviorTests(unittest.TestCase):
                 state = json.loads(state_path.read_text()) if state_path.exists() else {"marketplaces": {}, "installed": []}
                 args = [token for token in sys.argv[1:] if token != "--json"]
 
-                config = home / ".codex/config.toml"
-                dangling = config.is_file() and "[marketplaces.cse]" in config.read_text()
-                if dangling and args in (["plugin", "marketplace", "list"], ["plugin", "list"]):
-                    raise SystemExit("legacy marketplace root does not contain a supported manifest")
                 if args == ["plugin", "marketplace", "list"]:
                     print(json.dumps({"marketplaces": [{"name": name, "root": root} for name, root in state["marketplaces"].items()]}))
                     raise SystemExit
@@ -98,15 +94,11 @@ class InstallationBehaviorTests(unittest.TestCase):
                     state["marketplaces"][name] = source
                 elif args[:3] == ["plugin", "marketplace", "remove"]:
                     state["marketplaces"].pop(args[3])
-                    if dangling and args[3] == "cse":
-                        config.write_text(config.read_text().split("\\n\\n", 1)[1])
                 elif args[:2] in (["plugin", "add"], ["plugin", "remove"]):
                     name, marketplace = args[2].split("@")
                     cache = home / ".codex/plugins/cache" / marketplace / name / "local"
                     shutil.rmtree(cache, ignore_errors=True)
                     state["installed"] = [item for item in state["installed"] if item["pluginId"] != args[2]]
-                    if args == ["plugin", "remove", "cse@cse"] and config.is_file():
-                        config.write_text(config.read_text().partition('[plugins."cse@cse"]')[0])
                     if args[1] == "add":
                         root = Path(state["marketplaces"][marketplace])
                         catalog = json.loads((root / ".claude-plugin/marketplace.json").read_text())
@@ -121,8 +113,6 @@ class InstallationBehaviorTests(unittest.TestCase):
                     raise SystemExit("unsupported fake codex command")
                 state_path.parent.mkdir(parents=True, exist_ok=True)
                 state_path.write_text(json.dumps(state))
-                if args == ["plugin", "remove", "cse@cse"] and os.getenv("FAULT_RETIRING_CSE"):
-                    raise SystemExit("fault after legacy plugin removal")
                 print(json.dumps({"ok": True}))
                 """
             ).lstrip())
@@ -143,7 +133,7 @@ class InstallationBehaviorTests(unittest.TestCase):
                 "XDG_CONFIG_HOME": str(home / ".config"),
                 "PATH": str(command_dir) + os.pathsep + os.environ["PATH"],
             }
-            for name in ("PSE_CODEX_BIN", "CSE_CODEX_BIN", "PSE_FAIL_AT", "CSE_FAIL_AT"):
+            for name in ("PSE_CODEX_BIN", "PSE_FAIL_AT"):
                 test_env.pop(name, None)
             clean = subprocess.run(["git", "status", "--porcelain"], cwd=source, text=True, capture_output=True, check=True)
             self.assertEqual("", clean.stdout, clean.stderr)
@@ -181,41 +171,15 @@ class InstallationBehaviorTests(unittest.TestCase):
             readme.write_text(committed_readme)
             # Untracked files beside the plugin are not deployed and must not block it.
             (runtime / "untracked-note.txt").write_text("local only\n")
-            for variable, failure in (("CSE_FAIL_AT", "bin-backup:before:zotero-companion"),
-                                      ("PSE_FAIL_AT", "late:after-install")):
-                failed = sync_validate(**{variable: failure})
+            for failure in ("bin-backup:before:zotero-companion", "late:after-install"):
+                failed = sync_validate(PSE_FAIL_AT=failure)
                 self.assertNotEqual(0, failed.returncode)
                 self.assertIn(f"Injected failure at {failure}", failed.stderr)
                 self.assertEqual(before, snapshot_preserved())
                 self.assertEqual(empty_state, json.loads(fake_state.read_text()), failure)
                 self.assertFalse((home / ".codex/plugins/cache/pse/pse/local").exists())
 
-            legacy_config = home / ".config/cse"
-            legacy_config.mkdir(parents=True)
-            (legacy_config / "config.toml").write_text('style = "SI"\n')
-            (legacy_config / "manuscripts.toml").write_text("old")
-            new_config = home / ".config/pse"
-            new_config.mkdir()
-            (new_config / "manuscripts.toml").write_text("new")
-            legacy_cli = home / ".local/share/cse/zotero/bin/cse-zotero"
-            legacy_cli.parent.mkdir(parents=True)
-            (old_bin / "cse-zotero").symlink_to(legacy_cli)
-            fake_state.write_text(json.dumps({
-                "marketplaces": {"cse": str(root / "legacy")}, "installed": [
-                    {"pluginId": "cse@cse", "installed": True, "enabled": True}
-                ],
-            }))
-            interrupted = sync_validate(FAULT_RETIRING_CSE="1")
-            self.assertNotEqual(0, interrupted.returncode)
-            self.assertIn("fault after legacy plugin removal", interrupted.stderr)
-            state = json.loads(fake_state.read_text())
-            self.assertEqual(["pse@pse"], [item["pluginId"] for item in state["installed"]])
-            self.assertEqual(str(source.resolve()), state["marketplaces"]["pse"])
-            self.assertTrue((home / ".codex/plugins/cache/pse/pse/local/skills").is_dir())
-            self.assertTrue((old_bin / "pse-zotero").resolve().is_file())
-            self.assertIn("cse", state["marketplaces"])
-
-            installed = sync_validate(PSE_CODEX_BIN=str(command_dir / "codex"), CSE_CODEX_BIN="missing-codex")
+            installed = sync_validate(PSE_CODEX_BIN=str(command_dir / "codex"))
             self.assertEqual(0, installed.returncode, installed.stderr)
             identity = json.loads(next(line for line in installed.stdout.splitlines() if '"pluginCommit"' in line))
             self.assertEqual(40, len(identity["pluginCommit"]))
@@ -226,35 +190,16 @@ class InstallationBehaviorTests(unittest.TestCase):
             self.assertEqual(["pse@pse"], [item["pluginId"] for item in state["installed"]])
             self.assertTrue((home / ".codex/plugins/cache/pse/pse/local/skills").is_dir())
             self.assertEqual('{"module_revision": 20}\n', agent_build.read_text())
-            self.assertEqual((old_bin / "pse-zotero").resolve(), (old_bin / "cse-zotero").resolve())
-            self.assertFalse((legacy_config / "config.toml").exists())
-            self.assertEqual('style = "SI"\n', (new_config / "config.toml").read_text())
-            self.assertEqual("new", (new_config / "manuscripts.toml").read_text())
             self.assertFalse((home / ".codex/plugins/pse").exists())
             self.assertFalse((home / ".agents/plugins/marketplace.json").exists())
             for command in ("pse-zotero", "zotero-companion"):
                 entry = home / ".local/bin" / command
                 self.assertTrue(entry.is_symlink())
                 self.assertTrue(entry.resolve().is_file())
-
-            # The merge removes the old catalog but leaves ignored caches in its
-            # folder. The list commands reject it before they print JSON.
-            config = fake_state.parent / "config.toml"
-            missing = root / "Workspaces/Agentic-Coding/plugins/cse/cse-plugin"
-            (missing / ".venv").mkdir(parents=True)
-            config.write_text(f'[marketplaces.cse]\nsource_type = "local"\nsource = "{missing}"\n\n'
-                              '[plugins."cse@cse"]\nenabled = true\n')
-            fake_state.write_text(json.dumps({"marketplaces": {"cse": str(missing)}, "installed": []}))
-            recovered = sync_validate()
-            self.assertEqual(0, recovered.returncode, recovered.stderr)
-            recovered_state = json.loads(fake_state.read_text())
-            self.assertEqual({"pse": str(source)}, recovered_state["marketplaces"])
-            self.assertEqual(["pse@pse"], [plugin["pluginId"] for plugin in recovered_state["installed"]])
-            self.assertNotIn("cse@cse", tomllib.loads(config.read_text()).get("plugins", {}))
-            self.assertIn("pse@pse", recovered.stdout)
+            self.assertIn("pse@pse", installed.stdout)
 
     @unittest.skipUnless(shutil.which("codex") and shutil.which("claude"), "host CLIs are required")
-    def test_host_migration_preserves_codex_enablement_and_claude_scopes(self):
+    def test_host_refresh_preserves_codex_enablement_and_claude_scopes(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             home = root / "home"
@@ -267,25 +212,12 @@ class InstallationBehaviorTests(unittest.TestCase):
             project = root / "project"
             project.mkdir()
             subprocess.run(["git", "init", "-q", "-b", "main"], cwd=project, check=True)
-            legacy = root / "legacy"
-            catalog = legacy / ".claude-plugin/marketplace.json"
-            catalog.parent.mkdir(parents=True)
-            catalog.write_text(json.dumps({
-                "name": "cse", "owner": {"name": "Fixture"}, "plugins": [{"name": "cse", "source": "./plugin"}],
-            }))
-            for host in ("claude", "codex"):
-                manifest = legacy / f"plugin/.{host}-plugin/plugin.json"
-                manifest.parent.mkdir(parents=True)
-                manifest.write_text('{"name":"cse","description":"Legacy fixture"}')
             env = {
                 **os.environ, "HOME": str(home), "CODEX_HOME": str(codex_home), "CLAUDE_CONFIG_DIR": str(claude_home),
                 "PSE_CLAUDE_CONFIG_DIRS": os.pathsep.join(map(str, (claude_home, t3_home))), "XDG_CONFIG_HOME": str(home / ".config"),
                 "XDG_CACHE_HOME": str(home / ".cache"), "XDG_DATA_HOME": str(home / ".local/share"),
+                "PSE_CODEX_BIN": shutil.which("codex"), "PSE_CLAUDE_BIN": shutil.which("claude"),
             }
-            env.pop("PSE_CODEX_BIN", None)
-            env.pop("PSE_CLAUDE_BIN", None)
-            env["CSE_CODEX_BIN"] = shutil.which("codex")
-            env["CSE_CLAUDE_BIN"] = shutil.which("claude")
 
             def run(*command, cwd=project, expected=0):
                 result = subprocess.run(command, cwd=cwd, env=env, capture_output=True, text=True, timeout=30)
@@ -293,56 +225,44 @@ class InstallationBehaviorTests(unittest.TestCase):
                 return result.stdout
 
             for host in ("claude", "codex"):
-                run(host, "plugin", "marketplace", "add", str(legacy), "--json")
-            run("codex", "plugin", "add", "cse@cse", "--json")
-            config = codex_home / "config.toml"
-            config.write_text(config.read_text().replace("enabled = true", "enabled = false"))
+                run(host, "plugin", "marketplace", "add", str(ROOT), "--json")
+            run("codex", "plugin", "add", "pse@pse", "--json")
             for scope in ("user", "project", "local"):
-                run("claude", "plugin", "install", "cse@cse", "--scope", scope, "--json")
-            run("claude", "plugin", "disable", "cse@cse", "--scope", "local", "--json")
+                run("claude", "plugin", "install", "pse@pse", "--scope", scope, "--json")
+            run("claude", "plugin", "disable", "pse@pse", "--scope", "local", "--json")
 
-            hooks = (ROOT / "plugin/assets/workflow/codex/hooks.json").read_text()
-            legacy_hooks = json.loads(hooks.replace("pse", "cse"))["hooks"]
+            hooks = json.loads((ROOT / "plugin/assets/workflow/codex/hooks.json").read_text())["hooks"]
+            older_hooks = {
+                event: [{"hooks": [{"type": "command", "command": f'python3 "$HOME/.local/share/pse/hooks/pse-test-gate.py" {event}'}]}]
+                for event in hooks
+            }
             settings_path = claude_home / "settings.json"
             settings = json.loads(settings_path.read_text())
-            settings["hooks"] = legacy_hooks
+            settings["hooks"] = older_hooks
             settings_path.write_text(json.dumps(settings))
-            settings["enabledPlugins"]["cse@cse"] = False
+            settings["enabledPlugins"]["pse@pse"] = False
             (t3_home / "settings.json").write_text(json.dumps(settings))
             (t3_home / "plugins").symlink_to(claude_home / "plugins", target_is_directory=True)
 
-            # A local checkout may already have the renamed catalog on disk
-            # while Codex still stores the legacy registration key.
-            catalog.write_text(json.dumps({
-                "name": "pse", "owner": {"name": "Fixture"}, "plugins": [],
-            }))
-
-            run("codex", "plugin", "marketplace", "add", str(ROOT), "--json")
-            run("codex", "plugin", "add", "pse@pse", "--json")
             verifier = (sys.executable, str(ROOT / "scripts/check-installed.py"))
-            run(*verifier, expected=1)
-            run(*verifier, "--refresh-claude")
+            run(*verifier, "--refresh-claude", "--codex-enabled", "false")
             checked = json.loads(run(*verifier))
             self.assertFalse(checked["enabled"])
             self.assertEqual({"user": True, "project": True, "local": False},
                              {item["scope"]: item["enabled"] for item in checked["claude"]
                               if item["configDir"] == str(claude_home)})
+            config = codex_home / "config.toml"
             saved = tomllib.loads(config.read_text())
-            self.assertNotIn("cse@cse", saved["plugins"])
-            self.assertNotIn("cse", saved["marketplaces"])
+            self.assertFalse(saved["plugins"]["pse@pse"]["enabled"])
             self.assertEqual("pse", json.loads(run("claude", "plugin", "marketplace", "list", "--json"))[0]["name"])
-            for path in (claude_home / "settings.json", project / ".claude/settings.json",
-                         project / ".claude/settings.local.json"):
-                self.assertNotIn("cse@cse", json.loads(path.read_text())["enabledPlugins"])
             for profile, enabled in ((claude_home, True), (t3_home, False)):
                 settings = json.loads((profile / "settings.json").read_text())
                 self.assertEqual({"pse@pse": enabled}, settings["enabledPlugins"])
                 self.assertEqual({"pse"}, set(settings["extraKnownMarketplaces"]))
-                self.assertEqual(set(legacy_hooks), set(settings["hooks"]))
+                self.assertEqual(set(older_hooks), set(settings["hooks"]))
                 for groups in settings["hooks"].values():
                     command = groups[0]["hooks"][0]["command"]
-                    self.assertIn("/pse/hooks/pse-test-gate.py", command)
-                    self.assertNotIn("cse-test-gate.py", command)
+                    self.assertTrue(command.startswith('[ ! -f "$HOME/.local/share/pse/hooks/pse-test-gate.py" ] || '), command)
                 self.assertEqual(enabled, next(item["enabled"] for item in checked["claude"]
                                               if item["configDir"] == str(profile) and item["scope"] == "user"))
             run(*verifier, "--refresh-claude")

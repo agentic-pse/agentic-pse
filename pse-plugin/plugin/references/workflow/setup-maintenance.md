@@ -45,10 +45,9 @@ Audit root `AGENTS.md` for exactly one managed PSE Protocol section between
 Its first instruction is the confirmed agent role, followed by the repository
 role and working instructions. Generate it from `docs/scientific/CONTEXT.md`;
 never hand-edit it or keep a second copy. `--check-routing` reports missing,
-stale, or malformed blocks (including legacy `<!-- CSE:BEGIN PROTOCOL -->`
-blocks), missing roles, and the exact proposed repair. Approved application
-upgrades legacy blocks or replaces a legacy pointer paragraph while preserving
-all other guidance. Duplicate or unmatched markers require manual
+stale, or malformed blocks, missing roles, and the exact proposed repair.
+Approved application updates stale blocks or replaces a legacy pointer paragraph
+while preserving all other guidance. Duplicate or unmatched markers require manual
 reconciliation, never a guessed overwrite. Show drift as a diff and regenerate
 from retained scientific context unless the investigator supplies a new
 decision. Record `PSE execution mode: direct.` as a separate root `AGENTS.md`

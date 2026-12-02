@@ -31,14 +31,13 @@ ASSETS = ROOT / "assets" / "workflow" / "project"
 PROTOCOL_TEMPLATE = ROOT / "assets" / "workflow" / "protocol.md"
 SKILL_ROUTING = (HERE / "pse-skill-routing.txt" if INSTALLED else ROOT / "assets" / "workflow" / "skill-routing.txt")
 BLOCK_BEGIN, BLOCK_END = "<!-- PSE:BEGIN PROTOCOL -->", "<!-- PSE:END PROTOCOL -->"
-LEGACY_BLOCK_BEGIN, LEGACY_BLOCK_END = "<!-- CSE:BEGIN PROTOCOL -->", "<!-- CSE:END PROTOCOL -->"
 AGENT_ROLE_SECTION = re.compile(r"(?ms)^## Agent role[ \t]*\n.*?(?=^#{1,2}[ \t]|\Z)")
 ADOPTION_SECTION = re.compile(r"(?ms)^## Source/data adoption[ \t]*\n.*?(?=^#{1,2}[ \t]|\Z)")
 ADOPTION_DECL = re.compile(r"(?mi)^source/data adoption:[ \t]*(none|zotero|project-data)[ \t]*$")
 ADOPTION_VALUES = ("none", "zotero", "project-data")
 ADOPTION_POINTER = "Use the source/data adoption recorded in `docs/scientific/CONTEXT.md`."
 LEGACY_POINTER_RE = re.compile(
-    r"use (?:the installed )?(?:pse|cse)(?: skills?)? and read docs/scientific/(?:readme|context)\.md(?: before [^.]+)?\."
+    r"use (?:the installed )?pse(?: skills?)? and read docs/scientific/(?:readme|context)\.md(?: before [^.]+)?\."
 )
 GLOSSARY_LINK = "Project vocabulary: [GLOSSARY.md](../../GLOSSARY.md)."
 MANDATORY = ("README.md", "CONTEXT.md")
@@ -119,15 +118,14 @@ def render_protocol(repository_role_value: str, agent_role_value: str, responsib
 
 def managed_block(text: str) -> tuple[str | None, str]:
     """Return (existing block or None, status) where status is missing|present|malformed."""
-    begins = list(re.finditer(f"{re.escape(BLOCK_BEGIN)}|{re.escape(LEGACY_BLOCK_BEGIN)}", text))
-    ends = list(re.finditer(f"{re.escape(BLOCK_END)}|{re.escape(LEGACY_BLOCK_END)}", text))
+    begins = list(re.finditer(re.escape(BLOCK_BEGIN), text))
+    ends = list(re.finditer(re.escape(BLOCK_END), text))
     if not begins and not ends:
         return None, "missing"
     if len(begins) != 1 or len(ends) != 1:
         return None, "malformed"
     begin, end = begins[0], ends[0]
-    expected_end = BLOCK_END if begin.group() == BLOCK_BEGIN else LEGACY_BLOCK_END
-    if end.start() < begin.end() or end.group() != expected_end:
+    if end.start() < begin.end():
         return None, "malformed"
     return text[begin.start():end.end()], "present"
 
@@ -139,10 +137,9 @@ def insert_block(before: str, block: str) -> str:
         p.strip() for p in (ASSETS / "AGENTS.md").read_text(encoding="utf-8").split("\n\n")
         if "MUST use the installed PSE skills" in p
     )
-    pointers = {canonical, canonical.replace("PSE", "CSE")}
     paragraphs = [
         p for p in paragraphs
-        if not (LEGACY_POINTER_RE.fullmatch(" ".join(p.split()).casefold()) or p.strip() in pointers)
+        if not (LEGACY_POINTER_RE.fullmatch(" ".join(p.split()).casefold()) or p.strip() == canonical)
     ]
     if paragraphs and re.match(r"#[ \t]", paragraphs[0]) and "\n" not in paragraphs[0].strip():
         paragraphs.insert(1, block)

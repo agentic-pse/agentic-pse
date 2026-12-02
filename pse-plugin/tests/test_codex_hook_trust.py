@@ -83,14 +83,14 @@ class CodexHookTrustTests(unittest.TestCase):
         fake.write_text(FAKE_CODEX.replace("/usr/bin/env python3", sys.executable, 1))
         fake.chmod(0o755)
 
-    def test_legacy_user_hooks_rewrite_in_place_and_preserve_codex_trust(self):
+    def test_older_user_hooks_rewrite_in_place_and_preserve_codex_trust(self):
         self.install_fake_codex()
         home = self.root / "home"
         for agent, target in (("codex", home / ".codex/hooks.json"),
                               ("claude", home / ".claude/settings.json")):
             with self.subTest(agent=agent):
                 target.parent.mkdir(parents=True, exist_ok=True)
-                command = 'python3 "$HOME/.local/share/cse/hooks/cse-test-gate.py"'
+                command = 'python3 "$HOME/.codex/hooks/pse-test-gate.py"'
                 target.write_text(json.dumps({
                     "unrelated": True,
                     "hooks": {event: [{"matcher": "startup", "hooks": [
@@ -108,7 +108,8 @@ class CodexHookTrustTests(unittest.TestCase):
                 self.assertEqual(set(updated["hooks"]), {"SessionStart", "Stop"})
                 for groups in updated["hooks"].values():
                     self.assertEqual(groups[0]["matcher"], "startup")
-                    self.assertIn("/pse/hooks/pse-test-gate.py", groups[0]["hooks"][0]["command"])
+                    self.assertTrue(groups[0]["hooks"][0]["command"].startswith(
+                        '[ ! -f "$HOME/.local/share/pse/hooks/pse-test-gate.py" ] || '))
                 self.assertTrue((home / ".local/share/pse/hooks/pse-test-gate.py").is_file())
                 if agent == "codex":
                     digest = hashlib.sha256(updated["hooks"]["SessionStart"][0]["hooks"][0]["command"].encode()).hexdigest()

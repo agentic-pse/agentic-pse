@@ -365,8 +365,6 @@ class ScriptBehaviorTests(unittest.TestCase):
             subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "test"],
                            cwd=project, check=True)
             self.run_hook(project, "SessionStart", source="startup")
-            state = project / ".git/pse-test-advisory"
-            state.rename(state.with_name("cse-test-advisory"))
             # A lane cut from an older commit lacks the newer test; that is not a deletion by this session.
             subprocess.run(["git", "worktree", "add", "-q", "-b", "lane", str(lane), "HEAD~1"], cwd=project, check=True)
 
@@ -790,7 +788,7 @@ class ScriptBehaviorTests(unittest.TestCase):
             old_config.write_text(json.dumps({
                 "description": "Project hook notes",
                 "hooks": {"Stop": [{"hooks": [{"type": "command", "command":
-                    '/usr/bin/python3 "$HOME/.codex/hooks/cse-test-gate.py" Stop'}]}]},
+                    '/usr/bin/python3 "$HOME/.codex/hooks/pse-test-gate.py" Stop'}]}]},
             }))
 
             claude_project = repository / "claude-engine"
@@ -804,7 +802,7 @@ class ScriptBehaviorTests(unittest.TestCase):
                 "hooks": {
                     "Stop": [{"hooks": [{"type": "command", "command": "other"}]}],
                     "UserPromptSubmit": [{"hooks": [{"type": "command", "command":
-                        'python3 "$HOME/.local/share/cse/hooks/cse-test-gate.py" UserPromptSubmit'}]}],
+                        'python3 "$HOME/.local/share/pse/hooks/pse-test-gate.py" UserPromptSubmit'}]}],
                 },
             }))
             self.git_fixture(repository)
@@ -816,7 +814,7 @@ class ScriptBehaviorTests(unittest.TestCase):
             )
             self.assertEqual(0, installed.returncode, installed.stderr)
             codex_first = old_config.read_bytes()
-            self.assertNotIn(b"cse-test-gate.py", codex_first)
+            self.assertNotIn(b".codex/hooks/pse-test-gate.py", codex_first)
             installed_again = subprocess.run(
                 [sys.executable, str(plugin / "scripts/workflow/install_pse_hooks.py"),
                  "--home", str(home), "--repo", str(project)],
@@ -839,7 +837,6 @@ class ScriptBehaviorTests(unittest.TestCase):
                     first_claude_settings = claude_settings.read_bytes()
                 else:
                     self.assertEqual(first_claude_settings, claude_settings.read_bytes())
-            self.assertNotIn("cse-test-gate.py", claude_settings.read_text())
             claude_config = json.loads(claude_settings.read_text())
             self.assertEqual({"allow": ["Read"]}, claude_config["permissions"])
             self.assertEqual("other", claude_config["hooks"]["Stop"][0]["hooks"][0]["command"])
@@ -849,6 +846,7 @@ class ScriptBehaviorTests(unittest.TestCase):
                 pse = [handler for group in groups for handler in group["hooks"]
                        if "pse-test-gate.py" in handler.get("command", "")]
                 self.assertEqual(1, len(pse))
+                self.assertTrue(pse[0]["command"].startswith('[ ! -f "$HOME/.local/share/pse/hooks/pse-test-gate.py" ] || '))
                 self.assertIn("statusMessage", pse[0])
 
             unrelated = root / "unrelated"
@@ -927,10 +925,10 @@ class ScriptBehaviorTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stdout.strip(), str(project))
 
-    def test_quarto_render_refuses_legacy_managed_project_hooks(self):
+    def test_quarto_render_refuses_managed_project_hooks(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "_cse-manuscript.json").touch()
+            (root / "_pse-manuscript.json").touch()
             for config in ('{"project": {"pre-render": "prepare.sh"}}', "project:\n  post-render: cleanup.sh\n"):
                 (root / "_quarto.yml").write_text(config)
                 result = self.run_script("plugin/assets/visualize/project/quarto/render.sh", cwd=root)

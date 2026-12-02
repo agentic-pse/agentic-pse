@@ -2,9 +2,8 @@
 
 ## Unreleased
 
-- Rename Agentic CSE to Agentic PSE and use `pse@pse` in Claude Code and Codex.
-  Sync migrates registrations, Setup refreshes managed protocol blocks, and
-  the runtimes preserve legacy settings and state.
+- Standardize the public package identity on Agentic PSE (`pse@pse` in Claude
+  Code and Codex) and retire legacy naming and compatibility shims.
 
 - Archive the companion analysis notebook and its Quarto site. Review uses
   retained results, and manuscript promotion confirms the exact result commit.
@@ -23,16 +22,16 @@
 - Keep table-only results for a few scalar or categorical values, exact lookups,
   and diagnosed negative results when the notebook explains why plotting would
   not clarify the claim.
-- Route plottable Analyze and Summarize results through CSE Plot when installed,
+- Route plottable Analyze and Summarize results through PSE Plot when installed,
   and return table-only central comparisons from Review as Revise.
-- Move the six CSE lifecycle hooks out of the versioned plugin runtime into one
-  stable user-owned executable selected only by repository-local CSE hook files.
+- Move the six PSE lifecycle hooks out of the versioned plugin runtime into one
+  stable user-owned executable selected only by repository-local PSE hook files.
 
 ## 2.2.0
 
 - Reconcile existing repository routing during Setup without overwriting custom
   guidance, and stop copying generic decision-record starters.
-- Add the read-only `cse:audit` supporting skill and replace software ceremony
+- Add the read-only `pse:audit` supporting skill and replace software ceremony
   with direct scientific questions, values, diagnostics, and checks.
 - Require useful method-specific numerical results before completion or
   notebook creation; retain failed cases only when they bound real results.
@@ -44,24 +43,24 @@
 - Replace the disabled broad Review Stop hook with a session-baselined gate
   that blocks completion only for unapproved persistent test growth.
 - Add an Explore-to-Promote boundary, generated-repository fallback doctrine,
-  and proportional named CSE reviewer protocols.
+  and proportional named PSE reviewer protocols.
 
 ## 2.0.0
 
-- Split optional companion skills into `cse-sources` and `cse-visualize`; core
-  `cse` keeps its nine workflow skills.
-- **Breaking:** `cse:{zotero,mathpix,data,digitize}` moved to
-  `cse-sources:*` and `cse:{plot,tikz,pgfplots,latex,quarto,revealjs,beamer}`
-  moved to `cse-visualize:*`. The old `cse:*` names have no compatibility
+- Split optional companion skills into `pse-sources` and `pse-visualize`; core
+  `pse` keeps its nine workflow skills.
+- **Breaking:** `pse:{zotero,mathpix,data,digitize}` moved to
+  `pse-sources:*` and `pse:{plot,tikz,pgfplots,latex,quarto,revealjs,beamer}`
+  moved to `pse-visualize:*`. The old `pse:*` names have no compatibility
   aliases.
 - Allow Setup to adopt a clear repository-owned analysis path and meaningful
   child names while keeping `analyses/<short-id>/` as the creation default.
 
 ## 1.1.1
 
-- Remove repository profile labels; the CSE plugin and its canonical context
+- Remove repository profile labels; the PSE plugin and its canonical context
   now own scientific-repository setup.
-- Keep the CSE Review reminder and activate it from
+- Keep the PSE Review reminder and activate it from
   `docs/scientific/CONTEXT.md` instead of an `AGENTS.md` profile line.
 - Temporarily disable the Stop hook after repository-wide change accounting
   overrode legitimate user-decision stops; retain its script for redesign.
@@ -77,4 +76,4 @@
 - Require claim-led figures and an intended-use disposition before notebook
   completion.
 - Add representative routing checks, installed-plugin verification, and an
-  opt-in CSE Review reminder for scientific-computing repositories.
+  opt-in PSE Review reminder for scientific-computing repositories.

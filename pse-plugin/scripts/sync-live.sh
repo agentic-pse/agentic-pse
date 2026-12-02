@@ -5,13 +5,7 @@ repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 runtime_target="$HOME/.local/share/pse/zotero"
 runtime_bin_dir="$HOME/.local/bin"
 runtime_commands=(pse-zotero zotero-companion)
-legacy_runtime="$HOME/.local/share/cse/zotero"
-# Keep commands in existing project scripts working when this installer owns
-# the old entry point. Leave system or custom executables alone.
-if [[ -L "$runtime_bin_dir/cse-zotero" && "$(readlink "$runtime_bin_dir/cse-zotero")" == "$legacy_runtime/bin/cse-zotero" ]]; then
-  runtime_commands+=(cse-zotero)
-fi
-codex_bin="${PSE_CODEX_BIN-${CSE_CODEX_BIN-codex}}"
+codex_bin="${PSE_CODEX_BIN-codex}"
 
 usage() {
   echo "Usage: $0 --check | $0 --validate" >&2
@@ -55,16 +49,6 @@ plugins = config.get("plugins", {})
 def codex(*args):
     return json.loads(subprocess.check_output([sys.argv[2], "plugin", *args, "--json"], text=True))
 
-# Codex rejects listing any plugins when a registered local catalog is gone.
-# Removing this unusable catalog leaves the legacy enablement for migration.
-# The folder itself can outlive the catalog because ignored caches stay behind.
-legacy = registered.get("cse", {})
-source = legacy.get("source")
-catalogs = (".claude-plugin/marketplace.json", ".agents/plugins/marketplace.json")
-if legacy.get("source_type") == "local" and source and not any(
-        (Path(source).expanduser() / catalog).is_file() for catalog in catalogs):
-    codex("marketplace", "remove", "cse")
-
 marketplaces = [item for item in codex("marketplace", "list").get("marketplaces", []) if item.get("name") == "pse"]
 if marketplaces and Path(marketplaces[0].get("root", "")).resolve() not in (root, root.parent):
     raise SystemExit(f"Codex marketplace 'pse' is rooted at {marketplaces[0].get('root')}, not {root}; remove it with `codex plugin marketplace remove pse` first.")
@@ -74,10 +58,7 @@ others = sorted({entry.get("pluginId") for entry in entries
 if others:
     raise SystemExit(f"Another pse install would duplicate every skill: {others}; remove each with `codex plugin remove <id>` first.")
 listed = {entry["pluginId"]: entry for entry in entries}
-previous = next((plugins.get(name, listed.get(name)) for name in ("pse@pse", "cse@cse")
-                 if name in plugins or name in listed), {})
-# A local old registration may already report the new marketplace name if
-# its source was updated in place. Only the TOML key identifies registration.
+previous = plugins.get("pse@pse", listed.get("pse@pse", {}))
 present = "pse" in registered if config_path.is_file() else bool(marketplaces)
 print(int(present), int("pse@pse" in listed), str(previous.get("enabled", True)).lower())
 PY
@@ -88,7 +69,6 @@ fi
 python3 "$repository_root/scripts/package_inventory.py" check pse
 "$repository_root/scripts/validate.sh"
 
-user_data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
 transaction="$(mktemp -d /tmp/pse-runtime.XXXXXX)"
 export XDG_CACHE_HOME="$transaction/xdg-cache"
 export XDG_DATA_HOME="$transaction/xdg-data"
@@ -116,7 +96,7 @@ plugin_identity="$(python3 "$repository_root/scripts/package_inventory.py" stage
 payload_sha256="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["runtimeTreeSha256"])' <<<"$plugin_identity")"
 # Refresh the stable runtime and migrate only existing user registrations.
 refresh_installed_hooks() {
-  if [[ -d "$HOME/.local/share/pse/hooks" || -d "$HOME/.local/share/cse/hooks" ]]; then
+  if [[ -d "$HOME/.local/share/pse/hooks" ]]; then
     python3 "$repository_root/plugin/scripts/workflow/install_pse_hooks.py" --replace-runtime || return
   fi
   python3 "$repository_root/plugin/scripts/workflow/install_pse_hooks.py" --agent codex --migrate-user
@@ -253,7 +233,7 @@ else
 fi
 mkdir -p "$previous/bin" "$runtime_bin_dir"
 for command in "${runtime_commands[@]}"; do
-  if [[ "${PSE_FAIL_AT-${CSE_FAIL_AT-}}" == "bin-backup:before:$command" ]]; then
+  if [[ "${PSE_FAIL_AT-}" == "bin-backup:before:$command" ]]; then
     echo "Injected failure at bin-backup:before:$command" >&2
     exit 1
   fi
@@ -273,13 +253,11 @@ if [[ -d "$previous/runtime/zotero-connector-agent" ]]; then
 fi
 uv pip install --python "$runtime_target/bin/python" "$runtime_wheels"/*.whl >/dev/null
 for command in "${runtime_commands[@]}"; do
-  entry_point="$command"
-  [[ "$command" != "cse-zotero" ]] || entry_point="pse-zotero"
-  [[ -x "$runtime_target/bin/$entry_point" ]] || {
+  [[ -x "$runtime_target/bin/$command" ]] || {
     echo "Zotero runtime capability unavailable: installed $command entry point is missing." >&2
     exit 1
   }
-  ln -s "$runtime_target/bin/$entry_point" "$runtime_bin_dir/$command"
+  ln -s "$runtime_target/bin/$command" "$runtime_bin_dir/$command"
   [[ -x "$runtime_bin_dir/$command" ]] || {
     echo "Zotero runtime capability unavailable: $runtime_bin_dir/$command is not executable." >&2
     exit 1
@@ -298,36 +276,13 @@ if [[ "$marketplace_was_present" -eq 0 ]]; then
 fi
 plugin_added=1
 "$codex_bin" plugin add pse@pse --json >/dev/null
-if [[ "${PSE_FAIL_AT-${CSE_FAIL_AT-}}" == "late:after-install" ]]; then
+if [[ "${PSE_FAIL_AT-}" == "late:after-install" ]]; then
   echo "Injected failure at late:after-install" >&2
   exit 1
 fi
 
-# Verify the replacements before retiring the old Codex registration. Once
-# retirement can begin, rollback must keep the verified install usable.
-python3 "$repository_root/scripts/check-installed.py" --refresh-claude --codex-enabled "$codex_enabled" --defer-codex-retirement
+python3 "$repository_root/scripts/check-installed.py" --refresh-claude --codex-enabled "$codex_enabled"
 committed=1
-if ! python3 "$repository_root/scripts/check-installed.py" --retire-legacy-codex; then
-  echo "PSE installation verified; rerun sync-live.sh --validate to finish legacy Codex cleanup." >&2
-  exit 1
-fi
-# Migrate known user-owned files only when there is no newer copy.
-python3 - "$user_data_home" <<'PYTHON'
-import os
-import sys
-from pathlib import Path
-
-home = Path.home()
-config = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
-for root, paths in (
-    (config, ("config.toml", "manuscripts.toml")),
-):
-    for path in paths:
-        old, new = root / "cse" / path, root / "pse" / path
-        if old.exists() and not new.exists() and not new.is_symlink():
-            new.parent.mkdir(parents=True, exist_ok=True)
-            old.rename(new)
-PYTHON
 refresh_installed_hooks || echo "Installed PSE hook refresh failed (exit $?); installation itself succeeded." >&2
 identity_json "installed wheel and schema checks passed"
 echo "Installed pse@pse from the repository marketplace (Codex, and Claude Code where registered) and the Zotero runtime."

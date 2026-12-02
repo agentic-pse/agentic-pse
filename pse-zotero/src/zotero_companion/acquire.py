@@ -12,7 +12,6 @@ import re
 import stat
 import socket
 import subprocess
-import tempfile
 import time
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -206,53 +205,22 @@ def read_safety_state(path):
     return data
 
 
-def point_state_at(path, target):
-    with tempfile.TemporaryDirectory(dir=path.parent) as directory:
-        link = Path(directory) / path.name
-        link.symlink_to(target)
-        link.replace(path)
-
-
 class Safety:
     def __init__(self, path=None):
         self.explicit_path = Path(path) if path is not None else None
 
     def __enter__(self):
-        path = self.explicit_path
-        canonical = None
-        if path is None:
-            root = Path.home() / ".local/state"
-            canonical = root / "pse-zotero/acquire.json"
-            legacy = root / "cse-zotero/acquire.json"
-            canonical.parent.mkdir(parents=True, exist_ok=True)
-            # Older clients replace the ledger by name, so keep their directory
-            # as the physical owner when it already exists. Fresh installs can
-            # alias that directory to PSE, including the lock and future writes.
-            try:
-                legacy.parent.symlink_to(canonical.parent, target_is_directory=True)
-            except FileExistsError:
-                pass
-            path = legacy
+        path = self.explicit_path or Path.home() / ".local/state/pse-zotero/acquire.json"
         self.path = path.resolve()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         lock_path = self.path.with_suffix(".lock")
-        other_lock = canonical.with_suffix(".lock") if canonical is not None else lock_path
         with ExitStack() as locks:
             try:
                 fcntl.flock(locks.enter_context(lock_path.open("a")), fcntl.LOCK_EX | fcntl.LOCK_NB)
-                if other_lock.resolve() != lock_path:
-                    fcntl.flock(locks.enter_context(other_lock.open("a")), fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
                 raise AcquireStop("Another acquisition is running") from None
             try:
                 self.data = read_safety_state(self.path)
-                if canonical is not None and canonical.resolve() != self.path:
-                    self.merge_previous_pse_state(canonical)
-                    if other_lock.resolve() != lock_path:
-                        point_state_at(other_lock, lock_path)
-                    point_state_at(canonical, self.path)
-                if canonical is not None:
-                    self.data.pop("_pse_migration", None)
             except (OSError, KeyError, TypeError, ValueError):
                 raise AcquireStop("Acquisition safety state is unreadable; refusing remote access") from None
             self.locks = locks.pop_all()
@@ -260,30 +228,6 @@ class Safety:
 
     def __exit__(self, *_):
         self.locks.close()
-
-    def merge_previous_pse_state(self, canonical):
-        if not canonical.exists():
-            return
-        fingerprint = hashlib.sha256(canonical.read_bytes()).hexdigest()
-        # Stamp the primary ledger before replacing the old PSE file with its
-        # alias. Legacy writers preserve this stamp along with the counts.
-        if self.data.get("_pse_migration", {}).get("sha256") == fingerprint:
-            return
-        for key, previous in read_safety_state(canonical).items():
-            if key == "last_api":
-                self.data[key] = max(previous, self.data.get(key, 0))
-                continue
-            current = self.data.setdefault(key, {})
-            if "stopped_at" in previous and previous["stopped_at"] >= current.get("stopped_at", 0):
-                current.update(stopped_at=previous["stopped_at"], stop_reason=previous["stop_reason"])
-            if "last_browser" in previous:
-                current["last_browser"] = max(previous["last_browser"], current.get("last_browser", 0))
-            if previous.get("day") == current.get("day") and "day" in previous:
-                current["count"] = current.get("count", 0) + previous.get("count", 0)
-            elif previous.get("day", "") > current.get("day", ""):
-                current.update(day=previous["day"], count=previous.get("count", 0))
-        self.data["_pse_migration"] = {"sha256": fingerprint}
-        self.save()
 
     def save(self):
         temp = self.path.with_suffix(".tmp")

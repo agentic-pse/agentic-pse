@@ -279,12 +279,6 @@ test("manifest has the fields Zotero 10 requires to install an add-on", async ()
   for (const field of ["id", "update_url", "strict_max_version"]) assert.ok(zotero[field], field);
 });
 
-test("legacy Zotero add-ons receive the same update feed", () => {
-  const feed = readFileSync(new URL("../zotero-plugin/updates.json", import.meta.url), "utf8");
-  const legacy = readFileSync(new URL("../../cse-zotero/zotero-plugin/updates.json", import.meta.url), "utf8");
-  assert.deepEqual(JSON.parse(legacy), JSON.parse(feed));
-});
-
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 const load = (context, name) => vm.runInContext(readFileSync(new URL(`../zotero-plugin/${name}`, import.meta.url), "utf8"), context);
@@ -412,45 +406,36 @@ async function browserFixture(mode = "success") {
   return { outcome: await finished, desktop, created, closed, native, Zotero };
 }
 
-test("running CSE build remains ready and accepts a job with an unused newer PSE build", async () => {
-  const desktop = desktopFixture({ cse: 21, pse: 22 });
-  assert.equal((await desktop.heartbeat(21, "cse")).expected_revision, 21);
+test("running PSE build remains ready and accepts a job", async () => {
+  const desktop = desktopFixture({ pse: 22 });
+  assert.equal((await desktop.heartbeat(22, "pse")).expected_revision, 22);
   const status = await desktop.call("acquire-job", { action: "status" });
-  assert.equal(status.expected_revision, 21);
+  assert.equal(status.expected_revision, 22);
   assert.equal(status.ready, true);
   const [code] = await desktop.request("acquire-job", { action: "submit", job: { id: "accepted" } });
   assert.equal(code, 200);
 });
 
-test("running PSE build remains ready with a legacy CSE build on disk", async () => {
-  const desktop = desktopFixture({ cse: 21, pse: 22 });
-  assert.equal((await desktop.heartbeat(22, "pse")).expected_revision, 22);
-  const status = await desktop.call("acquire-job", { action: "status" });
-  assert.equal(status.expected_revision, 22);
-  assert.equal(status.ready, true);
-});
-
-test("rebuilding the running CSE folder reports a revision mismatch until Chrome reloads", async () => {
-  const builds = { cse: 21, pse: 23 };
+test("rebuilding the PSE folder reports a revision mismatch until Chrome reloads", async () => {
+  const builds = { pse: 22 };
   const desktop = desktopFixture(builds);
-  await desktop.heartbeat(21, "cse");
+  await desktop.heartbeat(22, "pse");
   assert.equal((await desktop.call("acquire-job", { action: "status" })).ready, true);
-  builds.cse = 22;
+  builds.pse = 23;
   const status = await desktop.call("acquire-job", { action: "status" });
-  assert.equal(status.expected_revision, 22);
+  assert.equal(status.expected_revision, 23);
   assert.equal(status.revision_mismatch, true);
   assert.equal(status.ready, false);
 });
 
-test("heartbeat without a build identity uses the legacy folder when present", async () => {
-  const desktop = desktopFixture({ cse: 21, pse: 22 });
+test("status without a heartbeat points to the PSE connector folder", async () => {
+  const desktop = desktopFixture({ pse: 22 });
   const initial = await desktop.call("acquire-job", { action: "status" });
-  assert.equal(initial.expected_revision, 21);
-  assert.match(initial.error, /~\/\.local\/share\/cse\/zotero\/zotero-connector-agent/);
-  await desktop.heartbeat(22, "pse");
-  assert.equal((await desktop.heartbeat(21)).expected_revision, 21);
+  assert.equal(initial.expected_revision, 22);
+  assert.match(initial.error, /~\/\.local\/share\/pse\/zotero\/zotero-connector-agent/);
+  assert.equal((await desktop.heartbeat(22)).expected_revision, 22);
   const status = await desktop.call("acquire-job", { action: "status" });
-  assert.equal(status.expected_revision, 21);
+  assert.equal(status.expected_revision, 22);
   assert.equal(status.ready, true);
 });
 

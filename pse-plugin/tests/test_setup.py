@@ -333,15 +333,15 @@ class SetupReconciliationTests(unittest.TestCase):
         self.assertNotIn(ADOPTION_POINTER, self.block(self.agents()))
         self.assertNotIn("source/data adoption:", self.context())
 
-    def test_legacy_cse_protocol_block_is_stale_and_upgrades_in_place(self):
+    def test_stale_pse_protocol_block_updates_in_place_preserving_notes(self):
         self.legacy_repository()
         first = self.approve("--agent-role", ROLE, "--source-data-adoption", "zotero")
         self.assertEqual(0, first.returncode, first.stderr)
         current = self.agents()
         self.assertIn(ADOPTION_POINTER, self.block(current))
-        legacy = current.replace(self.block(current), self.block(current).replace("PSE", "CSE").replace("pse:", "cse:"))
+        stale = current.replace(self.block(current), self.block(current).replace("pse:audit", "pse:old-audit"))
         path = self.repo / "AGENTS.md"
-        path.write_text(legacy + "\nKeep the investigator's notes.\n", encoding="utf-8")
+        path.write_text(stale + "\nKeep the investigator's notes.\n", encoding="utf-8")
         check = self.check()
         self.assertEqual(1, check.returncode)
         self.assertIn("Managed PSE Protocol block: stale", check.stdout)

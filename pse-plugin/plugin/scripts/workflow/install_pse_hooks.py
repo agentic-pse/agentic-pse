@@ -35,7 +35,6 @@ CONFIG_SOURCE = ROOT / "assets/workflow/codex/hooks.json"
 EVENTS = {"SessionStart", "SubagentStart", "UserPromptSubmit", "Stop"}
 FORBIDDEN = ("plugins/cache", "PLUGIN_ROOT", "CLAUDE_PLUGIN_ROOT")
 RUNTIME_DIRECTORY = Path(".local/share/pse/hooks")
-LEGACY_RUNTIME_DIRECTORY = Path(".local/share/cse/hooks")
 CODEX_TIMEOUT = 30
 NO_HOOKS_LISTED = "Codex lists no PSE hooks for this repository (project not trusted in Codex, or hooks disabled)"
 SKIPPED_UNTRUSTED = "Codex will skip these hooks until they are trusted (run /hooks in the Codex TUI)"
@@ -161,8 +160,6 @@ def owned_commands(event: str) -> dict[str, Path]:
     for relative in (
         RUNTIME_DIRECTORY / "pse-test-gate.py",
         Path(".codex/hooks/pse-test-gate.py"),
-        LEGACY_RUNTIME_DIRECTORY / "cse-test-gate.py",
-        Path(".codex/hooks/cse-test-gate.py"),
     ):
         script = f'"$HOME/{relative.as_posix()}"'
         for python in ("python3", "/usr/bin/python3"):
@@ -199,10 +196,8 @@ def merged_configuration(target: Path, agent: str, add: bool = True) -> dict:
     desired = configuration(agent)
     for event, groups in desired["hooks"].items():
         hooks.setdefault(event, []).extend(groups)
-    if agent == "codex":
-        legacy_description = desired["description"].replace("PSE", "CSE")
-        if result.get("description") in (None, legacy_description):
-            result["description"] = desired["description"]
+    if agent == "codex" and result.get("description") is None:
+        result["description"] = desired["description"]
     return result
 
 
@@ -273,7 +268,7 @@ def codex_pse_hooks(root: Path, trust: bool, source: Path | tuple[Path, ...] | N
     list plus the keys newly trusted. Talks to `codex app-server` (JSON-RPC over stdio).
     """
     # PSE_CODEX_BIN selects the Codex CLI (as in sync-live.sh); trust lands in that CLI's CODEX_HOME.
-    codex = shutil.which(os.environ.get("PSE_CODEX_BIN", os.environ.get("CSE_CODEX_BIN", "codex")))
+    codex = shutil.which(os.environ.get("PSE_CODEX_BIN", "codex"))
     if codex is None:
         raise InstallError("codex CLI not found")
     sources = source if isinstance(source, tuple) else (source or root / CONFIG_PATHS["codex"],)
@@ -337,7 +332,7 @@ def diagnose_configuration(target: Path, home: Path) -> dict:
         if not isinstance(hooks, dict):
             raise ValueError("hooks must be an object")
         for key, state in hooks.get("state", {}).items():
-            if key.startswith(("pse@", "cse@")) and isinstance(state, dict):
+            if key.startswith("pse@") and isinstance(state, dict):
                 report["saved_pse_state"][key] = {"enabled": state.get("enabled")}
         for event, groups in hooks.items():
             if event == "state":
@@ -353,7 +348,7 @@ def diagnose_configuration(target: Path, home: Path) -> dict:
                     command = handler.get("command", "")
                     if not isinstance(command, str):
                         raise ValueError(f"invalid hook command: {event}")
-                    if handler.get("type") != "command" or not any(name in command for name in ("pse-test-gate.py", "cse-test-gate.py")):
+                    if handler.get("type") != "command" or "pse-test-gate.py" not in command:
                         continue
                     relative = owned_commands(event).get(command)
                     entry = {"event": event, "command": command, "target": None,
@@ -454,8 +449,8 @@ def migrate_user_registration(home: Path, agent: str, target: Path) -> None:
         owned = owned_commands(event)
         for group in groups:
             for handler in group["hooks"]:
-                path = owned.get(handler.get("command"))
-                if handler.get("type") == "command" and path and path.name == "cse-test-gate.py":
+                command = handler.get("command")
+                if handler.get("type") == "command" and command in owned and command != commands[event]:
                     handler["command"] = commands[event]
                     changed = True
     if not changed:

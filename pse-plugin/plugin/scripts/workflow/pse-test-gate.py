@@ -426,8 +426,7 @@ def save(path: Path, value: dict[str, object]) -> None:
 def load_state(event: dict[str, object], repository: Path, project: Path) -> tuple[dict, bool]:
     """The session's state; a fresh one when SessionStart left none (hooks installed mid-session)."""
     try:
-        current = state_path(event, repository, project)
-        source = current if current.exists() else current.parent.with_name("cse-test-advisory") / current.name
+        source = state_path(event, repository, project)
         state = json.loads(source.read_text(encoding="utf-8"))
         if (isinstance(state, dict) and state.get("schema_version") == SCHEMA_VERSION
                 and isinstance(state.get("refs"), dict) and isinstance(state.get("tests"), dict)):
