@@ -8,7 +8,7 @@ metadata:
   pse-tags: "workflow"
   pse-routing:
     direct: [operating-model, scientific-method]
-    conditional: [numerical-testing, failure-triage, analysis-sets, flowsheets, zotero-companion, snakemake]
+    conditional: [numerical-testing, failure-triage, analysis-sets, flowsheets, thermodynamics-and-properties, estimation-and-surrogates, dynamics-and-tea, zotero-companion, snakemake]
 ---
 
 # Analyze results
@@ -22,6 +22,13 @@ for expensive or unexpectedly slow runs; and
 [analysis-sets](../../references/workflow/analysis-sets.md) for retained analysis ownership.
 Activate [flowsheets](../../references/workflow/flowsheets.md) for process
 optimization, uncertainty campaigns, or balance and cost claims.
+
+Activate [thermodynamics-and-properties](../../references/workflow/thermodynamics-and-properties.md)
+for phase-split Gibbs checks, Gibbs–Duhem consistency, or property applicability;
+[estimation-and-surrogates](../../references/workflow/estimation-and-surrogates.md)
+for identifiability, held-out series evaluation, or full-order surrogate verification;
+and [dynamics-and-tea](../../references/workflow/dynamics-and-tea.md) for
+closed-loop control, dynamic discretization checks, TEA sensitivity, or LCA reporting.
 Use
 `pse:plot` when an installed rendering capability is required and
 `pse:data` after checking the data capability and retained-input authority, columns,

@@ -8,7 +8,7 @@ metadata:
   pse-tags: "workflow"
   pse-routing:
     direct: [operating-model, failure-triage]
-    conditional: [scientific-method, numerical-testing, flowsheets]
+    conditional: [scientific-method, numerical-testing, flowsheets, thermodynamics-and-properties, estimation-and-surrogates, dynamics-and-tea]
 ---
 
 # Diagnose numerical behavior
@@ -19,6 +19,12 @@ For expensive or unexpectedly slow runs, apply the
 [run-cost rule](../../references/workflow/failure-triage.md#run-cost-plausibility).
 Activate [flowsheets](../../references/workflow/flowsheets.md) when
 diagnosing process degrees of freedom, initialization, or campaign behavior.
+Activate [thermodynamics-and-properties](../../references/workflow/thermodynamics-and-properties.md)
+for trivial flash roots, missed phase splits, spinodal crossings, or reference-state mismatches;
+[estimation-and-surrogates](../../references/workflow/estimation-and-surrogates.md)
+for collinear parameters, ill-conditioned fits, or out-of-hull surrogate extrapolation;
+and [dynamics-and-tea](../../references/workflow/dynamics-and-tea.md) for
+high-index DAEs, inconsistent algebraic initialization, stiff integration stalls, or event crossings.
 
 Apply the shared [decision-frontier rule](../../references/workflow/operating-model.md#decision-frontier-handoff-and-reference-reuse) after inspection to an unresolved causal
 distinction or the smallest bounded next probe.
