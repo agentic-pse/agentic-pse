@@ -42,7 +42,10 @@ for route eligibility and publisher/browser boundaries.
 For every other Zotero write — including metadata corrections, collection
 changes, deletions, bibliography refreshes, and companion attachments — preview
 each mutation, use native approval immediately before applying it (including
-after a blanket deletion request), and report what changed. Return keys,
+after a blanket deletion request), and report what changed. When refreshing a
+project bibliography snapshot from a Better BibTeX export, run
+`python3 <plugin>/scripts/sources/sync_bibliography.py <export.bib> docs/scientific/latex/references.bib`
+(or pass `--check` to verify currency without writing). Return keys,
 locators, authority, and limitations to the invoking stage.
 
 For PDF transcription, activate [mathpix-transcription](../../references/sources/mathpix-transcription.md)

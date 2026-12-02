@@ -321,7 +321,6 @@ home = Path.home()
 config = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
 for root, paths in (
     (config, ("config.toml", "manuscripts.toml")),
-    (Path(sys.argv[1]), ("latex-manuals",)),
 ):
     for path in paths:
         old, new = root / "cse" / path, root / "pse" / path

@@ -25,7 +25,7 @@ for analysis sets, load [analysis-sets](../../references/workflow/analysis-sets.
 1. Inspect repository guidance, Git state, scientific records, vocabulary,
    inputs, analyses, documents, and available commands. Recommend `analysis`
    (a repository answering a scientific question) or `tool` (reusable scientific
-   software), with a reason. For existing records, migration, vocabulary,
+   software), with a reason. For existing records, reconciliation, vocabulary,
    tracker reconciliation or requested hooks, load
    [Setup maintenance](../../references/workflow/setup-maintenance.md) only
    for the applicable work; it owns preview, approval, and preservation rules.
