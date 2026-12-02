@@ -8,7 +8,7 @@ metadata:
   pse-tags: "workflow"
   pse-routing:
     direct: [operating-model, scientific-method]
-    conditional: [code-surface-review, github-and-git, decision-records, dependent-scientific-changes, numerical-testing, failure-triage, streamlining, flowsheets]
+    conditional: [code-surface-review, github-and-git, decision-records, dependent-scientific-changes, numerical-testing, failure-triage, streamlining, flowsheets, thermodynamics-and-properties, estimation-and-surrogates, dynamics-and-tea]
 ---
 
 # Design work
@@ -24,7 +24,13 @@ endpoint.
 Activate [streamlining](../../references/workflow/streamlining.md) for path
 consolidation or deliverable-led cleanup. Activate
 [flowsheets](../../references/workflow/flowsheets.md) for process structure,
-degrees of freedom, or campaign design.
+degrees of freedom, or campaign design. Activate
+[thermodynamics-and-properties](../../references/workflow/thermodynamics-and-properties.md)
+for phase stability, property-model selection, or convention provenance;
+[estimation-and-surrogates](../../references/workflow/estimation-and-surrogates.md)
+for parameter estimation, identifiability, held-out splits, or surrogate
+domains; and [dynamics-and-tea](../../references/workflow/dynamics-and-tea.md)
+for DAE index, dynamic optimization, TEA cost basis, or LCA boundaries.
 
 Define the question, model, assumptions, inputs, domain, method, sources,
 reference cases, outputs, claims, limitations, and checks. Name a correctness

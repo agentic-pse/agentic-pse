@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -400,6 +401,24 @@ One | Two | Three | Four | Five
         checkpoint = (PLUGIN / "references/workflow/manuscript-review.md").read_text()
         self.assertIn("Prose performs one agent-led cohesion inspection", checkpoint)
         self.assertIn("evidence review and investigator promotion", checkpoint)
+
+    def test_pse_domain_references_are_wired_without_drift(self):
+        domain_refs = {
+            "thermodynamics-and-properties",
+            "estimation-and-surrogates",
+            "dynamics-and-tea",
+        }
+        for ref in domain_refs:
+            self.assertTrue((PLUGIN / f"references/workflow/{ref}.md").is_file(), ref)
+        for skill in ("design", "build", "analyze", "diagnose", "review"):
+            text = (PLUGIN / f"skills/{skill}/SKILL.md").read_text()
+            _, frontmatter_text, body = text.split("---", 2)
+            routing = yaml.safe_load(frontmatter_text)["metadata"]["pse-routing"]
+            declared = set(routing["direct"]) | set(routing["conditional"])
+            linked = set(re.findall(r"\.\./\.\./references/[^/]+/([a-z0-9-]+)\.md", body))
+            with self.subTest(skill=skill):
+                self.assertLessEqual(domain_refs, set(routing["conditional"]))
+                self.assertEqual(declared, linked)
 
     def test_inventory_stages_only_the_unified_payload(self):
         with tempfile.TemporaryDirectory() as directory:
