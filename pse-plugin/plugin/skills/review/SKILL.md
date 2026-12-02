@@ -8,7 +8,7 @@ metadata:
   pse-tags: "workflow"
   pse-routing:
     direct: [operating-model]
-    conditional: [code-surface-review, scientific-method, numerical-testing, failure-triage, scientific-writing, writing-editorial, manuscript-review, analysis-sets, dependent-scientific-changes, slide-decks]
+    conditional: [code-surface-review, scientific-method, numerical-testing, failure-triage, flowsheets, scientific-writing, writing-editorial, manuscript-review, analysis-sets, dependent-scientific-changes, slide-decks]
 ---
 
 # Review scientific work
@@ -17,7 +17,8 @@ Read first: [operating-model](../../references/workflow/operating-model.md).
 Activate [scientific-method](../../references/workflow/scientific-method.md) for disputed equations or validity
 and its [model adoption and comparison rule](../../references/workflow/scientific-method.md#model-adoption-and-comparison) for model choices,
 [numerical-testing](../../references/workflow/numerical-testing.md) for reference cases and its [tolerance rule](../../references/workflow/numerical-testing.md#tolerances) when a limit is in question,
-[failure-triage](../../references/workflow/failure-triage.md) for incomplete cases or [test, CI, or run failures](../../references/workflow/failure-triage.md#triage-test-ci-and-run-failures), and
+[failure-triage](../../references/workflow/failure-triage.md) for incomplete cases or [test, CI, or run failures](../../references/workflow/failure-triage.md#triage-test-ci-and-run-failures),
+[flowsheets](../../references/workflow/flowsheets.md) for process flowsheets, degrees of freedom, balances, or campaign claims, and
 [dependent-scientific-changes](../../references/workflow/dependent-scientific-changes.md) for leaf dependencies.
 
 Review is independent of the two execution phases and occurs at two moments.

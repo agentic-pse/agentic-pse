@@ -7,7 +7,7 @@ the user picks one.
 
 | Session finding | PSE owner for the fix |
 |---|---|
-| A verifier, task, or benchmark depended on an unstated convention | Design records the convention and reference case; Build adds the check in the owning verifier or task. Private benchmark fixes stay in `cse-sciencebench`, outside candidate payloads. |
+| A verifier, task, or benchmark depended on an unstated convention | Design records the convention and reference case; Build adds the check in the owning verifier or task. Private benchmark fixes stay in the separate benchmark repository, outside candidate payloads. |
 | A PSE stage was missed or sent to the wrong skill | Setup repairs navigation; the owning skill and Workflow clarify the scientific handoff. |
 | Review found claims unsupported | Review names the missing evidence or claim limit; Analyze corrects retained evidence and interpretation, and Write corrects promoted prose. |
 | A manuscript drifted through drafting or revision | Write, Prose, or Review identifies missed [writing principles](scientific-writing.md), [structure or reader-story triggers](manuscript-review.md#story-spine-read) that did not fire, and gaps in [STYLE coverage](writing-editorial.md#standing-editorial-decisions). |

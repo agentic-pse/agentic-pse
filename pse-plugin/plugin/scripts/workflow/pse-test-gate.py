@@ -30,7 +30,7 @@ EXPLICIT_SKILL = re.compile(
 )
 TEST_PARTS = {"test", "tests", "testing"}
 MAX_INPUT_BYTES = 1024 * 1024
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 OPTIONAL_START = "[["
 OPTIONAL_END = "]]"
 ROLE_SLOT = "{repository_role}"
@@ -182,27 +182,96 @@ def is_test_path(path: str) -> bool:
     return bool(parts & TEST_PARTS or name.startswith("test_") or name.endswith(f"_test{suffix}"))
 
 
+def is_scientific_prose(path: Path, project: Path) -> bool:
+    """Return True for scientific/manuscript prose (.tex, .qmd, docs/scientific/**/*.md, analyses/**/*.md)."""
+    suffix = path.suffix.lower()
+    if suffix in {".tex", ".qmd"}:
+        return True
+    if suffix == ".md":
+        try:
+            relative = path.resolve().relative_to(project.resolve()).as_posix()
+        except ValueError:
+            return False
+        return relative.startswith(("docs/scientific/", "analyses/"))
+    return False
+
+
 def file_record(path: Path) -> str:
     raw = os.readlink(path).encode(errors="surrogateescape") if path.is_symlink() else path.read_bytes()
     return hashlib.sha256(raw).hexdigest()
 
 
-def inventory(repository: Path, project: Path) -> dict[str, str]:
-    raw = git(repository, "ls-files", "--cached", "--others", "--exclude-standard", "-z")
-    prefix = project.relative_to(repository)
-    records = {}
-    for item in raw.split(b"\0"):
-        if not item:
+def blob_sha256(repository: Path, reference: str | None, relative: str) -> str | None:
+    if not reference:
+        return None
+    try:
+        raw = git(repository, "cat-file", "blob", f"{reference}:{relative}")
+    except HookError:
+        return None
+    return hashlib.sha256(raw).hexdigest()
+
+
+def dirty_tests(repository: Path, project: Path) -> dict[str, str | None]:
+    """Hash only changed or untracked test files reported by git status."""
+    scope = project.relative_to(repository).as_posix() or "."
+    raw = git(repository, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--", scope)
+    tokens = raw.split(b"\0")
+    candidates: set[str] = set()
+    index = 0
+    while index < len(tokens):
+        entry = tokens[index]
+        index += 1
+        if len(entry) < 4:
             continue
-        repository_relative = item.decode(errors="surrogateescape")
+        xy = entry[:2].decode("ascii", errors="replace")
+        candidates.add(entry[3:].decode(errors="surrogateescape"))
+        if ("R" in xy or "C" in xy) and index < len(tokens):
+            if tokens[index]:
+                candidates.add(tokens[index].decode(errors="surrogateescape"))
+            index += 1
+    records: dict[str, str | None] = {}
+    for repository_relative in sorted(candidates):
         path = repository / repository_relative
         try:
             project_relative = path.relative_to(project).as_posix()
         except ValueError:
             continue
-        if is_test_path(project_relative) and (path.exists() or path.is_symlink()):
-            records[(prefix / project_relative).as_posix()] = file_record(path)
-    return dict(sorted(records.items()))
+        if is_test_path(project_relative):
+            records[repository_relative] = file_record(path) if (path.is_symlink() or path.is_file()) else None
+    return records
+
+
+def test_paths_between(repository: Path, project: Path, old_head: str | None, new_head: str | None) -> set[str]:
+    if old_head == new_head:
+        return set()
+    scope = project.relative_to(repository).as_posix() or "."
+    raw_items: list[bytes] = []
+    if old_head and new_head:
+        try:
+            raw_items = git(repository, "diff", "--no-renames", "--name-only", "-z", old_head, new_head, "--", scope).split(b"\0")
+        except HookError:
+            raw_items = git(repository, "ls-tree", "-r", "--name-only", "-z", new_head, "--", scope).split(b"\0")
+    elif active := (new_head or old_head):
+        try:
+            raw_items = git(repository, "ls-tree", "-r", "--name-only", "-z", active, "--", scope).split(b"\0")
+        except HookError:
+            raw_items = []
+    found: set[str] = set()
+    for item in raw_items:
+        if not item:
+            continue
+        repository_relative = item.decode(errors="surrogateescape")
+        try:
+            project_relative = (repository / repository_relative).relative_to(project).as_posix()
+        except ValueError:
+            continue
+        if is_test_path(project_relative):
+            found.add(repository_relative)
+    return found
+
+
+def test_snapshot(repository: Path, project: Path) -> dict[str, object]:
+    return {"head": commit(repository, "HEAD"), "dirty": dirty_tests(repository, project)}
 
 
 def checkouts(repository: Path) -> list[tuple[Path, str | None]]:
@@ -370,7 +439,7 @@ def load_state(event: dict[str, object], repository: Path, project: Path) -> tup
 
 def note_checkout(state: dict, repository: Path, project: Path) -> None:
     """Snapshot this checkout's tests the first time the session works in it."""
-    state["tests"].setdefault(str(repository), inventory(repository, project))
+    state["tests"].setdefault(str(repository), test_snapshot(repository, project))
 
 
 def start(event: dict[str, object], repository: Path, project: Path) -> None:
@@ -387,34 +456,41 @@ def test_changes(state: dict, repository: Path, project: Path) -> str:
     # ponytail: a checkout first entered mid-turn is snapshotted at that Stop, so that turn's test
     # edits there go unreported; T3 worktree handoffs happen between turns and are caught.
     baseline = state["tests"].get(str(repository))
-    current = inventory(repository, project)
+    current = test_snapshot(repository, project)
     state["tests"][str(repository)] = current
-    if baseline is None:
+    if not isinstance(baseline, dict) or "dirty" not in baseline:
         return ""
-    groups = {
-        "added": sorted(current.keys() - baseline.keys()),
-        "changed": sorted(path for path in current.keys() & baseline.keys() if current[path] != baseline[path]),
-        "deleted": sorted(baseline.keys() - current.keys()),
-    }
+    old_head, old_dirty = baseline.get("head"), baseline["dirty"]
+    new_head, new_dirty = current["head"], current["dirty"]
+    candidates = set(old_dirty) | set(new_dirty) | test_paths_between(repository, project, old_head, new_head)
+    if not candidates:
+        return ""
+    added, changed, deleted = [], [], []
+    for path in sorted(candidates):
+        before = old_dirty[path] if path in old_dirty else blob_sha256(repository, old_head, path)
+        after = new_dirty[path] if path in new_dirty else blob_sha256(repository, new_head, path)
+        if before is None and after is not None:
+            added.append(path)
+        elif before is not None and after is None:
+            deleted.append(path)
+        elif before != after:
+            changed.append(path)
+    groups = {"added": added, "changed": changed, "deleted": deleted}
     parts = [f"{kind} {', '.join(paths)}" for kind, paths in groups.items() if paths]
     return f"PSE: tests {'; '.join(parts)}." if parts else ""
 
 
 def session_routing(project: Path) -> str:
-    """Report the installed identity and Setup's block status, within one second."""
+    """Report the installed identity and Setup's block status in-process."""
     try:
-        setup = Path(__file__).resolve().with_name("setup_scientific_project.py")
-        result = subprocess.run(
-            [sys.executable, str(setup), "--repo", str(project), "--check-routing", "--status-only"],
-            capture_output=True, text=True, check=True, timeout=1,
-        )
-        report = json.loads(result.stdout)
-        commit = report["commit"]
-        if not re.fullmatch(r"[0-9a-f]{40,64}", commit):
+        from setup_scientific_project import routing_report, source_commit
+        report = routing_report(project)
+        commit_id = source_commit()
+        if not re.fullmatch(r"[0-9a-f]{40,64}", commit_id):
             return ""
         stale = " PSE Protocol block is stale. Run pse:setup to reconcile AGENTS.md." if report["block"] == "stale" else ""
-        return f"\nPSE plugin commit {commit}.{stale}"
-    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
+        return f"\nPSE plugin commit {commit_id}.{stale}"
+    except (ImportError, OSError, RuntimeError, ValueError, KeyError, TypeError):
         return ""
 
 
@@ -449,21 +525,27 @@ def main() -> int:
             try:
                 written = session_writes(event)
                 if written is None:
-                    warnings.append("PSE could not read this session's transcript, so its prose check also covers "
-                                    "what other sessions wrote since this one started.")
-                prefix = project.relative_to(repository)
-                checkouts = worktrees(repository)
-                groups: dict[Path, list[Path]] = {}
-                for path in written_prose(repository, project, state["refs"]):
-                    if written is not None and path.resolve() not in written:
-                        continue
-                    # A worktree may sit inside another checkout; the deepest one owns the file.
-                    owner = max((w for w in checkouts if path.is_relative_to(w)), key=lambda w: len(w.parts))
-                    groups.setdefault(owner, []).append(path)
-                for owner, paths in groups.items():
-                    root = owner / prefix
-                    failures += violations(paths, root=root)
-                    warnings += identifier_warnings(paths, root=root)
+                    warnings.append("PSE could not read this session's transcript, so its prose check was skipped "
+                                    "to avoid attributing other sessions' edits.")
+                elif written:
+                    prefix = project.relative_to(repository)
+                    active_checkouts = worktrees(repository)
+                    groups: dict[Path, list[Path]] = {}
+                    for path in written_prose(repository, project, state["refs"]):
+                        if path.resolve() not in written:
+                            continue
+                        # A worktree may sit inside another checkout; the deepest one owns the file.
+                        owner = max((w for w in active_checkouts if path.is_relative_to(w)), key=lambda w: len(w.parts))
+                        groups.setdefault(owner, []).append(path)
+                    for owner, paths in groups.items():
+                        root = owner / prefix
+                        scientific = [path for path in paths if is_scientific_prose(path, root)]
+                        ordinary = [path for path in paths if not is_scientific_prose(path, root)]
+                        if scientific:
+                            failures += violations(scientific, root=root)
+                        if ordinary:
+                            warnings += violations(ordinary, root=root)
+                        warnings += identifier_warnings(paths, root=root)
             except (OSError, UnicodeError, ValueError, HookError, subprocess.TimeoutExpired) as exc:
                 failures = []
                 warnings.append(f"PSE prose check did not run: {exc}")

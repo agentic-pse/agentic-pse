@@ -32,7 +32,7 @@ tools, not execution phases.
 
 Direct tool requests return to the stage that owns the question or claim.
 
-All 18 `pse:<skill>` skills are exposed by one plugin. Source skills supply
+All 19 `pse:<skill>` skills are exposed by one plugin. Source skills supply
 evidence, rendering skills consume retained values or supported claims, and
 [Prose](../../skills/prose/SKILL.md) inspects scientific writing.
 Inspect the requested external capability; never infer Zotero, corpus,
@@ -152,7 +152,7 @@ stop before making an unsupported claim.
 
 Analyze retains useful method-specific results and summarizes them in chat.
 Delivered Review inspects the retained values, figures, and analysis records.
-Review Pass is bounded to the stated use and domain, and material changes to
+A delivered Supported verdict is bounded to the stated use and domain, and material changes to
 the result, figure, method, or interpretation require Review again.
 
 Before Write uses any retained result in a manuscript, send it to Review if

@@ -44,5 +44,8 @@ Use disposable probes until the cause or accepted correction boundary is
 established. Follow [fix before a negative disposition](../../references/workflow/failure-triage.md#fix-before-a-negative-disposition)
 for the required evidence and [Build's retention rule](../build/SKILL.md#result-retention)
 when a correction would change how results are saved.
-Route an established correction to `pse:design`; route an
-unresolved scientific disagreement to the smallest additional probe.
+Route a bounded conditioning, scaling, or initialization fix inside the
+accepted formulation directly to `pse:build` when equations, scope, tolerances,
+and reference cases are unchanged. Route any correction that changes equations,
+scope, tolerances, or reference cases to `pse:design`; route an unresolved
+scientific disagreement to the smallest additional probe.

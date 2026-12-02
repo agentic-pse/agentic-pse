@@ -295,9 +295,22 @@ def codex_pse_hooks(root: Path, trust: bool, source: Path | tuple[Path, ...] | N
         return hooks, [h["key"] for h in pending] if trust else []
 
 
-def codex_trust_report(root: Path, home: Path) -> dict:
+def user_config_dir(home: Path, agent: str, *, respect_env: bool = True) -> Path:
+    if respect_env:
+        override = os.environ.get("CODEX_HOME" if agent == "codex" else "CLAUDE_CONFIG_DIR")
+        if override:
+            return Path(override).expanduser().resolve()
+    return (home.resolve() / CONFIG_PATHS[agent].parent).resolve()
+
+
+def user_config_path(home: Path, agent: str, *, respect_env: bool = True) -> Path:
+    return user_config_dir(home, agent, respect_env=respect_env) / CONFIG_PATHS[agent].name
+
+
+def codex_trust_report(root: Path, home: Path, *, user_dir: Path | None = None) -> dict:
     """Read-only trust status of PSE hooks registered at repository or user level."""
-    sources = tuple(path for path in (root / CONFIG_PATHS["codex"], home / CONFIG_PATHS["codex"]) if path.is_file())
+    user_hooks = (user_dir or (home / ".codex")) / "hooks.json"
+    sources = tuple(path for path in (root / CONFIG_PATHS["codex"], user_hooks) if path.is_file())
     if not sources:
         return {"status": "unknown", "sources": [], "reason": "no repository or user hook registration"}
     try:
@@ -360,9 +373,10 @@ def diagnose_configuration(target: Path, home: Path) -> dict:
     return report
 
 
-def diagnose(path: Path, home: Path, agent: str) -> dict:
+def diagnose(path: Path, home: Path, agent: str, *, respect_env: bool = True) -> dict:
     root = project_root(path)
     home = home.resolve()
+    user_dir = user_config_dir(home, agent, respect_env=respect_env)
     routing = routing_report(root)
     target = root / CONFIG_PATHS[agent]
     runtime = []
@@ -376,9 +390,9 @@ def diagnose(path: Path, home: Path, agent: str) -> dict:
         runtime.append({"path": str(installed), "matches_source": installed.is_file()
                         and installed.read_bytes() == content,
                         "sha256": hashlib.sha256(installed.read_bytes()).hexdigest() if installed.is_file() else None})
-    paths = ([home / ".codex/hooks.json", home / ".codex/config.toml",
+    paths = ([user_dir / "hooks.json", user_dir / "config.toml",
               root / ".codex/hooks.json", root / ".codex/config.toml"] if agent == "codex" else
-             [home / ".claude/settings.json", root / ".claude/settings.json", root / ".claude/settings.local.json"])
+             [user_dir / "settings.json", root / ".claude/settings.json", root / ".claude/settings.local.json"])
     sources = [diagnose_configuration(source, home) for source in paths]
     selected = next(source for source in sources if source["path"] == str(target))
     current = False
@@ -391,7 +405,7 @@ def diagnose(path: Path, home: Path, agent: str) -> dict:
         "codex": "Fresh Codex check: open a new session in this repository, run /hooks, and verify SessionStart prints the PSE stance with the repository role, confirmed agent role, and AGENTS.md PSE Protocol pointer.",
         "claude": "Fresh Claude Code check: close the current session, open a new session in this repository with the plugin loaded, and verify SessionStart prints the PSE stance with the repository role, confirmed agent role, and AGENTS.md PSE Protocol pointer.",
     }[agent]
-    trust = {"codex_hook_trust": codex_trust_report(root, home)} if agent == "codex" else {}
+    trust = {"codex_hook_trust": codex_trust_report(root, home, user_dir=user_dir)} if agent == "codex" else {}
     return {**trust, "agent": agent, "project": str(root), "configuration": str(target),
             "configuration_current": current, "configuration_sources": sources,
             "inspection_home": str(home), "home_matches_environment": home == Path.home().resolve(),
@@ -473,7 +487,7 @@ def migrate_user_registration(home: Path, agent: str, target: Path) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--home", type=Path, default=Path.home())
+    parser.add_argument("--home", type=Path, default=None)
     parser.add_argument("--replace-runtime", action="store_true")
     parser.add_argument("--repo", type=Path, action="append", default=[])
     parser.add_argument("--check", action="store_true")
@@ -486,20 +500,21 @@ def main() -> int:
     parser.add_argument("--remove", action="store_true",
                         help="remove the PSE registrations from --repo targets or the user configuration")
     args = parser.parse_args()
+    explicit_home = args.home is not None
+    home = (args.home if explicit_home else Path.home()).resolve()
+    respect_env = not explicit_home
     try:
         validate_sources()
         if args.diagnose:
-            print(json.dumps([diagnose(repo, args.home, args.agent) for repo in (args.repo or [Path.cwd()])], indent=2))
+            print(json.dumps([diagnose(repo, home, args.agent, respect_env=respect_env)
+                              for repo in (args.repo or [Path.cwd()])], indent=2))
             return 0
         if args.check:
             print("PSE hook sources validated")
             return 0
-        user = args.home.resolve() / CONFIG_PATHS[args.agent]
+        user = user_config_path(home, args.agent, respect_env=respect_env)
         if args.migrate_user:
-            override = os.environ.get("CODEX_HOME" if args.agent == "codex" else "CLAUDE_CONFIG_DIR")
-            if override:
-                user = Path(override) / user.name
-            migrate_user_registration(args.home, args.agent, user)
+            migrate_user_registration(home, args.agent, user)
             return 0
         for repository in args.repo:
             merged_configuration(project_root(repository) / CONFIG_PATHS[args.agent], args.agent)
@@ -511,7 +526,7 @@ def main() -> int:
                 target, status = write_registration(target, args.agent, add=False)
                 print(f"{status}: {target}")
             return 0
-        for target, status in install_runtime(args.home, args.replace_runtime):
+        for target, status in install_runtime(home, args.replace_runtime):
             print(f"{status}: {target}")
         for repository in args.repo:
             target, status = install_repository(repository, args.agent)

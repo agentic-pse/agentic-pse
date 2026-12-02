@@ -40,7 +40,7 @@ uv pip install --python .venv/bin/python -r requirements-validation.txt
 PSE_VALIDATION_PYTHON=.venv/bin/python ./scripts/validate.sh
 ```
 
-Codex and Claude Code use the same 18 skills and scientific content. See the
+Codex and Claude Code use the same 19 skills and scientific content. See the
 host-specific setup and diagnostics in
 [`plugin/references/hosts/codex.md`](plugin/references/hosts/codex.md) and
 [`plugin/references/hosts/claude.md`](plugin/references/hosts/claude.md).

@@ -8,7 +8,7 @@ plugin-wide decisions and choices made only for that example.
 
 ## Unified plugin decision
 
-The `pse` plugin owns all 18 individually callable workflow, source, data, and
+The `pse` plugin owns all 19 individually callable workflow, source, data, and
 rendering skills under the `pse:<skill>` namespace. It is staged from the single
 `plugin/` payload, identified by source commit and payload hash, and installed
 as one package. External Zotero, corpus, authentication, and renderer

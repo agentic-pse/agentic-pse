@@ -75,7 +75,7 @@ The eight workflow stages are:
 | [`review`](../../plugin/skills/review/SKILL.md) | Whole-chain scientific and repository review, including retained values, figures, and analysis records | Route material corrections to the owning skill or advise Pass for the stated use |
 | [`write`](../../plugin/skills/write/SKILL.md) | Evidence-supported papers, reports, captions, and LaTeX | `review` |
 
-The installable package is one `pse` plugin rooted at `plugin/`, with all 18
+The installable package is one `pse` plugin rooted at `plugin/`, with all 19
 skills under the `pse:<skill>` namespace. Source and rendering skills return
 evidence or files to their invoking workflow stage rather than becoming extra
 workflow phases.
@@ -95,7 +95,7 @@ hidden plugin dependencies.
 
 ```text
 plugin/.codex-plugin/plugin.json plugin manifest and interface metadata
-plugin/skills/<skill>/SKILL.md  all 18 callable skills
+plugin/skills/<skill>/SKILL.md  all 19 callable skills
 plugin/references/{workflow,sources,visualize}/ shared doctrine
 scripts/validate.sh             source validation and plugin checks
 scripts/sync-live.sh             guarded source-to-marketplace deployment
@@ -148,7 +148,7 @@ currently:
 
 The plugin checks in
 [`tests/test_plugin.py`](../../tests/test_plugin.py) protect the manifest,
-the exact one-plugin, 18-skill surface, thin
+the exact one-plugin, 19-skill surface, thin
 skills, shared-reference links, opening alignment anchors, numerical doctrine,
 optional GitHub features,
 forbidden runtime workflow names, and the absence of generic coverage

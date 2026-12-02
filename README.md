@@ -13,4 +13,3 @@ investigator approval of the reviewed revision and its limits.
 - [Prior art and credits](pse-plugin/plugin/README.md#prior-art-and-credits)
 - [Plugin contributor guide](pse-plugin/README.md)
 - [PSE Zotero research companion](pse-zotero/README.md)
-- [PSE-Pi scientific worker](pse-pi/README.md)

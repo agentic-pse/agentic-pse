@@ -8,7 +8,7 @@ metadata:
   pse-tags: "workflow"
   pse-routing:
     direct: [operating-model, scientific-method]
-    conditional: [code-surface-review, github-and-git, decision-records, dependent-scientific-changes, numerical-testing, streamlining, flowsheets]
+    conditional: [code-surface-review, github-and-git, decision-records, dependent-scientific-changes, numerical-testing, failure-triage, streamlining, flowsheets]
 ---
 
 # Design work

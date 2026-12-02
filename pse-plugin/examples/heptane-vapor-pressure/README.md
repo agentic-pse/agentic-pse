@@ -50,7 +50,7 @@ retained outputs. For example: `python3 analyses/vapor-pressure/scripts/run.py /
 From `pse-plugin/`, run:
 
 ```bash
-agent-heavy python3 -m unittest discover -s tests -p test_heptane_example.py -v
+python3 -m unittest discover -s tests -p test_heptane_example.py -v
 ```
 
 It runs the full study into a temporary directory and compares predictions

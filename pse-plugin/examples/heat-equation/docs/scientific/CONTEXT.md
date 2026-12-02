@@ -66,9 +66,9 @@ Crank-Nicolson historical record is:
     type," Mathematical Proceedings of the Cambridge Philosophical Society
     43(1), 50-67 (1947), DOI 10.1017/S0305004100023197.
 
-Zotero parent `NPC9836V` owns the metadata. PDF child `R4GC8HTF` is the source
-file, and linked Markdown child `I5DDQJH8` is a fallible extraction used for
-navigation. Method III is located in Section 4, equation (16), printed pages
+The project's Zotero parent record owns the bibliographic metadata, its attached
+PDF child is the source file, and any linked Markdown child is a fallible
+extraction used for navigation. Method III is located in Section 4, equation (16), printed pages
 54-55. Its error-mode interpretation is in Section 7(b), printed page 59.
 Claims are checked against the PDF, not promoted from extraction alone.
 

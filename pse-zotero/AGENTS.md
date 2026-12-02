@@ -137,9 +137,9 @@ finds a relevant paper missing from the library, use the bounded acquire command
 Either case authorizes this route without a per-save approval; file an
 agent-found paper in the project's registered collection.
 Keep preview and explicit approval for every other Zotero write, including
-metadata corrections, collection changes, bibliography refreshes, and Mathpix
-companion attachments. The installed `zotero` skill is the PSE adapter to the
-contract.
+metadata corrections, collection changes, deletions, bibliography refreshes, and
+Mathpix companion attachments. The installed `zotero` skill is the PSE adapter
+to the contract.
 
 ## Maintenance
 

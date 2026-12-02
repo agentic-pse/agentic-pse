@@ -108,8 +108,8 @@ Offer Snakemake adoption for a populated analysis only as an option; read
 
 In the material-choice round, diagnose the selected host and actual checkout:
 `scripts/workflow/install_pse_hooks.py --diagnose --agent <host> --repo <root>`.
-Explain once that hooks inject confirmed roles at entry and request a bounded
-semantic completion review at Stop; installed files establish neither trust
+Explain once that hooks inject confirmed roles and skill routing at entry and
+run prose and test-file checks at Stop; installed files establish neither trust
 nor scientific truth. On explicit opt-in use `--agent <host> --user` once per
 host for all PSE repositories and worktrees, preserving unrelated settings.
 Move an existing repository registration with `--remove --repo <root>` so it

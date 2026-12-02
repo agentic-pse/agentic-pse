@@ -10,15 +10,15 @@ ten skills.
 
 ## End-to-end evidence from this project
 
-- Zotero source discovery resolved parent `NPC9836V` and PDF child
-  `R4GC8HTF`.
+- Zotero source discovery resolved the Crank-Nicolson parent item and its PDF
+  child attachment.
 - Mathpix conversion ran only after child inspection showed no Markdown
   companion and after native approval. The PDF remained unchanged.
 - The separate attachment dry run exposed a stale library-version defect in
   Companion. The write guard rejected the operation without mutation.
 - The defect was repaired upstream with a focused regression test and full
-  validation. The installed fixed command then attached Markdown child
-  `I5DDQJH8` under a current library-version precondition.
+  validation. The installed fixed command then attached the Markdown child
+  under a current library-version precondition.
 - The project bibliography was regenerated from the canonical sanitized BBT
   export as one cited record with no local paths.
 - The numerical implementation, retained study, exact plotted data, figures,
