@@ -242,6 +242,10 @@ def canonical_context(text: str, role: str, agent_role_value: str | None = None,
     return text.strip() + "\n"
 
 
+def context_template(role: str | None) -> Path:
+    return ASSETS / ("CONTEXT-tool.md" if role == "tool" else "CONTEXT.md")
+
+
 def plan_reconciliation(repo: Path, role: str | None = None, source_data_adoption: str | None = None,
                         optional: Iterable[str] = ()) -> dict:
     repo = repo.resolve()
@@ -261,7 +265,7 @@ def plan_reconciliation(repo: Path, role: str | None = None, source_data_adoptio
     selected_role = role or state["role"]
     persisted_adoption = stored_source_data_adoption(existing_context)
     entries = read_glossaries(repo)
-    merged = existing_context if target.is_file() else (ASSETS / "CONTEXT.md").read_text(encoding="utf-8")
+    merged = existing_context if target.is_file() else context_template(selected_role).read_text(encoding="utf-8")
     if (repo / "GLOSSARY.md").is_file() and GLOSSARY_LINK not in merged:
         heading = re.search(r"(?m)^## ", merged)
         pos = heading.start() if heading else len(merged)
@@ -320,10 +324,15 @@ def apply_reconciliation(repo: Path, plan: dict, role: str, agent_role_value: st
         check_target(path, repo)
     if agents.is_file() and managed_block(agents.read_text(encoding="utf-8"))[1] == "malformed":
         raise SetupError("root AGENTS.md has duplicate or unmatched PSE Protocol markers; reconcile it manually first")
-    resolved_agent_role = agent_role_value or agent_role_state(plan["merged_context"])["role"]
+    base_context = (
+        plan["merged_context"]
+        if target_context.is_file() or plan.get("repository_role") == role
+        else plan_reconciliation(repo, role, source_data_adoption, plan.get("optional", ()))["merged_context"]
+    )
+    resolved_agent_role = agent_role_value or agent_role_state(base_context)["role"]
     if not resolved_agent_role:
         raise SetupError("agent role is required: supply --agent-role or record `agent role:` in docs/scientific/CONTEXT.md")
-    new_context = canonical_context(plan["merged_context"], role, resolved_agent_role, responsibilities, source_data_adoption)
+    new_context = canonical_context(base_context, role, resolved_agent_role, responsibilities, source_data_adoption)
     target_context.parent.mkdir(parents=True, exist_ok=True)
     if not target_context.is_file() or target_context.read_text(encoding="utf-8") != new_context:
         target_context.write_text(new_context, encoding="utf-8")

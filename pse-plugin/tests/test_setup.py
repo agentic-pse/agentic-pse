@@ -143,6 +143,14 @@ class SetupReconciliationTests(unittest.TestCase):
         self.assertIn("PSE execution mode: direct.", text)
         self.assertIn(f"## Agent role\n\nagent role: {ROLE}\n\n{DUTIES}\n", self.context())
         self.assertIn("repository role: tool", self.context())
+        for heading in (
+            "## Package scope and public interface",
+            "## Equations and derivative invariants",
+            "## Owners and downstream consumers",
+            "## Verification tiers and work-count gates",
+        ):
+            self.assertIn(heading, self.context())
+        self.assertNotIn("## Question and intended use", self.context())
         readme = (self.repo / "docs/scientific/README.md").read_text(encoding="utf-8")
         self.assertIn("Research before Design or Build", readme)
         self.assertIn("Diagnose first", readme)
@@ -430,6 +438,37 @@ class SetupReconciliationTests(unittest.TestCase):
         self.assertEqual(1, refused.returncode)
         self.assertIn("unmatched", refused.stderr)
         self.assertEqual(self.agents(), broken)
+
+    def test_role_specific_context_scaffold_preserves_analysis_and_tool_checks(self):
+        with tempfile.TemporaryDirectory() as directory:
+            analysis_repo = Path(directory) / "analysis-repo"
+            tool_repo = Path(directory) / "tool-repo"
+            analysis_repo.mkdir()
+            tool_repo.mkdir()
+
+            analysis_run = run(
+                "--repo", str(analysis_repo), "--reconcile", "--approve",
+                "--role", "analysis", "--agent-role", AGENT_ROLE,
+                "--source-data-adoption", "none", cwd=analysis_repo,
+            )
+            self.assertEqual(0, analysis_run.returncode, analysis_run.stderr)
+            analysis_ctx = (analysis_repo / "docs/scientific/CONTEXT.md").read_text(encoding="utf-8")
+            self.assertIn("repository role: analysis", analysis_ctx)
+            self.assertIn("## Question and intended use", analysis_ctx)
+            self.assertNotIn("## Package scope and public interface", analysis_ctx)
+            self.assertEqual(0, run("--repo", str(analysis_repo), "--check-routing", cwd=analysis_repo).returncode)
+
+            # Planning without --role then approving as tool still scaffolds the tool template.
+            plan = setup.plan_reconciliation(tool_repo)
+            setup.apply_reconciliation(tool_repo, plan, "tool", ROLE, DUTIES, "project-data")
+            tool_ctx = (tool_repo / "docs/scientific/CONTEXT.md").read_text(encoding="utf-8")
+            self.assertIn("repository role: tool", tool_ctx)
+            self.assertIn("## Package scope and public interface", tool_ctx)
+            self.assertIn("## Equations and derivative invariants", tool_ctx)
+            self.assertIn("## Verification tiers and work-count gates", tool_ctx)
+            self.assertIn("source/data adoption: project-data", tool_ctx)
+            self.assertNotIn("## Question and intended use", tool_ctx)
+            self.assertEqual(0, run("--repo", str(tool_repo), "--check-routing", cwd=tool_repo).returncode)
 
 
 if __name__ == "__main__":

@@ -50,6 +50,32 @@ and formation basis. Reconcile reference states and molar or mass bases at
 every property-package boundary and reacting unit before closing energy
 balances (see [process flowsheets](flowsheets.md#structure)).
 
+**Apply NIST TDE, DIPPR 801, and ThermoML data-quality checks.**
+- **Pure-component endpoints ($F_{\mathrm{pure}}$):** check pure-component
+  vapor-pressure endpoints alongside mixture Gibbs–Duhem checks so endpoint
+  bias is not absorbed into binary interaction parameters.
+- **Cross-property consistency:** reconcile $P^{\mathrm{sat}}(T)$ against
+  $T_b$, $T_c$, $P_c$, and the Clausius–Clapeyron slope ($\Delta H_{\mathrm{vap}}$)
+  before trusting compiled property correlations.
+- **Quality tiers and validity bounds:** tag each property row as experimental
+  versus predicted or evaluated, and attach mandatory $T_{\min}/T_{\max}$
+  validity bounds so correlations are never silently extrapolated.
+
+## Property-package and unit interface requirements
+
+Aligned with CAPE-OPEN Thermo v1.1 architectural principles (principle
+alignment only; no COM/COBIA binary middleware or formal standard certification
+is required or claimed):
+
+- Decouple the material-state object from the property-package evaluator so
+  units query properties without embedding model-specific state assumptions.
+- Bind explicit SI units, basis (`mole`, `mass`, or intensive), declared phase
+  list, reference states, and flash specification at the package boundary.
+- Expose exact analytical partial derivatives alongside property values for
+  equation-oriented solvers.
+- Run a pre-solve `Validate()` gate that separates typed domain-admission
+  refusals from downstream solver failures.
+
 ## Equation-of-state pitfalls
 
 **Select the minimum-Gibbs compressibility root.** Cubic and molecular EoS can
@@ -59,6 +85,12 @@ three real roots exist, discard the mechanically unstable middle root
 Gibbs energy, not merely the smaller or larger $Z$ by phase label. Guard root
 finders against supercritical collapse (where only one real root exists),
 spinodal crossings, and negative molar volumes during Newton iterations.
+
+**Guard non-cubic EoS domains and finite stability searches.** For SAFT and
+electrolyte EoS, check non-cubic spinodal loci ($P_\rho = 0$) and
+density-independent permittivity or Born-term domain limits explicitly.
+Distinguish a finite-trial TPD or density search from a global phase-stability
+certificate.
 
 **Trace pure-component and binary parameters.** Record the exact source, EoS
 variant, alpha function, and mixing or combining rule for every pure-component
@@ -85,8 +117,11 @@ each species uses the symmetric standard state ($\gamma_i \to 1$ as $x_i \to 1$)
 or the unsymmetric infinite-dilution standard state ($\gamma_i^* \to 1$ as
 $x_i \to 0$), whether the concentration basis is mole fraction, molality, or
 molarity, and whether components are tracked on a true (speciated) or apparent
-basis. Preserve alternate conventions as named alternatives; never overwrite
-one standard state or basis with another
+basis. Separate single-liquid speciation tracers from coupled reactive VLE/LLE
+solves, and verify stoichiometry, ionic reference gauge, electroneutrality, and
+$K(T)$ versus $\Delta G^\circ(T)$ consistency across mole-fraction and molality
+unit shifts. Preserve alternate conventions as named alternatives; never
+overwrite one standard state or basis with another
 ([equation doctrine](scientific-method.md#equation-doctrine)).
 
 **Link records to `pse-zotero` provenance.** When thermophysical data or

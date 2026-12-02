@@ -82,8 +82,10 @@ relevant; if that is impossible, state why.
 or missed tolerance calls for diagnosis. Ipopt's local infeasibility message,
 for example, means feasibility restoration stopped with primal infeasibility
 unresolved; it can follow a numerical stall as well as a true infeasibility.
-Diagnose the cause from the returned constraint violations. See
-[Ipopt output](https://coin-or.github.io/Ipopt/OUTPUT.html).
+Diagnose the cause from the returned constraint violations, structural
+singularity, Jacobian conditioning, active bounds, and external-function
+derivative checks (see [Ipopt output](https://coin-or.github.io/Ipopt/OUTPUT.html)
+and [EO solver diagnostics](flowsheets.md#equation-oriented-solver-diagnostics-and-external-function-coupling)).
 
 Before reporting a case as nonconverged, infeasible, or undecided, compare
 the returned residual, constraint violation, or objective change with the

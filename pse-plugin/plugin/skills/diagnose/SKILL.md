@@ -18,7 +18,8 @@ Read first: [operating-model](../../references/workflow/operating-model.md), [fa
 For expensive or unexpectedly slow runs, apply the
 [run-cost rule](../../references/workflow/failure-triage.md#run-cost-plausibility).
 Activate [flowsheets](../../references/workflow/flowsheets.md) when
-diagnosing process degrees of freedom, initialization, or campaign behavior.
+diagnosing process degrees of freedom, initialization, campaign behavior, or
+[equation-oriented solver and external-function coupling](../../references/workflow/flowsheets.md#equation-oriented-solver-diagnostics-and-external-function-coupling).
 Activate [thermodynamics-and-properties](../../references/workflow/thermodynamics-and-properties.md)
 for trivial flash roots, missed phase splits, spinodal crossings, or reference-state mismatches;
 [estimation-and-surrogates](../../references/workflow/estimation-and-surrogates.md)

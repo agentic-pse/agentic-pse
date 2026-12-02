@@ -95,6 +95,34 @@ See [failure triage](failure-triage.md#bound-the-claim) for solver-message
 interpretation and [independent recomputation](numerical-testing.md#independent-recomputation)
 for balance and cost claims.
 
+## Equation-oriented solver diagnostics and external-function coupling
+
+- **Pre-solve structural and conditioning checks.** Before tuning IPOPT
+  tolerances, run structural singularity and Dulmage–Mendelsohn decomposition
+  checks (such as IDAES `DiagnosticsToolbox.report_structural_issues()`) to
+  expose over- and under-constrained blocks. Audit numerical scaling and
+  Jacobian singular values (`SVDToolbox`) and initialize coupled blocks with
+  `BlockTriangularizationInitializer` or continuation homotopy.
+- **External-function and gray-box callbacks.** When coupling Pyomo
+  `ExternalGreyBoxModel`, ASL external functions, or compiled C++/Rust property
+  engines into IPOPT, verify analytical first and second derivatives with
+  IPOPT's `derivative_test = 'first-order'` and `'second-order'` checks over
+  representative operating states. Pair any initialization surrogate with a
+  verified full-order solve, and check spatial BVP or film-model mesh
+  refinement wherever transport equations are discretized.
+- **Bounds, multipliers, linear solvers, and time caps.** Inspect active bounds
+  at termination to separate artificial optimization bounds from physical
+  limits, and audit dual or Lagrange-multiplier blowup for hidden linear
+  dependence or poor scaling. Record the linear solver (`MA27`, `MA57`, or
+  `MUMPS`), observe HSL licensing and attribution requirements when using HSL
+  routines, and enforce per-case wall-time limits in sweeps.
+- **EO versus sequential-modular failure modes.** Distinguish equation-oriented
+  failure mechanisms (structural singularity, singular or ill-conditioned
+  coupled Jacobians, inconsistent variable bounds, bad external derivatives, or
+  restoration stalls) from sequential-modular tear-stream failures (oscillating
+  or diverging Wegstein/Broyden recycle convergence, mass-balance drift in
+  nested loops, or hidden unit-level iteration limits).
+
 ## Optimization claims
 
 **Bounds on optimality claims.** A feasible incumbent supplies only a bound on

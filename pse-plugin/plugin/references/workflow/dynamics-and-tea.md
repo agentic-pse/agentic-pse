@@ -71,9 +71,27 @@ or battery limits without explicit escalation and scope reconciliation.
 **Trace equipment sizing and capital factors.** Derive every equipment size
 from converged mass and energy balances and cite the costing correlation,
 material and pressure factors, and installation, bare-module, or Lang factors.
-Distinguish purchased equipment cost, bare erected cost, and total capital
-requirement following established frameworks (NETL 2021; Rubin et al. 2013;
-Zimmermann et al. 2020 in [sources](scientific-writing.md#sources)).
+Classify cost maturity using **AACE RP 18R-97 (2020)** Estimate Classes 1–5
+(aligned with AACE principles; never claim certified cost-engineering
+endorsement) and report both project definition maturity and the asymmetric
+accuracy band (accuracy range is not contingency):
+
+| Class | Project definition | Typical low accuracy | Typical high accuracy |
+|---|---|---|---|
+| Class 5 | 0%–2% | −20% to −50% | +30% to +100% |
+| Class 4 | 1%–15% | −15% to −30% | +20% to +50% |
+| Class 3 | 10%–40% | −10% to −20% | +10% to +30% |
+| Class 2 | 30%–75% | −5% to −15% | +5% to +20% |
+| Class 1 | 65%–100% | −3% to −10% | +3% to +15% |
+
+Build capital totals explicitly along the **DOE/NETL QGESS** five-tier capital
+ladder (**BEC** bare erected cost → **EPCC** engineering, procurement, and
+construction cost → **TPC** total plant cost, adding explicit process and
+project contingencies → **TOC** total overnight cost, adding owner's costs →
+**TASC** total as-spent cost, adding escalation and interest during
+construction; NETL 2021 `NETL-PUB-22580` and NETL 2025 `DOE-NETL-2024/4856`,
+Rubin et al. 2013, and Zimmermann et al. 2020 in
+[sources](scientific-writing.md#sources)).
 
 **State operating prices and financial assumptions.** Cite the source and year
 for each feedstock, reagent, catalyst, waste-disposal, and utility price. For

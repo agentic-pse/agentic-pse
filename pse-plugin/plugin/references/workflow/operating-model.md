@@ -67,9 +67,12 @@ host-specific coordination wrapper.
 
 Use **Explore** for disposable calculations, scratch notes, rejected methods,
 and short-lived branches that compare formulations, methods, initializations,
-or solver settings. Explore supports no accepted claim, persistent test, or
-durable analysis record. Remove rejected implementations and
-disposable checks when the question is answered.
+or solver settings. Explore also covers an opt-in **Quick Feasibility Probe**
+— a minimal solver, equation-of-state, or flowsheet initialization check run
+before investing in a full study design. Stamp probe outputs as exploratory;
+Explore supports no accepted claim, confirmatory citation, persistent test, or
+durable analysis record. Remove rejected implementations and disposable checks
+when the question is answered.
 
 Use **Promote** when a selected formulation, method, result, record, or test
 becomes durable. Promotion requires the applicable Design, Build, Analyze,

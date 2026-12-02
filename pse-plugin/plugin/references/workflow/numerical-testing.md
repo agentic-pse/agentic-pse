@@ -155,6 +155,39 @@ For the weight a point carries in a manuscript, apply [Emphasis in proportion](s
 Use [failure triage](failure-triage.md#bound-the-claim) when a solve misses a
 tolerance or stops early.
 
+## Scientific and thermodynamic packages (`repository role: tool`)
+
+- **Exact derivatives and implicit sensitivities.** Verify analytical first-order
+  Jacobians, second-order Hessians, and solved-endpoint implicit sensitivities
+  with respect to $T, P, z, \theta$ against central finite differences or
+  complex-step perturbations across the supported operating domain before
+  coupling to IPOPT or Pyomo ASL external functions.
+- **Physically scaled comparisons.** Compare numerical outputs using normalized
+  bounds $|a - b| \le \max(\text{floor}, \text{rtol} \cdot \text{scale})$ on
+  natural physical scales ($P$, $RT$, $R$, or $1$ for dimensionless ratios).
+  Require bit identity only for exact value copies, and keep every falsifier
+  tolerance at least as tight as the downstream claim it guards.
+- **Deterministic work-count gates.** Pair state-equivalence checks with
+  deterministic work-count ceilings (solver iterations and residual, Jacobian,
+  and Hessian evaluation counts) to catch hidden algorithmic slowdowns. Treat
+  wall-clock timing as supporting evidence rather than the sole causal gate.
+- **Two verification tiers.** Keep fast unit, invariant, derivative, and
+  boundary-refusal falsifiers in the normal PR gate, and run heavier
+  installed-wheel, multi-state, and convergence validation suites in an explicit
+  validation command.
+
+### Validation uncertainty budget (aligned with ASME V&V 20 principles)
+
+For quantitative model validation against experiments, separate comparison error
+$E = S - D$ (simulation minus data) from total validation uncertainty
+$u_{\mathrm{val}} = \sqrt{u_{\mathrm{num}}^2 + u_{\mathrm{input}}^2 + u_D^2}$,
+combining numerical, propagated input, and experimental uncertainties. When
+$u_{\mathrm{val}} \gtrsim |E|$, the comparison is inconclusive and $E$ cannot be
+attributed to model-form bias until the dominant uncertainty component is
+reduced. Estimate $u_{\mathrm{num}}$ with Roache's Grid Convergence Index (GCI;
+Celik et al. 2008 in [sources](scientific-writing.md#sources)) when solving
+discretized PDE or DAE units; GCI is not required on purely algebraic blocks.
+
 ## Published-result replay
 
 Before a behavior-preserving refactor, establish a replay through the normal

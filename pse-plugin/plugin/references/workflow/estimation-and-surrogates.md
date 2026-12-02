@@ -14,10 +14,26 @@ state-variable errors do not bias the fitted parameters.
 
 **Trace every weight to an uncertainty origin.** Derive objective weights from
 reported experimental uncertainties, replicate scatter, or an explicit variance
-model. Never assign manual weights without a recorded physical or statistical
-basis. Keep numerical scaling of residuals separate from statistical weights so
-the estimated parameter covariance reflects measurement uncertainty rather than
-solver scaling factors.
+model. Before converting published error bars into WLS or EIV weights, verify
+the GUM coverage factor (JCGM 100:2008 in [sources](scientific-writing.md#sources)):
+distinguish standard uncertainty $u$ from expanded uncertainty $U = k u$ (for
+example, $k = 2$ for a 95% confidence interval) and convert all inputs to a
+consistent standard-uncertainty basis. Never assign manual weights without a
+recorded physical or statistical basis. Keep numerical scaling of residuals
+separate from statistical weights so the estimated parameter covariance
+reflects measurement uncertainty rather than solver scaling factors.
+
+**Classify observation admissibility and quarantine defects.** Partition
+candidate observations into **admissible** (primary, basis-verified
+measurements), **candidate** (pending provenance or convention checks), and
+**quarantined** (model-derived tables, duplicated rows, or unresolved-basis
+entries). Never mix quarantined rows into the fitting objective; keep them
+retained with their exclusion reason.
+
+**Separate physical parameter classes.** Keep transferable molecular EoS
+parameters, application-specific reaction coordinates, and
+initialization-surrogate coefficients in separate parameter tables and fitting
+stages so local surrogate adjustments never silently drift physical EoS values.
 
 ## Identifiability and conditioning
 
@@ -50,7 +66,11 @@ for exclusion.
 Hold out entire experimental series, isotherms, isobars, or independent sources
 rather than random rows from a single curve, because neighboring points on one
 curve share systematic errors and inflate apparent predictive accuracy. Trace
-derived or duplicated tables so copies stay on the same side of the split.
+derived or duplicated tables so copies stay on the same side of the split. Use
+**campaign-blocked cross-validation** (holding out complete experimental
+campaigns or laboratories) to select model structure or regularization, and keep
+that selection distinct from a **frozen-form all-data refit** used to release
+the final parameter set once model form is locked.
 
 **Label correlation, prediction, and extrapolation.** Classify every reported
 deviation by its relation to the fitted set: **correlation** on fitted data,

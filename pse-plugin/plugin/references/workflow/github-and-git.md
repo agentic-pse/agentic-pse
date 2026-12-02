@@ -115,6 +115,15 @@ selected. Public, collaborative, or protected repositories normally use a pull
 request. A remote rule that requires a pull request overrides a direct
 preference and must be reported.
 
+**Upstream open-source fork (non-invasive mode).** When contributing to an
+upstream repository (such as `idaes-pse` or another community library) whose
+maintainers do not adopt PSE records, never commit `AGENTS.md` or
+`docs/scientific/` to the upstream branch or pull request. Keep any local
+workflow notes or scratch files listed in `.git/info/exclude` (never modifying
+the tracked `.gitignore`), follow the upstream repository's own test runner,
+style, and pull-request conventions, and carry the scientific rationale in the
+pull-request description and tests.
+
 Before direct integration, synchronize the clean default branch, run a
 nonmutating trial merge with `git merge-tree --write-tree`, perform the agreed
 scientific review, and use a squash merge when selected. Pull requests may merge

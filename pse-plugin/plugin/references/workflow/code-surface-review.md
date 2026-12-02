@@ -141,6 +141,21 @@ For every added or materially changed scientific execution path, Review checks:
   failure-preservation cases. No helper-by-helper suite or prose parser is
   added.
 
+### Tool-package boundaries (`repository role: tool`)
+
+- **Single-boundary input admission:** validate physical domain, units, basis,
+  array shapes, and finiteness once at public entry points; internal kernels
+  rely on admitted inputs without duplicating defensive re-checks downstream.
+- **Typed outcomes without sentinels:** distinguish `not_requested`,
+  `unavailable`, and `refused` explicitly in returned structures; never encode
+  failure as sentinel magic numbers (`-1`, `0.0`, `NaN`) or silent fallbacks.
+- **Kernel ownership of math:** keep governing equations and exact analytical
+  first and second derivatives inside the compiled or native numerical kernel
+  rather than reconstructing formulas in Python wrappers.
+- **No hidden physical defaults:** require callers to declare reference states,
+  phase lists, standard states, and model parameters explicitly, or expose the
+  single named source of each default at the public entry point.
+
 Review examines complete changed functions and their direct callers and
 callees. Line accounting is composition evidence only. A material executable
 change is reviewed independently against an explicit merge base and one

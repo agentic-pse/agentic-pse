@@ -66,6 +66,14 @@ task-level opposite shape remains valid.
   removed. It ends when that check and the reference cases pass under the
   Capability lens. Do not add
   software-product concerns to this shape.
+- **Quick feasibility probe (opt-in escape hatch):** when solver convergence,
+  equation-of-state behavior, or flowsheet initialization is genuinely uncertain,
+  run one minimal bounded probe under
+  [Explore and Promote](../../references/workflow/operating-model.md#explore-and-promote)
+  to test numerical feasibility before paying for a full study design. Stamp
+  every probe output as exploratory; probe outputs cannot be promoted, cited as
+  confirmatory evidence, or turned into durable tests without passing full
+  Design, Build, and delivered Review.
 
 The plan resolves consequential scientific and architectural decisions and
 specifies the existing owners, interfaces, implementation sequence, numerical

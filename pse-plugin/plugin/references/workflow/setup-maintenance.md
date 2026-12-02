@@ -73,8 +73,18 @@ state, or remote records only after their required approval.
 
 ## Optional Snakemake adoption
 
-Offer Snakemake adoption for a populated analysis only as an option; read
+Configure Snakemake strictly on opt-in: only when the repository already uses
+a `Snakefile` or the investigator asks for Snakemake. Read
 [Snakemake](snakemake.md) when selected and record the choice.
+
+## Upstream open-source fork (non-invasive mode)
+
+When working in a fork of an upstream open-source repository (such as
+`idaes-pse`) where `AGENTS.md` and `docs/scientific/` must never be committed,
+skip scaffolding tracked PSE records altogether. List any local working notes
+in `.git/info/exclude` so `git status` stays clean, and follow upstream branch,
+test, and pull-request conventions (see
+[integration authority](github-and-git.md#integration-authority)).
 
 ## Requested hooks
 

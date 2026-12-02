@@ -25,16 +25,22 @@ for analysis sets, load [analysis-sets](../../references/workflow/analysis-sets.
 1. Inspect repository guidance, Git state, scientific records, vocabulary,
    inputs, analyses, documents, and available commands. Recommend `analysis`
    (a repository answering a scientific question) or `tool` (reusable scientific
-   software), with a reason. For existing records, reconciliation, vocabulary,
-   tracker reconciliation or requested hooks, load
+   software, inferred when package metadata or library modules are present),
+   with a reason. For existing records, reconciliation, vocabulary, tracker
+   reconciliation, upstream OSS forks, or requested hooks, load
    [Setup maintenance](../../references/workflow/setup-maintenance.md) only
    for the applicable work; it owns preview, approval, and preservation rules.
-2. Ask one round of native structured questions to confirm the role, purpose,
-   scientific discipline and specialization, and one paragraph of project
-   responsibilities. Retain confirmed answers on later passes. Offer optional
-   records and integrations in that round. First-run defaults when no choice
-   is made: no hooks, source/data adoption `none`, and no Snakemake. Existing
-   decisions survive omitted choices. Use the shared
+2. **One-question fast path (default for fresh setups):** derive sensible
+   defaults from inspection — `analysis` unless a reusable package or library
+   is detected, inferred discipline and one-paragraph responsibilities,
+   `source/data adoption: none` unless a Zotero project library or managed data
+   directory is detected, and no hooks — and present them in a single
+   confirmation question (`Accept defaults` or `Customize`). Offer full field
+   customization only when the user asks to customize or when an existing
+   conflict requires resolution. Retain confirmed answers on later passes;
+   existing decisions survive omitted choices. Leave Snakemake unmentioned and
+   unconfigured unless the repository already contains a `Snakefile` or the
+   user explicitly asks for Snakemake. Use the shared
    [decision-frontier rule](../../references/workflow/operating-model.md#decision-frontier-handoff-and-reference-reuse)
    for unresolved material choices.
 3. Preview the exact files and guidance to be written before mutation:
