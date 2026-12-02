@@ -2,9 +2,9 @@
 
 *Agentic coding for process systems engineering*
 
-See the [public README](plugin/README.md) for installation, the heptane
-vapor-pressure study, binary flash pressure selection, the heat-equation
-numerical-verification example, and prior art and credits.
+See the [public README](plugin/README.md) for installation, the HDA recycle and
+optimization study, binary flash pressure selection, the heptane vapor-pressure
+study, and prior art and credits.
 
 This repository is the source for the single `pse` plugin. The installable
 payload lives in [`plugin/`](plugin/); contributor checks and setup commands

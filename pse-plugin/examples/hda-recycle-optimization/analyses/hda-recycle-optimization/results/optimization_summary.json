@@ -1,0 +1,196 @@
+{
+  "study_id": "hda-recycle-optimization",
+  "versions": {
+    "pyomo": "6.10.1",
+    "epcsaft": "1.3.0"
+  },
+  "local_cw_optimum": {
+    "initial_guess": {
+      "conversion_X": 0.68,
+      "purge_fraction_phi_p": 0.08,
+      "flash_temperature_T_F_K": 337.0
+    },
+    "termination_condition": "optimal",
+    "max_constraint_residual": 9.094947017729282e-12,
+    "decisions": {
+      "conversion_X": 0.6596561108290576,
+      "purge_fraction_phi_p": 0.05753888213113008,
+      "flash_temperature_T_F_K": 336.7941134627535
+    },
+    "selectivity": 0.9809882902789453,
+    "fresh_makeup_gas_kmol_h": 143.42251038475086,
+    "benzene_product_kmol_h": 95.92650122708238,
+    "benzene_purge_kmol_h": 1.6626322990463083,
+    "duties_GJ_h": {
+      "Q_heat_total": 93.97928022750357,
+      "Q_fehe": 55.14088784180659,
+      "Q_furnace": 38.83839238569698,
+      "Q_cool_total": 37.83378301615356,
+      "Q_cooling_water": 37.80523930863393,
+      "Q_refrigeration": 0.028543707519630132,
+      "W_refrigeration": 0.002081348302979036,
+      "W_compressor": 1.4073254600945437,
+      "Q_reboiler": 14.986637309219512,
+      "fuel_purge_and_bottoms": 106.77295688026487
+    },
+    "economics_MUSD_per_yr": {
+      "profit": 20.65138475961862,
+      "revenue_benzene": 87.48496911909912,
+      "revenue_fuel_credit": 3.8438264476895356,
+      "revenue_total": 91.32879556678866,
+      "cost_toluene": 57.6,
+      "cost_makeup_gas": 7.457970540007046,
+      "cost_furnace": 2.3303035431418184,
+      "cost_reboiler": 1.1989309847375609,
+      "cost_cooling_water": 0.105854670064175,
+      "cost_elec_compressor": 0.28146509201890874,
+      "cost_elec_refrigeration": 0.00041626966059580726,
+      "opex_total": 68.9749410996301,
+      "capex_reactor": 0.5441434886476372,
+      "capex_compressor": 0.17185602501129826,
+      "capex_distillation": 0.49051122176978573,
+      "capex_fehe": 0.44355169586451043,
+      "capex_refrigeration": 0.05240727624670618,
+      "capex_total": 1.702469707539938
+    },
+    "kkt_verification": {
+      "profit_MUSD_per_yr": 20.65138475961862,
+      "reduced_gradient": {
+        "dJ_dX": -8.881784197001252e-09,
+        "dJ_dphi_p": 1.0327738664273056e-06,
+        "dJ_dT_F": 1.7621459846850485e-09
+      },
+      "free_gradient_max_abs": 1.0327738664273056e-06,
+      "active_bound": null,
+      "active_multiplier_strictly_valid": true,
+      "free_reduced_hessian_eigenvalues": [
+        -1218.26295011418,
+        -70.93069922804011,
+        -0.036518130290062345
+      ],
+      "strict_second_order_local_max": true
+    }
+  },
+  "global_chilled_optimum": {
+    "initial_guess": {
+      "conversion_X": 0.671875,
+      "purge_fraction_phi_p": 0.06367187499999999,
+      "flash_temperature_T_F_K": 309.3515625
+    },
+    "termination_condition": "optimal",
+    "max_constraint_residual": 4.547473508864641e-13,
+    "decisions": {
+      "conversion_X": 0.6768050149318418,
+      "purge_fraction_phi_p": 0.06626238743214363,
+      "flash_temperature_T_F_K": 309.00000000022544
+    },
+    "selectivity": 0.9794084453039572,
+    "fresh_makeup_gas_kmol_h": 148.328480076102,
+    "benzene_product_kmol_h": 97.03571175636223,
+    "benzene_purge_kmol_h": 0.5914940034710082,
+    "duties_GJ_h": {
+      "Q_heat_total": 86.54209489587402,
+      "Q_fehe": 48.81148440489977,
+      "Q_furnace": 37.73061049097424,
+      "Q_cool_total": 36.70303133520176,
+      "Q_cooling_water": 33.68095608184575,
+      "Q_refrigeration": 3.022075253356005,
+      "W_refrigeration": 0.794143043162142,
+      "W_compressor": 1.1390359749277519,
+      "Q_reboiler": 15.097021147498534,
+      "fuel_purge_and_bottoms": 104.57089327657425
+    },
+    "economics_MUSD_per_yr": {
+      "profit": 20.848761034706,
+      "revenue_benzene": 88.49656912180237,
+      "revenue_fuel_credit": 3.7645521579566728,
+      "revenue_total": 92.26112127975904,
+      "cost_toluene": 57.6,
+      "cost_makeup_gas": 7.713080963957304,
+      "cost_furnace": 2.263836629458455,
+      "cost_reboiler": 1.2077616917998828,
+      "cost_cooling_water": 0.0943066770291681,
+      "cost_elec_compressor": 0.22780719498555038,
+      "cost_elec_refrigeration": 0.1588286086324284,
+      "opex_total": 69.26562176586279,
+      "capex_reactor": 0.5242120416144217,
+      "capex_compressor": 0.15137372571726382,
+      "capex_distillation": 0.49267575100085437,
+      "capex_fehe": 0.41226189996462054,
+      "capex_refrigeration": 0.5662150608930856,
+      "capex_total": 2.1467384791902457
+    },
+    "kkt_verification": {
+      "profit_MUSD_per_yr": 20.848761034706,
+      "reduced_gradient": {
+        "dJ_dX": -7.638334409421077e-09,
+        "dJ_dphi_p": 6.556533094226323e-07,
+        "dJ_dT_F": -0.004033775827139152
+      },
+      "free_gradient_max_abs": 6.556533094226323e-07,
+      "active_bound": "flash_temperature_T_F_K_lower",
+      "active_multiplier_strictly_valid": true,
+      "free_reduced_hessian_eigenvalues": [
+        -895.8387229447467,
+        -81.5255998625147
+      ],
+      "strict_second_order_local_max": true
+    }
+  },
+  "bound_certification": {
+    "method": "Outward-rounded Mean-Value Interval AD + Implicit Function Theorem spatial branch-and-bound",
+    "search_box": {
+      "conversion_X": [
+        0.45,
+        0.85
+      ],
+      "purge_fraction_phi_p": [
+        0.05,
+        0.45
+      ],
+      "flash_temperature_T_F_K": [
+        309.0,
+        354.0
+      ]
+    },
+    "certified_global_upper_bound_MUSD_per_yr": 20.85074298627399,
+    "best_sbb_midpoint_lower_bound_MUSD_per_yr": 20.848761034705976,
+    "best_sbb_box_center": {
+      "conversion_X": 0.684375,
+      "purge_fraction_phi_p": 0.06367187499999999,
+      "flash_temperature_T_F_K": 309.703125
+    },
+    "best_sbb_feasible_point": {
+      "conversion_X": 0.6765625000000001,
+      "purge_fraction_phi_p": 0.066796875,
+      "flash_temperature_T_F_K": 309.087890625
+    },
+    "absolute_gap_MUSD_per_yr": 0.0019819515680126187,
+    "relative_gap_pct": 0.00950632780870458,
+    "target_gap_MUSD_per_yr": 0.002,
+    "target_gap_met": true,
+    "splits": 1280,
+    "active_boxes_remaining": 123,
+    "elapsed_seconds": 2.2088,
+    "incumbent_profit_MUSD_per_yr": 20.848761034705976,
+    "local_cw_profit_MUSD_per_yr": 20.65138475961868,
+    "bound_exceeds_local_optimum_MUSD_per_yr": 0.19935822665530978,
+    "global_minus_local_MUSD_per_yr": 0.19737627508729716
+  },
+  "vle_comparison_headline": {
+    "local_cw": {
+      "ideal_profit_MUSD_per_yr": 20.651385,
+      "pcsaft_closed_loop_profit_MUSD_per_yr": 20.160758,
+      "profit_shift_MUSD_per_yr": -0.490627,
+      "single_pass_vapor_benzene_increase_pct": 42.3618,
+      "dissolved_light_gas_mol_pct": 5.2566
+    },
+    "global_chilled": {
+      "ideal_profit_MUSD_per_yr": 20.848761,
+      "pcsaft_closed_loop_profit_MUSD_per_yr": 20.688766,
+      "profit_shift_MUSD_per_yr": -0.159996,
+      "single_pass_vapor_benzene_increase_pct": 56.8472,
+      "dissolved_light_gas_mol_pct": 5.2779
+    }
+  }
+}
