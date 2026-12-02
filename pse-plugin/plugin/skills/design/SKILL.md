@@ -82,6 +82,9 @@ algorithms, or pseudocode when they remove a real ambiguity. Leave ordinary
 local coding choices to Build; do not prescribe unnecessary abstractions or
 prewrite the implementation.
 
+For any run longer than a few minutes, state the least-work target the decision
+needs and justify every enumerated discrete factor under
+[run cost plausibility](../../references/workflow/failure-triage.md#run-cost-plausibility).
 Report effort from measured prior work with its source and comparable scope.
 Available scope may describe work quantities; it does not establish elapsed
 time or person-days. Without measured duration evidence, report duration as

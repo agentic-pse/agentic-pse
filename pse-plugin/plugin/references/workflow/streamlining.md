@@ -49,6 +49,7 @@ for those decisions.
   [sequence the cleanup](#sequence-by-risk-and-dependency).
 - For flowsheets, check [degrees of freedom](flowsheets.md#degrees-of-freedom)
   and [campaign design](flowsheets.md#campaign-design).
-- Apply [run cost plausibility](failure-triage.md#run-cost-plausibility) and
-  use Design's [effort evidence](../../skills/design/SKILL.md#choose-the-work-plan-shape).
+- Minimize run time to the least work the decision needs under
+  [run cost plausibility](failure-triage.md#run-cost-plausibility) and use
+  Design's [effort evidence](../../skills/design/SKILL.md#choose-the-work-plan-shape).
 - [Recompute selected claims](numerical-testing.md#independent-recomputation).

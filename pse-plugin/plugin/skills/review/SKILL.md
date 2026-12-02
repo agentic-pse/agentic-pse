@@ -40,7 +40,11 @@ and assumptions; independent reference case or falsifiable relation; metric,
 tolerance origin, and named comparisons for agreement with data; runnable checks; failure meaning; provenance, uncertainty,
 claim limits, complete changed surface, removal, and integration as applicable.
 An instruction-only change uses observable routing and preservation checks, not
-invented numerical targets. Return **Ready**, **Revise**, or **Block** with the
+invented numerical targets. Return **Revise** for a plan or campaign whose run
+time is far above the least work the decision needs, such as unjustified
+Cartesian-product enumeration
+([run cost plausibility](../../references/workflow/failure-triage.md#run-cost-plausibility)).
+Return **Ready**, **Revise**, or **Block** with the
 affected owner, evidence, smallest correction, and checks to refresh. Passing
 tests, line accounting, or a smaller diff cannot replace scientific support.
 

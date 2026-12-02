@@ -45,10 +45,12 @@ and spend solve time outside the supported domain.
 ## Campaign design
 
 **Discrete outside, continuous inside.** Enumerate discrete designs once,
-such as stage counts or equipment choices. Optimize the continuous variables
-within their bounds for each surviving design. For minimization, prune
-against the incumbent only when a valid lower bound cannot improve it. If an
-unresolved alternative could improve the objective, apply the
+such as stage counts or equipment choices, and justify full discrete-factor
+enumeration over active-bound expansion under
+[run cost plausibility](failure-triage.md#run-cost-plausibility). Optimize the
+continuous variables within their bounds for each surviving design. For
+minimization, prune against the incumbent only when a valid lower bound cannot
+improve it. If an unresolved alternative could improve the objective, apply the
 [bounds on optimality claims](#optimization-claims) to the full search space.
 
 **Uncertainty at fixed structure.** Start with 10–25 Latin hypercube draws

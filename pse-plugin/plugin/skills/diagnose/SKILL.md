@@ -15,8 +15,9 @@ metadata:
 
 Read first: [operating-model](../../references/workflow/operating-model.md), [failure-triage](../../references/workflow/failure-triage.md).
 
-For expensive or unexpectedly slow runs, apply the
-[run-cost rule](../../references/workflow/failure-triage.md#run-cost-plausibility).
+For expensive or unexpectedly slow runs, and in every projection or run report,
+apply the [run-cost rule](../../references/workflow/failure-triage.md#run-cost-plausibility)
+to name the dominant cost family and largest precision-preserving reductions.
 Activate [flowsheets](../../references/workflow/flowsheets.md) when
 diagnosing process degrees of freedom, initialization, campaign behavior, or
 [equation-oriented solver and external-function coupling](../../references/workflow/flowsheets.md#equation-oriented-solver-diagnostics-and-external-function-coupling).

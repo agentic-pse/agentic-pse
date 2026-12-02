@@ -110,24 +110,63 @@ automatic retry.
 
 ## Run cost plausibility
 
-Before an expensive fit, sweep, engine build, or other run, estimate elapsed
-time from a small representative timed probe or comparable prior runs. State
-the evidence, workload, scaling assumptions, and uncertainty in the existing
-task record. Check whether the estimate itself is plausible for the work; a
-slow prior run is not sufficient justification.
+Run time is a cost the owner pays; minimize it to the least work the decision
+needs rather than stopping once a plan fits under a budget.
 
-For parallel campaigns, time a sample of each substantial case family at the
-planned worker count and project elapsed wall time. Set a budget before launch.
-If the projection exceeds it, re-prune proposed cases using
-[fitness for purpose](numerical-testing.md#fitness-for-purpose) before running.
+- **Least-work target, not budget ceiling.** Before any fit, sweep, engine
+  build, or campaign longer than a few minutes, state the decision the run
+  feeds and the smallest set of solves that answers it at reporting precision,
+  then compare the planned case count against that minimum. Treat any budget
+  as a ceiling, never a target, and prune cases using
+  [fitness for purpose](numerical-testing.md#fitness-for-purpose) before
+  launch.
 
-Treat an expected or observed duration far beyond that estimate, or beyond
-what the work plausibly needs, as a defect to diagnose before launching or
-continuing the full run. Use bounded profiling to locate repeated work,
-avoidable rebuilds, or a costly numerical step. Reuse an engine or wheel
+- **No unmeasured time figures.** Estimate elapsed wall time from a small
+  representative timed probe (at the planned worker count for parallel
+  campaigns) or comparable prior measured runs. State the evidence, workload,
+  scaling assumptions, and uncertainty in the existing task record. Never
+  quote an unmeasured duration or "days" estimate; a slow prior run is not
+  sufficient justification.
+
+- **Case-count blow-up is a design defect.** Any plan whose case count is a
+  Cartesian product of discrete factors (such as intervals × packages × stage
+  counts × feeds or sites × fits) must justify why each factor is fully
+  enumerated. Default to the equation-oriented active-bound pattern:
+  - bound continuous variables to their significant range and optimize them;
+  - enumerate a discrete choice or neighboring interval only when the
+    continuous optimum hits an active bound or edge;
+  - scan ordered integers such as stage count with warm starts and a stopping
+    rule;
+  - run deep sensitivity and uncertainty studies at the selected design rather
+    than across every candidate.
+
+- **Always offer reductions.** Every time projection or run report names its
+  dominant cost family and the largest structural or scope reductions that
+  preserve the reported results at reporting precision, even when already
+  under budget.
+
+- **Research slow steps.** When one family or solver step dominates wall time,
+  investigate structural and numerical reductions—smooth reformulation,
+  continuous relaxation, warm starts, or decomposition—before accepting its
+  cost.
+
+Treat an expected or observed duration far beyond the least work the decision
+needs, or far beyond the probe estimate, as a defect to diagnose before
+launching or continuing the full run. Use bounded profiling to locate repeated
+work, avoidable rebuilds, or a costly numerical step. Reuse an engine or wheel
 already built for the current source and compatible build settings and
-environment.
+environment. Revise an estimate only with evidence; do not merely extend the
+wait or relax scientific checks. An unexpectedly slow run needs diagnosis even
+when its numerical result is useful; runtime alone does not invalidate that
+result.
 
-Revise the estimate only with evidence. Do not merely extend the wait or
-relax scientific checks. An unexpectedly slow run needs diagnosis even when
-its numerical result is useful; runtime alone does not invalidate that result.
+**Worked example (lithium-extraction campaign, #511).** Cutting an unjustified
+Cartesian product to active-bound expansion, warm-started early stage stops,
+representative feeds, the adopted fit, and deep studies at the selected design
+reduced wall time by roughly 240× with no loss to reported selections, costs,
+recoveries, or ranks:
+
+| Plan | Case count | Elapsed time |
+|---|---|---|
+| Cartesian product (intervals × packages × stages × feeds × fits) | 20,034 cases | 63 h / 43.4 h projected |
+| Active-bound expansion, early stop, deep studies at selected design | ~100 first starts | 10 min 50 s measured |
