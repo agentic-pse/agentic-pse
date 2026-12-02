@@ -11,11 +11,14 @@ pure-component corners, and both vapor-like and liquid-like trial phases — so
 an incipient phase split is not missed.
 
 **Reject trivial roots.** A flash solver can satisfy equal-fugacity equations
-with identical phase compositions ($y_i = x_i$) or identical densities and
-compressibilities. Check every converged split for distinct phase compositions
-and densities before accepting the phase assignment; if a split collapses onto
-the feed, run a TPD stability test to distinguish a true single phase from a
-trivial-root convergence failure.
+by collapsing two phases onto the same thermodynamic state — identical
+compositions and identical compressibility or density roots ($y_i = x_i$ and
+$Z^{\mathrm{V}} = Z^{\mathrm{L}}$ in $\phi$–$\phi$ flashes, or
+$x_i^{\mathrm{I}} = x_i^{\mathrm{II}}$ on the same activity-coefficient branch
+in liquid–liquid splits). Confirm that converged phases differ in composition
+or, at an azeotrope or pure-fluid saturation state, in density and
+compressibility; if a split collapses onto the feed state, run a TPD stability
+test to distinguish a true single phase from a trivial-root failure.
 
 **Check VLE, LLE, and VLLE splits by Gibbs energy.** For systems capable of
 liquid–liquid or vapor–liquid–liquid equilibria, run stability analysis on the
