@@ -38,9 +38,8 @@ landing-page handoff through web translators. Do not invent PDF URLs.
 
 Unattended acquisition works for open access and official APIs with working
 tokens and entitlement. Springer is verified through the Connector. Elsevier,
-Wiley, AIP and ACS web routes commonly need a human. The current Elsevier key is
-refused for Article Retrieval (support ticket **261006-005015**); the Wiley token
-is not yet configured. Elsevier's explicit key-configuration error skips that
+Wiley, AIP and ACS web routes commonly need a human. Elsevier's explicit
+key-configuration error skips that
 API; challenge responses and 429 still stop acquisition.
 
 PMC uses its official Cloud dataset and metadata-declared PDF, with the ID

@@ -204,15 +204,6 @@ One | Two | Three | Four | Five
         self.assertNotIn('print form', result)
         self.assertNotIn('roundoff-scale', result)
 
-
-    def test_accepted_pi_reference_passes_prose_check(self):
-        result = subprocess.run(
-            [sys.executable, str(PLUGIN / "scripts/workflow/check_prose.py"),
-             str(PLUGIN / "references/workflow/pse-pi-worker.md")],
-            text=True, capture_output=True, check=False,
-        )
-        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
-
     def test_prose_check_keeps_fitting_regression_and_ignores_link_targets(self):
         sys.path.insert(0, str(PLUGIN / "scripts/workflow"))
         from check_prose import violations
@@ -239,6 +230,34 @@ One | Two | Three | Four | Five
             "The linear regression tests failed.",
             "See [the manifest](results/table.csv).",
             "[^1]: The regression test failed.",
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            for index, text in enumerate(allowed + flagged):
+                path = Path(directory) / f"case{index}.md"
+                path.write_text(text + "\n", encoding="utf-8")
+                self.assertEqual(index >= len(allowed), bool(violations([path])), text)
+
+    def test_prose_check_inline_backticks_diagnostic_status_and_banned_advisories(self):
+        sys.path.insert(0, str(PLUGIN / "scripts/workflow"))
+        from check_prose import banned_rules, violations
+
+        advisory_terms = {rule["Avoid"] for rule in banned_rules() if rule["advisory"]}
+        for term in ("showcase", "boast", "garner", "multifaceted", "holistic", "meticulous"):
+            self.assertIn(term, advisory_terms)
+
+        allowed = [
+            "Run `curl API` to fetch the metadata.",
+            "Inspect `schema.json v2` before loading.",
+            "The solver status and returned result are recorded.",
+            "The termination status passed the tolerance check.",
+            "The exit flag and final result are logged.",
+        ]
+        flagged = [
+            "The API returned the value.",
+            "The schema changed.",
+            "The status passed.",
+            "The flag indicates success.",
+            "The route returned a complete result.",
         ]
         with tempfile.TemporaryDirectory() as directory:
             for index, text in enumerate(allowed + flagged):
@@ -316,11 +335,6 @@ One | Two | Three | Four | Five
             self.assertIn(phrase, normalized_workflow)
         self.assertNotIn("wait_threads", workflow)
         self.assertNotIn("send_message_to_thread", workflow)
-        build = yaml.safe_load((PLUGIN / "skills/build/SKILL.md").read_text().split("---", 2)[1])
-        self.assertIn("pse-pi-worker", build["metadata"]["pse-routing"]["conditional"])
-        for skill in ("diagnose", "analyze", "review"):
-            metadata = yaml.safe_load((PLUGIN / "skills" / skill / "SKILL.md").read_text().split("---", 2)[1])
-            self.assertNotIn("pse-pi-worker", metadata["metadata"]["pse-routing"]["conditional"])
         self.assertFalse((PLUGIN / "references/workflow/execution-modes.md").exists())
         setup = (PLUGIN / "skills/setup/SKILL.md").read_text()
         self.assertIn("PSE execution mode: direct.", setup)

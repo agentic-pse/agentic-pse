@@ -6,7 +6,6 @@ under the folder, and the old repositories are archived.
 
 - `pse-plugin/` owns the PSE plugin: skills, references, assets, packaging, and Setup.
 - `pse-zotero/` owns the source-linked research and scientific data companion.
-- `pse-pi/` owns the headless scientific worker runtime.
 - `.github/` owns the issue and pull request templates and the shared contributing and security files.
 
 Before changing a project, read its `AGENTS.md` when present and run its

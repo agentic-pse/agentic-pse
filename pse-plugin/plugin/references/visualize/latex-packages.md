@@ -51,7 +51,7 @@ already selected another route.
 | Pseudocode | `algorithmicx` with `algpseudocode` | Separates pseudocode syntax from float placement and is easy to adapt | Use `algorithm2e` only when its integrated ruled algorithm style is an explicit design choice. |
 | Data tables | `pgfplotstable` | Reuses retained tables across PGFPlots figures and typeset tables | Use `csvsimple` for row filtering or repeated text generation not owned by a plot. |
 | Molecular structures | `chemfig` | Document-native two-dimensional molecular drawings | Use an external reviewed vector figure when the structure is too complex or already authoritative elsewhere. |
-| Process diagrams | TikZ; `chemplants` for PFD symbols; `chempid` for P&IDs | Keeps the abstraction level explicit | Use `schemabloc` only when an existing control-diagram source already depends on it. |
+| Process diagrams | `pse:flowsheet` (Typst + CeTZ `process-symbols`) for process flowsheets and unit-model diagrams; TikZ for simple native schematics | Uses the shared vector process-symbol library with consistent stream and port conventions | Use `schemabloc` only when an existing control-diagram source already depends on it. |
 | Revision comparison | Git plus `latexdiff` | The source history remains authoritative and the comparison is generated | Use `changes` only for a required manual tracked-changes workflow. |
 
 For T1 venue classes under any engine, set Latin Modern sans and typewriter immediately after `\documentclass`:
@@ -201,8 +201,7 @@ resolved installation.
 | `standalone` | Conditional | Compile a reusable TikZ or PGFPlots source independently while keeping it embeddable. |
 | `adjustbox` | Conditional | Constrain, crop, rotate, or frame content that cannot be sized cleanly at its source. Do not use it to hide an unreadable table design. |
 | `chemfig` | Conditional | Draw two-dimensional molecular structures and reaction fragments. |
-| `chemplants` | Conditional PFD layer | Add chemical-process unit and stream symbols to a simplified process-flow diagram. |
-| `chempid` | Conditional P&ID layer | Add piping and instrumentation symbols when a real P&ID is required; validate the selected symbols and rendered result against project conventions. |
+| `pse:flowsheet` (Typst + CeTZ `process-symbols`) | Default process-diagram tool | Draw process flowsheets and unit-model diagrams with the shared `process-symbols` library and include the compiled PDF via `graphicx`; do not start new PFDs in `chemplants` or `chempid`. |
 | `schemabloc` | Existing-source exception | Maintain an established block-diagram source; new PSE diagrams normally use TikZ positioning and shapes directly. |
 | `svg` | External-tool workflow | Import an SVG only when the repository controls the Inkscape conversion step. Prefer a committed PDF for a portable journal build. |
 

@@ -7,7 +7,7 @@ numerical work, checked results, and a manuscript. Its research-to-manuscript
 handoff works with any simulator. Reviewers who did not produce the result
 check it, selected claims are recomputed independently from retained records,
 and the investigator approves the exact reviewed revision, its intended use,
-and its limits before the manuscript uses it. The plugin supplies 18 skills
+and its limits before the manuscript uses it. The plugin supplies 19 skills
 as `pse:<skill>` for Claude Code and Codex.
 
 ## Worked examples

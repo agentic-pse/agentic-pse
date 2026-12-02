@@ -8,7 +8,7 @@ metadata:
   pse-tags: "workflow"
   pse-routing:
     direct: [operating-model]
-    conditional: [scientific-projects, setup-maintenance, github-and-git, skill-families, analysis-sets]
+    conditional: [scientific-projects, setup-maintenance, analysis-sets]
 ---
 
 # Prepare a first scientific project

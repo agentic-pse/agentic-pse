@@ -39,12 +39,11 @@ directs. Each call adds one identified paper; finding papers belongs to
 [Zotero acquisition rules](https://github.com/tannerpolley/agentic-pse/blob/main/pse-zotero/ZOTERO_ACQUISITION.md)
 for route eligibility and publisher/browser boundaries.
 
-For metadata corrections and collection changes, preview each mutation, apply
-it without asking, and report what changed. For deletions, bibliography
-refreshes, and companion attachments, preview each mutation
-and use native approval immediately before applying it, including after a
-blanket deletion request. Return keys, locators, authority, and limitations to the
-invoking stage.
+For every other Zotero write — including metadata corrections, collection
+changes, deletions, bibliography refreshes, and companion attachments — preview
+each mutation, use native approval immediately before applying it (including
+after a blanket deletion request), and report what changed. Return keys,
+locators, authority, and limitations to the invoking stage.
 
 For PDF transcription, activate [mathpix-transcription](../../references/sources/mathpix-transcription.md)
 only when a transcription is needed.

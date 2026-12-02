@@ -43,16 +43,16 @@ authority other than the implementer, must approve the increase in the same
 task or issue before further additions.
 
 Keep the base and counting scope fixed across commits and resumptions. If an
-overrun is discovered late, disclose it and withhold Pass until approved or
+overrun is discovered late, disclose it and withhold Supported until approved or
 reduced. Preserve readable code, safeguards, and useful evidence: compression,
 comment stripping, unrelated deletion, and weaker checks cannot satisfy the
 budget. Staying below it proves neither correctness nor complete replacement.
 
 ## Produce the accounting evidence
 
-Build owns the one change-accounting run for work that changes executable code,
-tests, configuration, or scripts. Run it against the final tree and active base
-and include it in the Build handoff:
+When this reference is active (lifecycle replacement, path retirement, or an
+owner-set code budget), Build owns the one change-accounting run against the
+final tree and active base and includes it in the Build handoff:
 
 ```bash
 python3 scripts/workflow/change_accounting.py --repo <project-root> --base <base-ref>
@@ -97,21 +97,22 @@ reference methods, established domain libraries, required interfaces, and
 retained formats. Minimal code must preserve scientific meaning and visible
 failure behavior.
 
-## Reconcile the implementation before Pass
+## Reconcile the implementation before Supported
 
-Before Pass, compare the implementation with every acceptance condition, hard
-removal, and non-goal in the active issue. Passing numerical or interface
-checks cannot override a structural contradiction. Copied or renamed code
-counts as retained code when it preserves the displaced owner's
+Before returning Supported, compare the implementation with every acceptance
+condition, hard removal, and non-goal in the active issue. Passing numerical or
+interface checks cannot override a structural contradiction. Copied or renamed
+code counts as retained code when it preserves the displaced owner's
 responsibility or lifecycle.
 
 When the correction is clear, authorized, and inside the accepted issue,
-return Revise and continue through the existing Design and Build route without
-an unnecessary user stop. Preserve passing evidence whose claim and
-dependencies are unaffected. When correction would change ownership,
-mathematics, safeguards, scope, or an acceptance condition, name the exact
-contradiction and return Block or Revise to Design before implementation or a
-completion claim.
+return Not supported (or Revise during design readiness) and continue through
+the existing Design and Build route without an unnecessary user stop. Preserve
+passing evidence whose claim and dependencies are unaffected. When correction
+would change ownership, mathematics, safeguards, scope, or an acceptance
+condition, name the exact contradiction and return Not supported (or Block or
+Revise during design readiness) to Design before implementation or a completion
+claim.
 
 ## Semantic ownership pass
 
@@ -145,7 +146,7 @@ callees. Line accounting is composition evidence only. A material executable
 change is reviewed independently against an explicit merge base and one
 identified final commit or frozen tree; the reviewer did not implement it and
 uses primary source and execution evidence. Any implementation correction
-invalidates the prior post-implementation Pass; after the last correction,
+invalidates the prior delivered Supported verdict; after the last correction,
 Review repeats the complete semantic ownership pass.
 
 ## Review result
@@ -156,16 +157,21 @@ paths, and exact locations and reasons for any intentional retention. Renaming
 or wrapping the old owner is not retirement. If the owner set a ceiling, check
 it and any approved increase independently of the structural conclusion.
 
-- **Block:** unsupported science, numerical risk, unearned code surface, a
-  prohibited test, or disagreement with the active issue.
-- **Revise:** the objective remains valid, but Design must correct the accepted
-  implementation route before Build proceeds. Update the active issue when
-  ownership, mathematics, safeguards, scope, or required checks change.
-- **Pass:** the issue, implementation, evidence, retained tests, and selected
-  outputs agree for the stated use and domain.
+Use the shared [Review verdicts](../../skills/review/SKILL.md#claim-verdicts):
 
-Review reports exact findings and routes Block or Revise to Design. Design
-corrects the route and updates the active issue when its accepted decisions
-change. Build changes the implementation, Analyze regenerates affected
-evidence, and Review runs again. Apply [claim verdicts](../../skills/review/SKILL.md#claim-verdicts)
-to the delivered evidence.
+- **Design readiness (`Ready`, `Revise`, `Block`):** return **Block** for
+  unsupported science, numerical risk, unearned code surface, a prohibited
+  test, or disagreement with the active issue; return **Revise** when the
+  objective remains valid and Design must correct the accepted plan before
+  Build proceeds; return **Ready** when the plan is settled for Build.
+- **Delivered review (`Supported`, `Not supported`, `pending`):** return
+  **Supported** when the issue, implementation, evidence, retained tests, and
+  selected outputs agree for the stated use and domain; return **Not supported**
+  when unsupported science, numerical risk, unearned code surface, a prohibited
+  test, or structural disagreement remains; mark **pending** when unresolved
+  evidence prevents a decision.
+
+Review reports exact findings and routes required changes to the owning stage.
+Design updates the active issue when accepted ownership, mathematics,
+safeguards, scope, or required checks change. Build updates the implementation,
+Analyze regenerates affected evidence, and Review runs again.

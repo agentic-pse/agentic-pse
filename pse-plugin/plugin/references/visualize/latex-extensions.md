@@ -91,8 +91,7 @@ Typical routing additions are:
 | --- | --- | --- |
 | `tikzmark` | Selected annotation layer | Anchor an overlay to equations, table cells, or prose. Use `remember picture,overlay`, unique mark names, and enough LaTeX passes to resolve positions. |
 | `circuitikz` | Selected circuit layer | Draw electrical and electronic networks for instrumentation, sensors, and control hardware. Declare its voltage convention and use `siunitx` labels. |
-| `chemplants` | Selected simple PFD layer | Draw unit operations and streams when its UNICHIM-influenced symbols match the project convention. Define any project deviations. Preflight its `hobby` dependency. |
-| `chempid` | Selected P&ID candidate | Draw piping and instrumentation symbols for a real P&ID. Check each symbol against the project's governing convention, preflight its `import` dependency, and review the newer package on the exact document class. |
+| `pse:flowsheet` (Typst + CeTZ `process-symbols`) | Default process-diagram tool | Route process flowsheets and unit-model diagrams to `pse:flowsheet` and embed the compiled vector PDF instead of using `chemplants` or `chempid`. |
 | `forest` | Conditional hierarchy layer | Draw compact rooted trees for model, solver, decision, or decomposition hierarchies. Use built-in graph drawing for a general network rather than forcing it into a tree. |
 | `chemfig` | Selected molecular layer | Draw two-dimensional molecular structures; it is not a process-diagram package. |
 | `standalone` | Selected reuse layer | Compile a reusable figure with the real preamble and embed the same source in reports and Beamer. |

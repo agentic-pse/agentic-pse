@@ -243,8 +243,7 @@ uv run pse-zotero acquire <DOI-or-article-URL> --collection <key-or-name> --rout
 
 Unattended acquisition works for open access through Unpaywall and PMC Cloud,
 and through the official Elsevier/Wiley APIs when your token and entitlement
-work. The current Elsevier key is refused for Article Retrieval; support ticket
-**261006-005015** is open. The Wiley token is not yet configured.
+are configured (`doctor --json` reports local token availability).
 
 The browser route uses the official Connector in everyday Chrome, with one
 normal window created unfocused. Springer is verified; Elsevier, Wiley, AIP and

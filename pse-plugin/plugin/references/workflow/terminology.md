@@ -55,10 +55,11 @@ owns a correction after a supporting tool or review.
 _Avoid_: implying that every stage is mandatory or that a tool creates a new
 stage.
 
-**Review Pass**:
-Reviewer advice that the active issue, implementation, evidence, claims,
-and selected outputs support the identified use within the stated
-limitations. It is not universal certification or investigator promotion.
+**Review verdict**:
+Independent reviewer advice using `Ready`, `Revise`, or `Block` for design
+readiness and `Supported`, `Not supported`, or `pending` for delivered results
+and capabilities within their stated use and limitations. A `Supported` verdict
+is not universal certification or investigator promotion.
 
 ## Scientific work
 

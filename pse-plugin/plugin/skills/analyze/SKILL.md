@@ -8,7 +8,7 @@ metadata:
   pse-tags: "workflow"
   pse-routing:
     direct: [operating-model, scientific-method]
-    conditional: [numerical-testing, failure-triage, analysis-sets, flowsheets]
+    conditional: [numerical-testing, failure-triage, analysis-sets, flowsheets, zotero-companion, snakemake]
 ---
 
 # Analyze results

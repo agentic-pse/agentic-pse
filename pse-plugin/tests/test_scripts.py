@@ -76,19 +76,32 @@ class ScriptBehaviorTests(unittest.TestCase):
             result = self.run_script('plugin/scripts/workflow/install_pse_hooks.py', '--home', str(root / 'home'), '--repo', str(root), '--agent', 'claude')
             self.assertEqual(0, result.returncode, result.stdout + result.stderr)
             hook = root / 'home/.local/share/pse/hooks/pse-test-gate.py'
+            transcript = root / 'session.jsonl'
+            def record_writes(*paths: Path):
+                transcript.write_text("\n".join(json.dumps(
+                    {"type": "assistant", "cwd": str(root), "message": {"content": [
+                        {"type": "tool_use", "name": "Write", "input": {"file_path": str(path), "content": ""}}]}}
+                ) for path in paths) + "\n", encoding="utf-8")
             def event(name):
+                payload = {'cwd': str(root), 'session_id': 'installed', 'stop_hook_active': True}
+                if name == 'Stop':
+                    payload['transcript_path'] = str(transcript)
                 result = subprocess.run([sys.executable, str(hook), name], cwd=root,
-                    input=json.dumps({'cwd': str(root), 'session_id': 'installed', 'stop_hook_active': True}), text=True, capture_output=True)
+                    input=json.dumps(payload), text=True, capture_output=True)
                 self.assertEqual(0, result.returncode, result.stderr)
                 return json.loads(result.stdout) if result.stdout else {}
             event('SessionStart')
             (root / 'plot.py').write_text('ax.set_title("F2")')
             (root / 'deck.pptx').write_bytes(b'bad archive')
+            record_writes(root / 'plot.py', root / 'deck.pptx')
             result = event('Stop')
             self.assertNotIn('decision', result)
             self.assertIn("run/fit label 'F2'", result['systemMessage'])
             self.assertIn('deck.pptx: incomplete scan:', result['systemMessage'])
-            (root / 'paper.md').write_text('The schema changed with A1.')
+            (root / 'analyses').mkdir()
+            paper = root / 'analyses/paper.md'
+            paper.write_text('The schema changed with A1.')
+            record_writes(root / 'plot.py', root / 'deck.pptx', paper)
             result = event('Stop')
             self.assertEqual('block', result.get('decision'))
             self.assertIn('schema', result['reason'])
@@ -201,6 +214,13 @@ class ScriptBehaviorTests(unittest.TestCase):
                     self.assertIn("confirmed agent role: numerical scientist", text)
                     self.assertIn("PSE skill routing", text)
 
+    def write_claude_transcript(self, path: Path, cwd: Path, files: list[Path]) -> Path:
+        path.write_text("\n".join(json.dumps(
+            {"type": "assistant", "cwd": str(cwd), "message": {"content": [
+                {"type": "tool_use", "name": "Write", "input": {"file_path": str(item), "content": ""}}]}}
+        ) for item in files) + "\n", encoding="utf-8")
+        return path
+
     def test_prose_check_follows_worktree_edits_not_merged_text(self):
         git = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com"]
         with tempfile.TemporaryDirectory() as directory:
@@ -214,20 +234,26 @@ class ScriptBehaviorTests(unittest.TestCase):
             self.run_hook(project, "SessionStart", source="startup")
 
             # Reviewed text merged upstream and pulled into the main checkout is not this session's writing.
-            (project / "merged.md").write_text("The schema is fixed.\n", encoding="utf-8")
-            subprocess.run([*git, "add", "merged.md"], cwd=project, check=True)
+            (project / "analyses").mkdir(exist_ok=True)
+            (project / "analyses/merged.md").write_text("The schema is fixed.\n", encoding="utf-8")
+            subprocess.run([*git, "add", "analyses/merged.md"], cwd=project, check=True)
             subprocess.run([*git, "commit", "-qm", "merged"], cwd=project, check=True)
             subprocess.run(["git", "push", "-q", "origin", "main"], cwd=project, check=True)
             subprocess.run(["git", "fetch", "-q", "origin"], cwd=project, check=True)
-            merged = self.run_hook(project, "Stop", stop_hook_active=True, last_assistant_message="Done.")
+            transcript = self.write_claude_transcript(Path(directory) / "session.jsonl", project, [project / "analyses/merged.md"])
+            merged = self.run_hook(project, "Stop", stop_hook_active=True, last_assistant_message="Done.",
+                                   transcript_path=str(transcript))
             self.assertNotIn("merged.md", json.dumps(merged))
 
             # The same wording written in a lane's worktree is the live edit and is checked there.
             lane = Path(directory) / "lane"
             subprocess.run(["git", "worktree", "add", "-q", "-b", "lane", str(lane)], cwd=project, check=True)
-            (lane / "notes.md").write_text("The schema changed.\n", encoding="utf-8")
-            (lane / "shell.md").write_text("The schema moved.\n", encoding="utf-8")
-            live = self.run_hook(project, "Stop", stop_hook_active=True, last_assistant_message="Done.")
+            (lane / "analyses").mkdir(exist_ok=True)
+            (lane / "analyses/notes.md").write_text("The schema changed.\n", encoding="utf-8")
+            (lane / "analyses/shell.md").write_text("The schema moved.\n", encoding="utf-8")
+            self.write_claude_transcript(transcript, lane, [lane / "analyses/notes.md", lane / "analyses/shell.md"])
+            live = self.run_hook(project, "Stop", stop_hook_active=True, last_assistant_message="Done.",
+                                 transcript_path=str(transcript))
             self.assertEqual("block", live.get("decision"))
             self.assertIn("notes.md", live["reason"])
             self.assertNotIn("merged.md", live["reason"])
@@ -239,8 +265,9 @@ class ScriptBehaviorTests(unittest.TestCase):
             project.mkdir()
             self.hook_fixture(project, "tool")  # local-only: no origin, no upstream
             subprocess.run([*git, "switch", "-q", "-c", "other"], cwd=project, check=True)
-            (project / "other.md").write_text("The schema is older work.\n", encoding="utf-8")
-            subprocess.run([*git, "add", "other.md"], cwd=project, check=True)
+            (project / "analyses").mkdir(exist_ok=True)
+            (project / "analyses/other.md").write_text("The schema is older work.\n", encoding="utf-8")
+            subprocess.run([*git, "add", "analyses/other.md"], cwd=project, check=True)
             subprocess.run([*git, "commit", "-qm", "other"], cwd=project, check=True)
             subprocess.run([*git, "switch", "-q", "main"], cwd=project, check=True)
             broken = Path(directory) / "broken"
@@ -251,17 +278,22 @@ class ScriptBehaviorTests(unittest.TestCase):
             # Reviewing an existing branch in a new worktree does not attribute its prose to the session.
             review = Path(directory) / "review"
             subprocess.run(["git", "worktree", "add", "-q", str(review), "other"], cwd=project, check=True)
-            checked_out = self.run_hook(project, "Stop", stop_hook_active=True, last_assistant_message="Done.")
+            transcript = self.write_claude_transcript(Path(directory) / "session.jsonl", review, [review / "analyses/other.md"])
+            checked_out = self.run_hook(project, "Stop", stop_hook_active=True, last_assistant_message="Done.",
+                                        transcript_path=str(transcript))
             self.assertNotIn("other.md", json.dumps(checked_out))
 
             # A lane's committed edit is still this session's writing, and a broken checkout is skipped.
             lane = Path(directory) / "lane"
             subprocess.run(["git", "worktree", "add", "-q", "-b", "lane", str(lane)], cwd=project, check=True)
-            (lane / "notes.md").write_text("The schema changed.\n", encoding="utf-8")
-            (lane / "shell.md").write_text("The schema moved.\n", encoding="utf-8")
-            subprocess.run([*git, "add", "notes.md"], cwd=lane, check=True)
+            (lane / "analyses").mkdir(exist_ok=True)
+            (lane / "analyses/notes.md").write_text("The schema changed.\n", encoding="utf-8")
+            (lane / "analyses/shell.md").write_text("The schema moved.\n", encoding="utf-8")
+            subprocess.run([*git, "add", "analyses/notes.md"], cwd=lane, check=True)
             subprocess.run([*git, "commit", "-qm", "lane"], cwd=lane, check=True)
-            committed = self.run_hook(project, "Stop", stop_hook_active=True, last_assistant_message="Done.")
+            self.write_claude_transcript(transcript, lane, [lane / "analyses/notes.md", lane / "analyses/shell.md"])
+            committed = self.run_hook(project, "Stop", stop_hook_active=True, last_assistant_message="Done.",
+                                      transcript_path=str(transcript))
             self.assertEqual("block", committed.get("decision"))
             self.assertIn("notes.md", committed["reason"])
             self.assertNotIn("unavailable", json.dumps(committed))
@@ -276,32 +308,33 @@ class ScriptBehaviorTests(unittest.TestCase):
             self.run_hook(project, "SessionStart", source="startup")
             for checkout in (lane, other):
                 subprocess.run(["git", "worktree", "add", "-q", "-b", checkout.name, str(checkout)], cwd=project, check=True)
-            (lane / "notes.md").write_text("The schema changed.\n", encoding="utf-8")
-            (lane / "shell.md").write_text("The schema moved.\n", encoding="utf-8")
+                (checkout / "analyses").mkdir(exist_ok=True)
+            (lane / "analyses/notes.md").write_text("The schema changed.\n", encoding="utf-8")
+            (lane / "analyses/shell.md").write_text("The schema moved.\n", encoding="utf-8")
             # Another session commits prose in a sibling worktree after this session started.
-            (other / "other.md").write_text("The schema is another session's.\n", encoding="utf-8")
-            subprocess.run([*git, "add", "other.md"], cwd=other, check=True)
+            (other / "analyses/other.md").write_text("The schema is another session's.\n", encoding="utf-8")
+            subprocess.run([*git, "add", "analyses/other.md"], cwd=other, check=True)
             subprocess.run([*git, "commit", "-qm", "other"], cwd=other, check=True)
 
             claude = root / "claude.jsonl"
             claude.write_text("\n".join(json.dumps(record) for record in (
                 {"type": "assistant", "cwd": str(project), "message": {"content": [
-                    {"type": "tool_use", "name": "Write", "input": {"file_path": str(lane / "notes.md"), "content": "The schema changed.\n"}}]}},
+                    {"type": "tool_use", "name": "Write", "input": {"file_path": str(lane / "analyses/notes.md"), "content": "The schema changed.\n"}}]}},
                 {"type": "assistant", "cwd": str(project), "message": {"content": [
-                    {"type": "tool_use", "name": "Bash", "input": {"command": f"python3 check_prose.py {other / 'other.md'}"}}]}},
+                    {"type": "tool_use", "name": "Bash", "input": {"command": f"python3 check_prose.py {other / 'analyses/other.md'}"}}]}},
                 {"type": "assistant", "cwd": str(lane), "message": {"content": [
-                    {"type": "tool_use", "name": "Bash", "input": {"command": "cat > shell.md <<'EOF'\nThe schema moved.\nEOF"}}]}},
+                    {"type": "tool_use", "name": "Bash", "input": {"command": "cat > analyses/shell.md <<'EOF'\nThe schema moved.\nEOF"}}]}},
             )) + "\n", encoding="utf-8")
             codex = root / "rollout.jsonl"
             codex.write_text("\n".join(json.dumps(record) for record in (
                 {"type": "turn_context", "payload": {"cwd": str(lane)}},
                 {"type": "response_item", "payload": {"type": "custom_tool_call", "name": "exec", "input":
-                    'text(await tools.apply_patch("*** Begin Patch\\n*** Add File: notes.md\\n+The schema changed.\\n*** End Patch"))'}},
+                    'text(await tools.apply_patch("*** Begin Patch\\n*** Add File: analyses/notes.md\\n+The schema changed.\\n*** End Patch"))'}},
                 {"type": "response_item", "payload": {"type": "message", "role": "user", "content": [
-                    {"type": "input_text", "text": f"*** Begin Patch\n*** Update File: {other / 'other.md'}\n"}]}},
+                    {"type": "input_text", "text": f"*** Begin Patch\n*** Update File: {other / 'analyses/other.md'}\n"}]}},
                 {"type": "turn_context", "payload": {"cwd": str(project)}},
                 {"type": "response_item", "payload": {"type": "custom_tool_call", "name": "exec", "input":
-                    f'text(await tools.exec_command({{cmd: "cat > shell.md <<\'EOF\'\\nThe schema moved.\\nEOF", workdir: "{lane}"}}))'}},
+                    f'text(await tools.exec_command({{cmd: "cat > analyses/shell.md <<\'EOF\'\\nThe schema moved.\\nEOF", workdir: "{lane}"}}))'}},
             )) + "\n", encoding="utf-8")
 
             for host, transcript in (("claude", claude), ("codex", codex)):
@@ -317,7 +350,8 @@ class ScriptBehaviorTests(unittest.TestCase):
             with self.subTest(host="no transcript"):
                 fallback = self.run_hook(project, "Stop", stop_hook_active=True, last_assistant_message="Done.",
                                          transcript_path=str(root / "missing.jsonl"))
-                self.assertIn("other.md", fallback["reason"])
+                self.assertNotIn("decision", fallback)
+                self.assertNotIn("other.md", json.dumps(fallback))
                 self.assertIn("could not read this session's transcript", fallback.get("systemMessage", ""))
 
     def test_session_checks_follow_a_move_into_a_worktree_and_name_each_test_change_once(self):
@@ -340,12 +374,13 @@ class ScriptBehaviorTests(unittest.TestCase):
             self.run_hook(lane, "UserPromptSubmit", prompt="Continue in the lane.")
             (lane / "tests").mkdir()
             (lane / "tests/test_flash.py").write_text("def test_flash(): pass\n", encoding="utf-8")
-            (lane / "notes.md").write_text("The schema changed.\n", encoding="utf-8")
+            (lane / "analyses").mkdir()
+            (lane / "analyses/notes.md").write_text("The schema changed.\n", encoding="utf-8")
             # The transcript shows the prose write; tests are reported however they were written.
             transcript = Path(directory) / "claude.jsonl"
             transcript.write_text("\n".join(json.dumps(record) for record in (
                 {"type": "assistant", "cwd": str(lane), "message": {"content": [
-                    {"type": "tool_use", "name": "Write", "input": {"file_path": str(lane / "notes.md"), "content": ""}}]}},
+                    {"type": "tool_use", "name": "Write", "input": {"file_path": str(lane / "analyses/notes.md"), "content": ""}}]}},
                 {"type": "assistant", "cwd": str(lane), "message": {"content": [
                     {"type": "tool_use", "name": "Bash", "input": {"command": "cat > tests/test_flash.py <<'EOF'\nEOF"}}]}},
             )) + "\n", encoding="utf-8")
@@ -358,14 +393,31 @@ class ScriptBehaviorTests(unittest.TestCase):
             self.assertNotIn("deleted", first.get("systemMessage", ""))
 
             # A reported change is not repeated; a later edit to the same test is.
-            (lane / "notes.md").unlink()
-            quiet = self.run_hook(lane, "Stop", stop_hook_active=True, last_assistant_message="Done.")
+            (lane / "analyses/notes.md").unlink()
+            quiet = self.run_hook(lane, "Stop", stop_hook_active=True, last_assistant_message="Done.",
+                                  transcript_path=str(transcript))
             self.assertNotIn("tests", quiet.get("systemMessage", ""))
             (lane / "tests/test_flash.py").write_text("def test_flash(): assert True\n", encoding="utf-8")
-            again = self.run_hook(lane, "Stop", stop_hook_active=True, last_assistant_message="Done.")
+            again = self.run_hook(lane, "Stop", stop_hook_active=True, last_assistant_message="Done.",
+                                  transcript_path=str(transcript))
             self.assertIn("PSE: tests changed tests/test_flash.py.", again.get("systemMessage", ""))
+            # Committing the already-reported content does not repeat it; a later committed edit is caught.
+            subprocess.run(["git", "add", "tests/test_flash.py"], cwd=lane, check=True)
+            subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "flash"],
+                           cwd=lane, check=True)
+            committed_same = self.run_hook(lane, "Stop", stop_hook_active=True, last_assistant_message="Done.",
+                                           transcript_path=str(transcript))
+            self.assertNotIn("tests", committed_same.get("systemMessage", ""))
+            (lane / "tests/test_flash.py").write_text("def test_flash(): assert 1 == 1\n", encoding="utf-8")
+            subprocess.run(["git", "add", "tests/test_flash.py"], cwd=lane, check=True)
+            subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "flash2"],
+                           cwd=lane, check=True)
+            committed_edit = self.run_hook(lane, "Stop", stop_hook_active=True, last_assistant_message="Done.",
+                                           transcript_path=str(transcript))
+            self.assertIn("PSE: tests changed tests/test_flash.py.", committed_edit.get("systemMessage", ""))
             (lane / "tests/test_flash.py").unlink()
-            removed = self.run_hook(lane, "Stop", stop_hook_active=True, last_assistant_message="Done.")
+            removed = self.run_hook(lane, "Stop", stop_hook_active=True, last_assistant_message="Done.",
+                                    transcript_path=str(transcript))
             self.assertIn("PSE: tests deleted tests/test_flash.py.", removed.get("systemMessage", ""))
 
     def test_prose_check_reads_glossary_terms_and_avoid_lists_with_scope(self):
@@ -395,12 +447,15 @@ class ScriptBehaviorTests(unittest.TestCase):
             self.assertIn("GLOSSARY.md", avoided.stdout)
             inside.write_text("The schema is fixed.\n")
             self.run_hook(project, "SessionStart", source="startup")
-            accepted_stop = self.run_hook(project, "Stop", stop_hook_active=True)
-            self.assertIn("report.md", accepted_stop["reason"])
-            self.assertNotIn(str(inside), accepted_stop["reason"])
-            self.assertNotIn("GLOSSARY.md", accepted_stop["reason"])
+            transcript = self.write_claude_transcript(project / "session.jsonl", project, [inside, outside])
+            accepted_stop = self.run_hook(project, "Stop", stop_hook_active=True, transcript_path=str(transcript))
+            self.assertNotIn("decision", accepted_stop)
+            self.assertIn("report.md", accepted_stop.get("systemMessage", ""))
+            self.assertNotIn(str(inside), accepted_stop.get("systemMessage", ""))
+            self.assertNotIn("GLOSSARY.md", accepted_stop.get("systemMessage", ""))
             inside.write_text("The classification token changed.\n")
-            avoided_stop = self.run_hook(project, "Stop", stop_hook_active=True)
+            avoided_stop = self.run_hook(project, "Stop", stop_hook_active=True, transcript_path=str(transcript))
+            self.assertEqual("block", avoided_stop.get("decision"))
             self.assertIn("classification token", avoided_stop["reason"])
             self.assertIn("GLOSSARY.md", avoided_stop["reason"])
 
@@ -451,9 +506,144 @@ class ScriptBehaviorTests(unittest.TestCase):
             checked = self.run_script(checker, str(outside), cwd=root)
             self.assertEqual(1, checked.returncode, checked.stdout + checked.stderr)
             self.assertIn("avoid 'schema'", checked.stdout)
-            stop = self.run_hook(root, "Stop", stop_hook_active=True)
-            self.assertIn("avoid 'schema'", stop["reason"])
+            transcript = self.write_claude_transcript(root / "session.jsonl", root, [outside])
+            stop = self.run_hook(root, "Stop", stop_hook_active=True, transcript_path=str(transcript))
+            self.assertNotIn("decision", stop)
+            self.assertIn("avoid 'schema'", stop.get("systemMessage", ""))
             self.assertNotIn("unavailable", json.dumps(stop))
+
+    def test_stop_hook_scopes_scientific_prose_blocking_and_ordinary_doc_advisories(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.hook_fixture(root, "tool")
+            self.run_hook(root, "SessionStart", source="startup")
+            transcript = root / "session.jsonl"
+
+            # Ordinary repo docs outside docs/scientific/ and analyses/ warn without blocking.
+            for name in ("README.md", "AGENTS.md", "docs/guide.md"):
+                target = root / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text("The schema changed.\n", encoding="utf-8")
+                self.write_claude_transcript(transcript, root, [target])
+                result = self.run_hook(root, "Stop", stop_hook_active=True, transcript_path=str(transcript))
+                with self.subTest(ordinary=name):
+                    self.assertNotIn("decision", result)
+                    self.assertIn("avoid 'schema'", result.get("systemMessage", ""))
+                target.unlink()
+
+            # Scientific prose (.tex, .qmd, docs/scientific/**/*.md, analyses/**/*.md) blocks.
+            for name in ("paper.tex", "study.qmd", "docs/scientific/notes.md", "analyses/exp1/summary.md"):
+                target = root / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text("The schema changed.\n", encoding="utf-8")
+                self.write_claude_transcript(transcript, root, [target])
+                result = self.run_hook(root, "Stop", stop_hook_active=True, transcript_path=str(transcript))
+                with self.subTest(scientific=name):
+                    self.assertEqual("block", result.get("decision"))
+                    self.assertIn("avoid 'schema'", result.get("reason", ""))
+                target.unlink()
+
+    def test_install_pse_hooks_respects_agent_config_env_when_home_is_omitted(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            project = root / "repo"
+            self.hook_fixture(project, "tool")
+            fake_home = root / "home"
+            fake_home.mkdir()
+            codex_dir = root / "custom-codex"
+            claude_dir = root / "custom-claude"
+            env = {
+                **os.environ,
+                "HOME": str(fake_home),
+                "CODEX_HOME": str(codex_dir),
+                "CLAUDE_CONFIG_DIR": str(claude_dir),
+            }
+            installer = [sys.executable, str(ROOT / "plugin/scripts/workflow/install_pse_hooks.py")]
+
+            for agent, expected_file in (
+                ("codex", codex_dir / "hooks.json"),
+                ("claude", claude_dir / "settings.json"),
+            ):
+                with self.subTest(agent=agent):
+                    added = subprocess.run([*installer, "--agent", agent, "--user"],
+                                           cwd=project, env=env, text=True, capture_output=True, check=False)
+                    self.assertEqual(0, added.returncode, added.stderr)
+                    self.assertTrue(expected_file.is_file(), added.stdout + added.stderr)
+                    self.assertFalse((fake_home / (".codex/hooks.json" if agent == "codex" else ".claude/settings.json")).exists())
+
+                    diag = subprocess.run([*installer, "--agent", agent, "--diagnose", "--repo", str(project)],
+                                          cwd=project, env=env, text=True, capture_output=True, check=False)
+                    self.assertEqual(0, diag.returncode, diag.stderr)
+                    report = json.loads(diag.stdout)[0]
+                    sources = {entry["path"]: entry for entry in report["configuration_sources"]}
+                    self.assertIn(str(expected_file.resolve()), sources)
+                    self.assertTrue(sources[str(expected_file.resolve())]["exists"])
+
+                    removed = subprocess.run([*installer, "--agent", agent, "--remove", "--user"],
+                                             cwd=project, env=env, text=True, capture_output=True, check=False)
+                    self.assertEqual(0, removed.returncode, removed.stderr)
+                    self.assertEqual({"hooks": {}} if agent == "claude" else {"hooks": {}, "description": json.loads(expected_file.read_text())["description"]},
+                                     json.loads(expected_file.read_text()))
+
+            # Explicit --home isolates from CODEX_HOME / CLAUDE_CONFIG_DIR.
+            explicit_home = root / "explicit-home"
+            explicit = subprocess.run([*installer, "--agent", "claude", "--user", "--home", str(explicit_home)],
+                                      cwd=project, env=env, text=True, capture_output=True, check=False)
+            self.assertEqual(0, explicit.returncode, explicit.stderr)
+            self.assertTrue((explicit_home / ".claude/settings.json").is_file())
+
+    def test_check_latex_toolchain_accepts_system_texlive_and_tinytex(self):
+        checker = ROOT / "plugin/scripts/visualize/check-latex-toolchain.sh"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fake_home = root / "home"
+            tinytex = fake_home / ".TinyTeX"
+            tinytex_bin = tinytex / "bin"
+            system_texmf = root / "usr/share/texlive"
+            system_bin = root / "usr/bin"
+            for folder in (tinytex_bin, system_texmf, system_bin):
+                folder.mkdir(parents=True)
+
+            def make_bin(folder: Path, texmf_root: Path) -> None:
+                (folder / "quarto").write_text("#!/usr/bin/env bash\necho 1.6.0\n")
+                (folder / "kpsewhich").write_text(
+                    "#!/usr/bin/env bash\n"
+                    f'if [[ "${{1:-}}" == "-var-value=TEXMFROOT" ]]; then echo "{texmf_root}"; exit 0; fi\n'
+                    'echo "/fake/$1"\n'
+                )
+                (folder / "lualatex").write_text("#!/usr/bin/env bash\necho 'This is LuaHBTeX, Version 1.18.0'\n")
+                for tool in ("latexmk", "biber", "dvilualatex", "dvisvgm"):
+                    (folder / tool).write_text("#!/usr/bin/env bash\nexit 0\n")
+                for tool in ("quarto", "kpsewhich", "lualatex", "latexmk", "biber", "dvilualatex", "dvisvgm"):
+                    (folder / tool).chmod(0o755)
+
+            make_bin(system_bin, system_texmf)
+            make_bin(tinytex_bin, tinytex)
+
+            with self.subTest(distribution="system TeX Live"):
+                env = {**os.environ, "HOME": str(fake_home), "PATH": f"{system_bin}:/usr/bin:/bin"}
+                result = subprocess.run(["bash", str(checker)], env=env, text=True, capture_output=True, check=False)
+                self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+                self.assertIn("PSE LaTeX toolchain ready", result.stdout)
+                self.assertIn(f"distribution: TeX Live ({system_texmf})", result.stdout)
+
+            with self.subTest(distribution="TinyTeX"):
+                env = {**os.environ, "HOME": str(fake_home), "PATH": f"{tinytex_bin}:/usr/bin:/bin"}
+                result = subprocess.run(["bash", str(checker)], env=env, text=True, capture_output=True, check=False)
+                self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+                self.assertIn("PSE LaTeX toolchain ready", result.stdout)
+                self.assertIn(f"distribution: TinyTeX ({tinytex})", result.stdout)
+
+            with self.subTest(distribution="mixed TeX Live and TinyTeX"):
+                mixed_bin = root / "mixed-bin"
+                mixed_bin.mkdir()
+                make_bin(mixed_bin, system_texmf)
+                (mixed_bin / "lualatex").unlink()
+                (mixed_bin / "lualatex").symlink_to(tinytex_bin / "lualatex")
+                env = {**os.environ, "HOME": str(fake_home), "PATH": f"{mixed_bin}:/usr/bin:/bin"}
+                result = subprocess.run(["bash", str(checker)], env=env, text=True, capture_output=True, check=False)
+                self.assertNotEqual(0, result.returncode)
+                self.assertIn("resolves inside TinyTeX", result.stderr)
 
     def test_user_registration_is_added_and_removed_without_touching_other_settings(self):
         with tempfile.TemporaryDirectory() as directory:

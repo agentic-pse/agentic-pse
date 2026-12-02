@@ -120,9 +120,9 @@ recognized PSE registrations, keeps each handler's `statusMessage`, remains
 safe to repeat, and keeps the four `SessionStart`, `SubagentStart`,
 `UserPromptSubmit`, and `Stop` events. `SessionStart` supplies the full stance
 and skill routing on startup, resume, clear, and compaction. Subagent entry gets the stance and routing; user prompts get
-only prompt-specific skill routing. The semantic Stop review runs after every
-turn that ends with a message. Prose checks and the
-test-file advisory still run at every Stop. A changed installed runtime requires
+only prompt-specific skill routing. At Stop, the hook checks terminology on
+scientific prose this session wrote, reports advisories on other prose edits,
+and reports test-file changes. A changed installed runtime requires
 the explicit `--replace-runtime` guard. Plugin discovery, native registration,
 enabled state, active-session loading, trust, and observed hook execution are
 separate claims; installed files and registrations do not prove host trust or
