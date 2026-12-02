@@ -15,12 +15,14 @@ from typing import Iterable
 try:
     from .pse_hook_common import (
         AGENT_ROLE_DECLARATION, DECLARATION_LINE, HEADING, ROLE_VALUES,
-        agent_role_state, glossary_paths, has_source, read_glossaries, repository_role, role_state,
+        agent_role_state, glossary_paths, has_source, markdown_tables,
+        read_glossaries, repository_role, role_state,
     )
 except ImportError:
     from pse_hook_common import (
         AGENT_ROLE_DECLARATION, DECLARATION_LINE, HEADING, ROLE_VALUES,
-        agent_role_state, glossary_paths, has_source, read_glossaries, repository_role, role_state,
+        agent_role_state, glossary_paths, has_source, markdown_tables,
+        read_glossaries, repository_role, role_state,
     )
 
 
@@ -45,6 +47,26 @@ OPTIONAL = {
     "formulation": "formulation.md", "methods": "methods.md", "evidence": "evidence.md",
     "decisions": "decisions/README.md", "writing": "writing/STYLE.md", "writing-rules": "writing/RULES.md",
 }
+CLAUDE_IMPORT_RE = re.compile(r"(?m)^[ \t]*@(?:\./)?AGENTS\.md[ \t]*$")
+MANAGED_EXCLUDE_PATHS = frozenset({
+    "AGENTS.md", "CLAUDE.md", "docs/scientific", ".codex/hooks.json", ".claude/settings.json",
+})
+HOOK_CONFIG_PATHS = (".codex/hooks.json", ".claude/settings.json")
+CONTEXT_PLACEHOLDER_PATTERNS = (
+    ("unfilled scientific question stub", re.compile(r"(?i)State the scientific question,\s*intended decision or use")),
+    ("unfilled scientific question stub", re.compile(r"(?im)^[ \t]*State the scientific question\b")),
+    ("unfilled owners stub", re.compile(r"(?i)Name the accountable owners for the scientific question")),
+    ("unfilled source authority stub", re.compile(r"(?i)Name the source hierarchy and exact location of project-approved")),
+    ("unfilled claim boundaries stub", re.compile(r"(?i)State supported (?:uses|regimes),\s*excluded phenomena,\s*validity limits")),
+    ("unfilled agent role instruction stub", re.compile(r"(?i)Setup records one `agent role: <discipline and specialization>` line here")),
+    ("unfilled package scope stub", re.compile(r"(?i)State the package purpose,\s*supported physical or numerical domain")),
+    ("unfilled equations stub", re.compile(r"(?i)Name the governing equations,\s*reference states,\s*units,\s*bases")),
+    ("unfilled tool owners stub", re.compile(r"(?i)Name the accountable owners for equations,\s*numerical kernels")),
+)
+PLACEHOLDER_CELL_RE = re.compile(r"(?i)^(?:-+|—+|\.{2,}|<[^>]+>|tbd|todo|n/a|\(none\)|placeholder)$")
+RETAINED_RECORDS_HEADING_RE = re.compile(r"(?mi)^#{2,3}[ \t]+Retained source records\b[^\n]*$")
+SNAKEMAKE_HEADING_RE = re.compile(r"(?mi)^#{2,3}[ \t]+[^\n]*snakemake[^\n]*$")
+SNAKEMAKE_DECL_RE = re.compile(r"(?mi)^[ \t]*snakemake(?:[ \t]+(?:adoption|deferral|workflow))?[ \t]*:[^\n]*$")
 
 
 class SetupError(RuntimeError):
@@ -358,13 +380,439 @@ def apply_reconciliation(repo: Path, plan: dict, role: str, agent_role_value: st
     }
 
 
+def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(["git", *args], cwd=repo, text=True, capture_output=True, check=False)
+
+
+def dirty_tracked_files(repo: Path) -> list[str]:
+    """Return tracked files with uncommitted edits (staged or unstaged)."""
+    result = _git(repo, "status", "--porcelain", "--untracked-files=no")
+    if result.returncode != 0:
+        return []
+    dirty: list[str] = []
+    for line in result.stdout.splitlines():
+        if not line.strip():
+            continue
+        entry = line[3:].strip()
+        if " -> " in entry:
+            entry = entry.split(" -> ", 1)[1].strip()
+        if entry:
+            dirty.append(entry)
+    return dirty
+
+
+def is_git_tracked(repo: Path, rel_path: str) -> bool:
+    return _git(repo, "ls-files", "--error-unmatch", "--", rel_path).returncode == 0
+
+
+def git_exclude_path(repo: Path) -> Path | None:
+    result = _git(repo, "rev-parse", "--git-path", "info/exclude")
+    if result.returncode == 0 and result.stdout.strip():
+        candidate = Path(result.stdout.strip())
+        return candidate if candidate.is_absolute() else (repo / candidate)
+    fallback = repo / ".git/info/exclude"
+    return fallback if fallback.is_file() else None
+
+
+def normalize_exclude_entry(line: str) -> str:
+    entry = line.strip()
+    if not entry or entry.startswith("#"):
+        return ""
+    while entry.startswith("./"):
+        entry = entry[2:]
+    return entry.lstrip("/").rstrip("/")
+
+
+def _has_legacy_pointer(text: str) -> bool:
+    if not text.strip():
+        return False
+    canonical = next(
+        p.strip() for p in (ASSETS / "AGENTS.md").read_text(encoding="utf-8").split("\n\n")
+        if "MUST use the installed PSE skills" in p
+    )
+    for paragraph in text.split("\n\n"):
+        stripped = paragraph.strip()
+        if stripped and (LEGACY_POINTER_RE.fullmatch(" ".join(stripped.split()).casefold()) or stripped == canonical):
+            return True
+    return False
+
+
+def _audit_claude_md(repo: Path) -> dict:
+    claude = repo / "CLAUDE.md"
+    if not claude.is_file():
+        return {
+            "drift": True,
+            "status": "missing",
+            "detail": "CLAUDE.md is missing (Claude Code needs `@AGENTS.md` in root CLAUDE.md to load shared guidance automatically).",
+        }
+    text = claude.read_text(encoding="utf-8", errors="replace")
+    if not CLAUDE_IMPORT_RE.search(text):
+        return {
+            "drift": True,
+            "status": "unwired",
+            "detail": "CLAUDE.md exists without an `@AGENTS.md` import line.",
+        }
+    return {"drift": False, "status": "current", "detail": ""}
+
+
+def _audit_git_exclude(repo: Path) -> dict:
+    exclude_path = git_exclude_path(repo)
+    agents_tracked = is_git_tracked(repo, "AGENTS.md")
+    redundant_tracked_agents: list[str] = []
+    duplicate_managed_entries: list[str] = []
+    if exclude_path is not None and exclude_path.is_file():
+        seen_managed: set[str] = set()
+        for line in exclude_path.read_text(encoding="utf-8", errors="replace").splitlines():
+            norm = normalize_exclude_entry(line)
+            if not norm:
+                continue
+            if norm == "AGENTS.md" and agents_tracked:
+                redundant_tracked_agents.append(line.strip())
+            if norm in MANAGED_EXCLUDE_PATHS:
+                if norm in seen_managed:
+                    duplicate_managed_entries.append(line.strip())
+                else:
+                    seen_managed.add(norm)
+    return {
+        "drift": bool(redundant_tracked_agents or duplicate_managed_entries),
+        "path": str(exclude_path) if exclude_path and exclude_path.is_file() else None,
+        "agents_tracked": agents_tracked,
+        "redundant_tracked_agents": redundant_tracked_agents,
+        "duplicate_managed_entries": duplicate_managed_entries,
+    }
+
+
+def _is_placeholder_cell(cell: str) -> bool:
+    stripped = cell.strip()
+    return not stripped or bool(PLACEHOLDER_CELL_RE.fullmatch(stripped))
+
+
+def _audit_context_stubs(context_text: str) -> dict:
+    if not context_text:
+        return {
+            "drift": False,
+            "placeholders": [],
+            "empty_glossary_rows": [],
+            "duplicated_retained_records": False,
+        }
+    placeholders: list[str] = []
+    for label, pattern in CONTEXT_PLACEHOLDER_PATTERNS:
+        if pattern.search(context_text) and label not in placeholders:
+            placeholders.append(label)
+    empty_glossary_rows: list[str] = []
+    for table in markdown_tables(context_text):
+        section_lower = table["section"].casefold()
+        headers_lower = [h.casefold() for h in table["headers"]]
+        is_glossary_table = (
+            any(word in section_lower for word in ("glossary", "vocabulary", "terminology", "terms"))
+            or (len(headers_lower) >= 2 and headers_lower[0] in {"term", "symbol", "word", "name"})
+        )
+        for row in table["rows"]:
+            cells = row["cells"]
+            if not cells:
+                continue
+            if all(_is_placeholder_cell(cell) for cell in cells) or (
+                is_glossary_table and len(cells) >= 2 and _is_placeholder_cell(cells[0])
+            ):
+                empty_glossary_rows.append(f"line {row['index'] + 1}: {row['text'].strip()}")
+    duplicated_retained = False
+    retained_match = RETAINED_RECORDS_HEADING_RE.search(context_text)
+    if retained_match:
+        tail = context_text[retained_match.start():]
+        if re.search(r"(?i)CONTEXT\.md|^#[ \t]+Scientific context\b|^repository role:", tail, re.MULTILINE):
+            duplicated_retained = True
+    return {
+        "drift": bool(placeholders or empty_glossary_rows or duplicated_retained),
+        "placeholders": placeholders,
+        "empty_glossary_rows": empty_glossary_rows,
+        "duplicated_retained_records": duplicated_retained,
+    }
+
+
+def _inspect_hook_config(path: Path) -> str:
+    """Return 'absent' | 'empty_shell' | 'empty_hooks_with_settings' | 'active_or_other'."""
+    if not path.is_file():
+        return "absent"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return "active_or_other"
+    if not isinstance(data, dict) or "hooks" not in data or data["hooks"] != {}:
+        return "active_or_other"
+    extra_keys = set(data.keys()) - {"hooks", "description"}
+    if not extra_keys and ("description" not in data or isinstance(data["description"], str)):
+        return "empty_shell"
+    return "empty_hooks_with_settings"
+
+
+def _audit_hook_shells(repo: Path) -> dict:
+    empty_shells: list[str] = []
+    empty_with_settings: list[str] = []
+    for rel in HOOK_CONFIG_PATHS:
+        state = _inspect_hook_config(repo / rel)
+        if state == "empty_shell":
+            empty_shells.append(rel)
+        elif state == "empty_hooks_with_settings":
+            empty_with_settings.append(rel)
+    return {
+        "drift": bool(empty_shells),
+        "empty_hook_shells": empty_shells,
+        "empty_hooks_with_other_settings": empty_with_settings,
+    }
+
+
+def _audit_obsolete_snakemake(repo: Path, context_text: str) -> dict:
+    has_snakefile = (repo / "Snakefile").is_file() or (repo / "workflow/Snakefile").is_file()
+    matches: list[str] = []
+    if not has_snakefile and context_text:
+        for pattern in (SNAKEMAKE_HEADING_RE, SNAKEMAKE_DECL_RE):
+            for match in pattern.finditer(context_text):
+                snippet = match.group(0).strip()
+                if snippet not in matches:
+                    matches.append(snippet)
+    return {
+        "drift": bool(matches),
+        "has_snakefile": has_snakefile,
+        "matches": matches,
+    }
+
+
+def _refresh_next_steps(report: dict, *, applied: bool = False) -> list[str]:
+    steps: list[str] = []
+    proto = report["agents_protocol"]
+    if proto["drift"]:
+        if proto["action"] == "manual":
+            steps.append("Manually reconcile duplicate or unmatched PSE Protocol markers in root AGENTS.md.")
+        elif proto["action"] in ("create", "insert", "regenerate") and not applied:
+            steps.append("Run with `--refresh --approve` to regenerate the managed PSE Protocol block in AGENTS.md.")
+        elif proto["missing"]:
+            steps.append(
+                "Resolve missing roles via `--reconcile --approve --role <analysis|tool> --agent-role \"<role>\"`: "
+                + "; ".join(proto["missing"])
+            )
+    if report["git_exclude"]["drift"] and not applied:
+        steps.append("Run with `--refresh --approve` to remove redundant or duplicate managed entries from .git/info/exclude.")
+    if report["hook_shells"]["empty_hook_shells"]:
+        shells = ", ".join(report["hook_shells"]["empty_hook_shells"])
+        steps.append(f"Pass `--refresh --approve --prune-empty-hooks` if approved to remove empty repo-local hook shell(s): {shells}.")
+    if report["claude_md"]["drift"]:
+        steps.append("Review root CLAUDE.md and add `@AGENTS.md` (preserving existing guidance) for Claude Code automatic loading.")
+    if report["context_stubs"]["drift"]:
+        steps.append(
+            "Review docs/scientific/CONTEXT.md manually with the investigator to replace unfilled template stubs, "
+            "empty glossary rows, or duplicated `Retained source records` blocks (never blindly overwrite user prose)."
+        )
+    if report["obsolete_snakemake"]["drift"]:
+        steps.append(
+            "Review and remove the obsolete Snakemake adoption/deferral boilerplate from docs/scientific/CONTEXT.md "
+            "(no Snakefile is present)."
+        )
+    steps.append(f"Run `python3 scripts/workflow/install_pse_hooks.py --diagnose --repo {report['repository']}` to check user-level hook runtime/status-message drift.")
+    return steps
+
+
+def refresh_report(repo: Path, role: str | None = None, agent_role_value: str | None = None,
+                   responsibilities: str | None = None, source_data_adoption: str | None = None) -> dict:
+    repo = repo.resolve()
+    if not repo.is_dir():
+        raise SetupError(f"repository does not exist: {repo}")
+    routing = routing_report(repo, role, agent_role_value, responsibilities, source_data_adoption)
+    agents = repo / "AGENTS.md"
+    agents_text = agents.read_text(encoding="utf-8", errors="replace") if agents.is_file() else ""
+    context = repo / "docs/scientific/CONTEXT.md"
+    context_text = context.read_text(encoding="utf-8", errors="replace") if context.is_file() else ""
+    agents_protocol = {
+        "drift": (not routing["satisfied"]) or (not all(routing["targets"].values())),
+        "block": routing["block"],
+        "action": routing["action"],
+        "satisfied": routing["satisfied"],
+        "has_legacy_pointer": _has_legacy_pointer(agents_text),
+        "repository_role": routing["repository_role"],
+        "agent_role": routing["agent_role"],
+        "missing": routing["missing"],
+        "targets": routing["targets"],
+        "diff": routing["diff"],
+    }
+    claude_md = _audit_claude_md(repo)
+    git_exclude = _audit_git_exclude(repo)
+    context_stubs = _audit_context_stubs(context_text)
+    hook_shells = _audit_hook_shells(repo)
+    obsolete_snakemake = _audit_obsolete_snakemake(repo, context_text)
+    report = {
+        "mode": "refresh",
+        "applied": False,
+        "repository": str(repo),
+        "source_commit": source_commit(),
+        "dirty_tracked_files": dirty_tracked_files(repo),
+        "has_drift": any((
+            agents_protocol["drift"],
+            claude_md["drift"],
+            git_exclude["drift"],
+            context_stubs["drift"],
+            hook_shells["drift"],
+            obsolete_snakemake["drift"],
+        )),
+        "agents_protocol": agents_protocol,
+        "claude_md": claude_md,
+        "git_exclude": git_exclude,
+        "context_stubs": context_stubs,
+        "hook_shells": hook_shells,
+        "obsolete_snakemake": obsolete_snakemake,
+    }
+    report["next_steps"] = _refresh_next_steps(report, applied=False)
+    return report
+
+
+def _clean_git_exclude(exclude_path: Path, agents_tracked: bool) -> list[str]:
+    if exclude_path.is_symlink():
+        raise SetupError(f"git exclude target is a symlink: {exclude_path}")
+    if not exclude_path.is_file():
+        return []
+    raw = exclude_path.read_text(encoding="utf-8")
+    kept: list[str] = []
+    removed: list[str] = []
+    seen_managed: set[str] = set()
+    for line in raw.splitlines(keepends=True):
+        norm = normalize_exclude_entry(line)
+        if norm == "AGENTS.md" and agents_tracked:
+            removed.append(line.strip())
+            continue
+        if norm in MANAGED_EXCLUDE_PATHS:
+            if norm in seen_managed:
+                removed.append(line.strip())
+                continue
+            seen_managed.add(norm)
+        kept.append(line)
+    if removed:
+        exclude_path.write_text("".join(kept), encoding="utf-8")
+    return removed
+
+
+def apply_refresh(repo: Path, role: str | None = None, agent_role_value: str | None = None,
+                  responsibilities: str | None = None, source_data_adoption: str | None = None,
+                  *, allow_dirty: bool = False, prune_empty_hooks: bool = False) -> dict:
+    repo = repo.resolve()
+    before = refresh_report(repo, role, agent_role_value, responsibilities, source_data_adoption)
+    if before["dirty_tracked_files"] and not allow_dirty:
+        dirty_list = ", ".join(before["dirty_tracked_files"])
+        raise SetupError(
+            f"refusing to apply refresh on a dirty working tree (tracked edits: {dirty_list}); "
+            "commit or stash changes, or pass --allow-dirty"
+        )
+    routing = routing_report(repo, role, agent_role_value, responsibilities, source_data_adoption)
+    agents = repo / "AGENTS.md"
+    if routing["action"] == "manual":
+        raise SetupError("root AGENTS.md has duplicate or unmatched PSE Protocol markers; reconcile it manually first")
+    if routing["action"] in ("create", "insert", "regenerate"):
+        check_target(agents, repo)
+    exclude_path = Path(before["git_exclude"]["path"]) if before["git_exclude"]["path"] else None
+    if before["git_exclude"]["drift"] and exclude_path is not None and exclude_path.is_symlink():
+        raise SetupError(f"git exclude target is a symlink: {exclude_path}")
+    shells_to_prune = list(before["hook_shells"]["empty_hook_shells"]) if prune_empty_hooks else []
+    for rel in shells_to_prune:
+        check_target(repo / rel, repo)
+
+    applied_actions: list[str] = []
+    if routing["action"] in ("create", "insert", "regenerate"):
+        agents.write_text(routing["proposed"], encoding="utf-8")
+        applied_actions.append(f"updated AGENTS.md managed PSE Protocol block ({routing['action']})")
+    removed_exclude_entries: list[str] = []
+    if before["git_exclude"]["drift"] and exclude_path is not None:
+        removed_exclude_entries = _clean_git_exclude(exclude_path, before["git_exclude"]["agents_tracked"])
+        if removed_exclude_entries:
+            applied_actions.append(f"cleaned {len(removed_exclude_entries)} redundant/duplicate entry(ies) from .git/info/exclude")
+    pruned_hook_shells: list[str] = []
+    for rel in shells_to_prune:
+        target = repo / rel
+        if _inspect_hook_config(target) == "empty_shell":
+            target.unlink()
+            pruned_hook_shells.append(rel)
+            applied_actions.append(f"removed empty repo-local hook shell: {rel}")
+
+    after = refresh_report(repo, role, agent_role_value, responsibilities, source_data_adoption)
+    next_steps = _refresh_next_steps(after, applied=True)
+    after["next_steps"] = next_steps
+    return {
+        "mode": "refresh",
+        "applied": True,
+        "repository": str(repo),
+        "applied_actions": applied_actions,
+        "removed_exclude_entries": removed_exclude_entries,
+        "pruned_hook_shells": pruned_hook_shells,
+        "routing_satisfied": after["agents_protocol"]["satisfied"],
+        "after": after,
+        "next_steps": next_steps,
+    }
+
+
+def refresh_text(result: dict) -> str:
+    applied = bool(result.get("applied"))
+    report = result["after"] if applied else result
+    lines = [f"Refresh {'applied' if applied else 'preview'}: {report['repository']}", ""]
+    if applied:
+        lines.append("Applied mechanical fixes:")
+        lines.extend([f"- {item}" for item in result["applied_actions"]] or ["- none"])
+        lines.append("")
+    dirty = report["dirty_tracked_files"]
+    lines.append(f"Tracked Git state: {'dirty (' + ', '.join(dirty) + ')' if dirty else 'clean'}")
+    proto = report["agents_protocol"]
+    lines.append(
+        f"1. AGENTS.md managed block: {proto['block']} "
+        f"(action: {proto['action']}; repository role: {proto['repository_role'] or 'missing'}; "
+        f"agent role: {proto['agent_role'] or 'missing'})"
+    )
+    if proto["has_legacy_pointer"]:
+        lines.append("   - legacy PSE pointer paragraph detected")
+    for item in proto["missing"]:
+        lines.append(f"   - missing: {item}")
+    claude = report["claude_md"]
+    lines.append(f"2. CLAUDE.md @AGENTS.md import: {claude['status']}")
+    if claude["detail"]:
+        lines.append(f"   - {claude['detail']}")
+    excl = report["git_exclude"]
+    lines.append(f"3. .git/info/exclude: {'drift detected' if excl['drift'] else 'clean'}")
+    if excl["redundant_tracked_agents"]:
+        lines.append(f"   - tracked AGENTS.md redundantly listed: {', '.join(excl['redundant_tracked_agents'])}")
+    if excl["duplicate_managed_entries"]:
+        lines.append(f"   - duplicate managed entries: {', '.join(excl['duplicate_managed_entries'])}")
+    stubs = report["context_stubs"]
+    lines.append(f"4. docs/scientific/CONTEXT.md review items: {'review needed' if stubs['drift'] else 'clean'}")
+    for item in stubs["placeholders"]:
+        lines.append(f"   - {item}")
+    for item in stubs["empty_glossary_rows"]:
+        lines.append(f"   - empty glossary/table row ({item})")
+    if stubs["duplicated_retained_records"]:
+        lines.append("   - duplicated `## Retained source records` block containing nested CONTEXT.md")
+    hooks = report["hook_shells"]
+    snake = report["obsolete_snakemake"]
+    hook_snake_drift = hooks["drift"] or snake["drift"]
+    lines.append(f"5. Repo-local hook shells & Snakemake boilerplate: {'drift detected' if hook_snake_drift else 'clean'}")
+    for rel in hooks["empty_hook_shells"]:
+        lines.append(f"   - empty repo-local hook shell (removable with --prune-empty-hooks): {rel}")
+    for rel in hooks["empty_hooks_with_other_settings"]:
+        lines.append(f"   - preserved config with empty hooks and other user settings: {rel}")
+    for item in snake["matches"]:
+        lines.append(f"   - obsolete Snakemake boilerplate (no Snakefile present; review item): {item}")
+    if proto["diff"] and not applied:
+        lines += ["", "Proposed AGENTS.md diff:", proto["diff"].rstrip("\n")]
+    lines += ["", "Next steps:", *[f"- {step}" for step in result["next_steps"]]]
+    if not applied:
+        lines += ["", "No files were written by this preview."]
+    return "\n".join(lines) + "\n"
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Prepare or reconcile PSE scientific records and AGENTS.md routing.")
+    parser = argparse.ArgumentParser(description="Prepare, reconcile, or refresh PSE scientific records and AGENTS.md routing.")
     parser.add_argument("--repo", type=Path, required=True)
     parser.add_argument("--check-routing", action="store_true")
     parser.add_argument("--status-only", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--reconcile", action="store_true")
+    parser.add_argument("--refresh", action="store_true", help="audit or safely refresh an existing PSE repository")
     parser.add_argument("--approve", "--apply", dest="approve", action="store_true")
+    parser.add_argument("--allow-dirty", action="store_true", help="allow --refresh --approve on a repo with tracked Git edits")
+    parser.add_argument("--prune-empty-hooks", action="store_true",
+                        help="with --refresh --approve, remove confirmed empty repo-local hook shells")
+    parser.add_argument("--json", dest="as_json", action="store_true", help="emit machine-readable JSON for --refresh")
     parser.add_argument("--role", choices=sorted(ROLE_VALUES))
     parser.add_argument("--agent-role", help="confirmed scientific discipline and specialization")
     parser.add_argument("--responsibilities", help="one paragraph of project-specific responsibilities")
@@ -373,15 +821,40 @@ def main() -> int:
     parser.add_argument("--optional", default="", help="comma-separated optional records to scaffold if absent")
     args = parser.parse_args()
     if args.status_only:
-        if not args.check_routing or args.approve or args.reconcile:
+        if not args.check_routing or args.approve or args.reconcile or args.refresh:
             parser.error("--status-only requires a read-only --check-routing")
         try:
             print(json.dumps({"block": routing_report(args.repo)["block"], "commit": source_commit()}))
             return 0
         except (OSError, SetupError, ValueError):
             return 1
-    if not (args.check_routing or args.reconcile):
-        parser.error("specify --reconcile or --check-routing")
+    if args.refresh and args.reconcile:
+        parser.error("--refresh and --reconcile cannot be combined")
+    if (args.allow_dirty or args.prune_empty_hooks or args.as_json) and not args.refresh:
+        parser.error("--allow-dirty, --prune-empty-hooks, and --json require --refresh")
+    if not (args.check_routing or args.reconcile or args.refresh):
+        parser.error("specify --reconcile, --check-routing, or --refresh")
+    if args.refresh:
+        try:
+            if args.approve:
+                result = apply_refresh(
+                    args.repo, args.role, args.agent_role, args.responsibilities, args.source_data_adoption,
+                    allow_dirty=args.allow_dirty, prune_empty_hooks=args.prune_empty_hooks,
+                )
+            else:
+                result = refresh_report(
+                    args.repo, args.role, args.agent_role, args.responsibilities, args.source_data_adoption,
+                )
+            if args.as_json:
+                print(json.dumps(result, indent=2))
+            else:
+                print(refresh_text(result), end="")
+            if args.check_routing:
+                final_proto = (result["after"] if args.approve else result)["agents_protocol"]
+                return 0 if final_proto["satisfied"] and all(final_proto["targets"].values()) else 1
+            return 0
+        except (OSError, SetupError, ValueError) as exc:
+            parser.exit(1, f"refresh failed: {exc}\n")
     if args.approve and args.role is None:
         parser.error("--role is required with --approve/--apply")
     optional = [item for item in args.optional.split(",") if item]

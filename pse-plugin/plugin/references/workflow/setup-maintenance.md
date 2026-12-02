@@ -86,6 +86,38 @@ in `.git/info/exclude` so `git status` stays clean, and follow upstream branch,
 test, and pull-request conventions (see
 [integration authority](github-and-git.md#integration-authority)).
 
+## Refresh an existing project
+
+Use one preview-then-apply pass after a plugin update or when sweeping setup
+drift in an existing PSE repository:
+
+1. Run the read-only checks from the plugin root (prefix `plugin/` from a
+   contributor checkout):
+   - `python3 scripts/workflow/setup_scientific_project.py --repo <root> --refresh`
+     (add `--json` for structured output),
+   - `python3 scripts/workflow/check_readiness.py`, and
+   - `python3 scripts/workflow/install_pse_hooks.py --diagnose --repo <root>`.
+2. Present one concise drift summary to the investigator covering:
+   - stale, missing, or malformed `AGENTS.md` managed PSE Protocol block,
+   - missing or unwired `CLAUDE.md` `@AGENTS.md` import,
+   - redundant tracked `AGENTS.md` or duplicate managed entries in `.git/info/exclude`,
+   - confirmed empty repo-local `.codex/hooks.json` or `.claude/settings.json`
+     shells (distinct from files that hold other user settings),
+   - unfilled `docs/scientific/CONTEXT.md` template stubs, empty glossary rows,
+     duplicated `Retained source records` blocks, and obsolete Snakemake
+     deferral boilerplate when no `Snakefile` exists (review items only; never
+     blindly overwrite user prose), and
+   - user-level hook runtime or `statusMessage` drift from `--diagnose`.
+3. On approval and a clean tracked Git working tree (`--refresh --approve`
+   refuses dirty tracked files unless `--allow-dirty` is explicitly passed),
+   apply the mechanical fixes with
+   `python3 scripts/workflow/setup_scientific_project.py --repo <root> --refresh --approve`
+   (add `--prune-empty-hooks` only when removing confirmed empty repo-local
+   hook shells is approved). Apply any separately approved
+   `docs/scientific/CONTEXT.md`, `CLAUDE.md`, or user-level hook refreshes.
+   Leave historical records (ADRs, reviews, and archived manuscripts)
+   untouched. Re-verify with `--check-routing` and `check_prose.py`.
+
 ## Requested hooks
 
 In the material-choice round, diagnose the selected host and actual checkout:

@@ -136,7 +136,8 @@ confirmation question (`Accept defaults` or `Customize`). Defaults are no
 hooks, no source/data adoption, and no Snakemake. After preview and approval,
 Setup writes `docs/scientific/README.md`, `docs/scientific/CONTEXT.md` (using
 the `analysis` or `tool` template), and the managed protocol block in
-`AGENTS.md`.
+`AGENTS.md`. After a plugin update, ask your agent to refresh PSE setup to
+preview and apply mechanical setup upgrades cleanly in one pass.
 
 ### `tool` vs. `analysis` workflows side by side
 

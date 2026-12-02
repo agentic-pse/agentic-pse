@@ -1,6 +1,6 @@
 ---
 name: setup
-description: "Prepare or reconcile a repository's scientific records, vocabulary, analysis or tool role, retained-data owners, and optional PSE hooks. Use when starting PSE in a repo (\"set up this project\"), installing PSE hooks, or migrating scientific records and ownership."
+description: "Prepare, reconcile, or refresh a repository's scientific records, vocabulary, analysis or tool role, retained-data owners, and optional PSE hooks. Use when starting (\"set up this project\"), updating an existing repo (\"refresh PSE setup\"), installing hooks, or migrating records and ownership."
 metadata:
   pse-kind: "workflow"
   pse-family: "workflow"
@@ -63,3 +63,9 @@ for analysis sets, load [analysis-sets](../../references/workflow/analysis-sets.
    correct protocol and roles. Finish approved optional work using Setup
    maintenance. Report the files, choices, missing capabilities, and next study
    step (`pse:design`, or `pse:research` / `pse:diagnose` if needed).
+
+- **Refresh an existing project:** after a plugin update or to sweep setup
+  drift in one preview-then-apply pass, run `setup_scientific_project.py --repo
+  <root> --refresh`, `check_readiness.py`, and `install_pse_hooks.py --diagnose
+  --repo <root>`, then follow
+  [Refresh an existing project](../../references/workflow/setup-maintenance.md#refresh-an-existing-project).

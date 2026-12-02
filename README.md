@@ -45,8 +45,9 @@ and comparing ideal VLE against PC-SAFT at 35 bar.*
 ## First 5 minutes
 
 You do not need to memorize 19 commands—install once and describe your task in
-plain English. Your agent loads the matching `pse:<skill>` automatically and
-runs `pse:setup` with a one-question fast path when preparing a new repository.
+plain English. Your agent loads the matching `pse:<skill>` automatically, runs
+`pse:setup` with a one-question fast path on new repositories, and supports
+`pse:setup` refresh mode to upgrade existing repositories after plugin updates.
 
 ### Start by task
 

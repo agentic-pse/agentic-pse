@@ -201,7 +201,8 @@
       "positives": [
         "Set up this project with PSE scientific records, vocabulary, analysis role, and retained-data owners.",
         "Install PSE hooks and reconcile the repository's scientific records and tool role.",
-        "Migrate scientific records and ownership while starting PSE in this chemical engineering repo."
+        "Migrate scientific records and ownership while starting PSE in this chemical engineering repo.",
+        "Refresh PSE setup in this existing repo after updating the plugin and check hooks and scientific records."
       ],
       "near_miss_negatives": [
         {

@@ -470,6 +470,190 @@ class SetupReconciliationTests(unittest.TestCase):
             self.assertNotIn("## Question and intended use", tool_ctx)
             self.assertEqual(0, run("--repo", str(tool_repo), "--check-routing", cwd=tool_repo).returncode)
 
+    def _init_git_repo(self) -> None:
+        for cmd in (
+            ["git", "init"],
+            ["git", "config", "user.name", "Test User"],
+            ["git", "config", "user.email", "test@example.com"],
+        ):
+            res = subprocess.run(cmd, cwd=self.repo, text=True, capture_output=True, check=False)
+            self.assertEqual(0, res.returncode, res.stderr)
+
+    def _git_commit_all(self, message: str = "commit") -> None:
+        add = subprocess.run(["git", "add", "-A"], cwd=self.repo, text=True, capture_output=True, check=False)
+        self.assertEqual(0, add.returncode, add.stderr)
+        commit = subprocess.run(["git", "commit", "-m", message], cwd=self.repo, text=True, capture_output=True, check=False)
+        self.assertEqual(0, commit.returncode, commit.stderr)
+
+    def _seed_drifted_git_repo(self) -> tuple[str, str]:
+        self._init_git_repo()
+        applied = self.approve("--agent-role", ROLE, "--responsibilities", DUTIES)
+        self.assertEqual(0, applied.returncode, applied.stderr)
+        # 1. Stale AGENTS.md managed block + custom note.
+        current_agents = self.agents()
+        stale_agents = current_agents.replace("pse:audit", "pse:old-audit") + "\nKeep custom investigator notes.\n"
+        (self.repo / "AGENTS.md").write_text(stale_agents, encoding="utf-8")
+        # 4 & 5b. Unfilled CONTEXT.md stubs, empty glossary row, duplicated Retained source records, obsolete Snakemake.
+        context_text = (
+            self.context()
+            + "\n## Glossary\n\n| Term | Meaning | Source |\n| --- | --- | --- |\n|  |  |  |\n"
+            + "\n## Optional Snakemake adoption\n\nsnakemake adoption: deferred\n"
+            + "\n## Retained source records\n\n### docs/scientific/CONTEXT.md\n\n# Scientific context\n\nPrior retained notes.\n"
+        )
+        (self.repo / "docs/scientific/CONTEXT.md").write_text(context_text, encoding="utf-8")
+        # Historical ADR that must never be modified.
+        adr = self.repo / "docs/scientific/decisions/0001-record.md"
+        adr.parent.mkdir(parents=True, exist_ok=True)
+        adr_text = "# ADR 0001\n\nHistorical decision.\n"
+        adr.write_text(adr_text, encoding="utf-8")
+        # 5a. Empty repo-local .codex/hooks.json shell + .claude/settings.json with real user settings.
+        (self.repo / ".codex").mkdir(parents=True, exist_ok=True)
+        (self.repo / ".codex/hooks.json").write_text(
+            json.dumps({"description": "PSE project hooks", "hooks": {}}, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        (self.repo / ".claude").mkdir(parents=True, exist_ok=True)
+        claude_settings = json.dumps({"hooks": {}, "permissions": {"allow": ["Bash(pytest)"]}}, indent=2) + "\n"
+        (self.repo / ".claude/settings.json").write_text(claude_settings, encoding="utf-8")
+        self._git_commit_all("seed drifted repo")
+        # 3. Redundant tracked AGENTS.md (duplicated) + unrelated entries in .git/info/exclude.
+        exclude = self.repo / ".git/info/exclude"
+        exclude.parent.mkdir(parents=True, exist_ok=True)
+        exclude.write_text("# local notes\nAGENTS.md\nscratch/local.tmp\n/AGENTS.md\n", encoding="utf-8")
+        return context_text, claude_settings
+
+    def test_refresh_preview_detects_all_five_drift_classes_without_mutating(self):
+        context_before, claude_settings_before = self._seed_drifted_git_repo()
+        agents_before = self.agents()
+        exclude_before = (self.repo / ".git/info/exclude").read_text(encoding="utf-8")
+
+        preview_json = run("--repo", str(self.repo), "--refresh", "--json", cwd=self.repo)
+        self.assertEqual(0, preview_json.returncode, preview_json.stderr)
+        data = json.loads(preview_json.stdout)
+        self.assertFalse(data["applied"])
+        self.assertTrue(data["has_drift"])
+        self.assertEqual([], data["dirty_tracked_files"])
+        # Drift class 1: stale AGENTS.md managed block.
+        self.assertTrue(data["agents_protocol"]["drift"])
+        self.assertEqual("stale", data["agents_protocol"]["block"])
+        self.assertEqual("regenerate", data["agents_protocol"]["action"])
+        # Drift class 2: missing CLAUDE.md.
+        self.assertTrue(data["claude_md"]["drift"])
+        self.assertEqual("missing", data["claude_md"]["status"])
+        # Drift class 3: redundant tracked AGENTS.md in .git/info/exclude.
+        self.assertTrue(data["git_exclude"]["drift"])
+        self.assertTrue(data["git_exclude"]["agents_tracked"])
+        self.assertEqual(["AGENTS.md", "/AGENTS.md"], data["git_exclude"]["redundant_tracked_agents"])
+        self.assertEqual(["/AGENTS.md"], data["git_exclude"]["duplicate_managed_entries"])
+        # Drift class 4: unfilled CONTEXT.md stubs, empty glossary row, duplicated Retained source records.
+        self.assertTrue(data["context_stubs"]["drift"])
+        self.assertIn("unfilled scientific question stub", data["context_stubs"]["placeholders"])
+        self.assertTrue(data["context_stubs"]["empty_glossary_rows"])
+        self.assertTrue(data["context_stubs"]["duplicated_retained_records"])
+        # Drift class 5: empty repo-local hook shell + obsolete Snakemake without Snakefile.
+        self.assertTrue(data["hook_shells"]["drift"])
+        self.assertEqual([".codex/hooks.json"], data["hook_shells"]["empty_hook_shells"])
+        self.assertEqual([".claude/settings.json"], data["hook_shells"]["empty_hooks_with_other_settings"])
+        self.assertTrue(data["obsolete_snakemake"]["drift"])
+        self.assertFalse(data["obsolete_snakemake"]["has_snakefile"])
+        self.assertTrue(any("Snakemake" in item or "snakemake" in item for item in data["obsolete_snakemake"]["matches"]))
+
+        # Human-readable preview reports every class and writes nothing.
+        preview_text = run("--repo", str(self.repo), "--refresh", cwd=self.repo)
+        self.assertEqual(0, preview_text.returncode, preview_text.stderr)
+        for snippet in (
+            "AGENTS.md managed block: stale",
+            "CLAUDE.md @AGENTS.md import: missing",
+            "tracked AGENTS.md redundantly listed",
+            "unfilled scientific question stub",
+            "Retained source records",
+            ".codex/hooks.json",
+            "obsolete Snakemake boilerplate",
+            "install_pse_hooks.py --diagnose",
+            "No files were written by this preview.",
+        ):
+            self.assertIn(snippet, preview_text.stdout)
+        self.assertEqual(agents_before, self.agents())
+        self.assertEqual(context_before, self.context())
+        self.assertEqual(exclude_before, (self.repo / ".git/info/exclude").read_text(encoding="utf-8"))
+        self.assertEqual(claude_settings_before, (self.repo / ".claude/settings.json").read_text(encoding="utf-8"))
+
+        # CLAUDE.md without @AGENTS.md is unwired; with @AGENTS.md is current; Snakefile clears Snakemake drift.
+        (self.repo / "CLAUDE.md").write_text("# Claude instructions\n", encoding="utf-8")
+        unwired = setup.refresh_report(self.repo)
+        self.assertTrue(unwired["claude_md"]["drift"])
+        self.assertEqual("unwired", unwired["claude_md"]["status"])
+        (self.repo / "CLAUDE.md").write_text("# Claude instructions\n\n@AGENTS.md\n", encoding="utf-8")
+        (self.repo / "Snakefile").write_text("rule all:\n    input: []\n", encoding="utf-8")
+        wired = setup.refresh_report(self.repo)
+        self.assertFalse(wired["claude_md"]["drift"])
+        self.assertEqual("current", wired["claude_md"]["status"])
+        self.assertFalse(wired["obsolete_snakemake"]["drift"])
+        self.assertTrue(wired["obsolete_snakemake"]["has_snakefile"])
+
+    def test_refresh_approve_refuses_dirty_tracked_tree_unless_allow_dirty(self):
+        self._seed_drifted_git_repo()
+        # Dirty a tracked file without committing it.
+        (self.repo / "docs/scientific/README.md").write_text("# Modified tracked file\n", encoding="utf-8")
+        agents_before = self.agents()
+
+        # Read-only preview works on dirty repo and reports dirty_tracked_files.
+        preview = run("--repo", str(self.repo), "--refresh", "--json", cwd=self.repo)
+        self.assertEqual(0, preview.returncode, preview.stderr)
+        self.assertEqual(["docs/scientific/README.md"], json.loads(preview.stdout)["dirty_tracked_files"])
+
+        # Apply without --allow-dirty refuses (exit 1) and does not mutate AGENTS.md.
+        refused = run("--repo", str(self.repo), "--refresh", "--approve", cwd=self.repo)
+        self.assertEqual(1, refused.returncode)
+        self.assertIn("dirty working tree", refused.stderr)
+        self.assertEqual(agents_before, self.agents())
+
+        # Apply with --allow-dirty succeeds and repairs AGENTS.md so --check-routing passes.
+        allowed = run("--repo", str(self.repo), "--refresh", "--approve", "--allow-dirty", cwd=self.repo)
+        self.assertEqual(0, allowed.returncode, allowed.stderr)
+        self.assertIn("Keep custom investigator notes.", self.agents())
+        self.assertEqual(0, self.check().returncode)
+
+    def test_refresh_approve_applies_safe_fixes_and_prunes_only_empty_hook_shells(self):
+        context_before, claude_settings_before = self._seed_drifted_git_repo()
+        adr_path = self.repo / "docs/scientific/decisions/0001-record.md"
+        adr_before = adr_path.read_text(encoding="utf-8")
+
+        # 1. Apply without --prune-empty-hooks: updates AGENTS.md and cleans .git/info/exclude, keeps hook shells & user prose.
+        applied = run("--repo", str(self.repo), "--refresh", "--approve", "--json", cwd=self.repo)
+        self.assertEqual(0, applied.returncode, applied.stderr)
+        payload = json.loads(applied.stdout)
+        self.assertTrue(payload["applied"])
+        self.assertTrue(payload["routing_satisfied"])
+        self.assertEqual(["AGENTS.md", "/AGENTS.md"], payload["removed_exclude_entries"])
+        self.assertEqual([], payload["pruned_hook_shells"])
+        self.assertEqual(0, self.check().returncode)
+        self.assertIn("Keep custom investigator notes.", self.agents())
+        self.assertEqual("# local notes\nscratch/local.tmp\n", (self.repo / ".git/info/exclude").read_text(encoding="utf-8"))
+        self.assertTrue((self.repo / ".codex/hooks.json").is_file())
+        self.assertEqual(claude_settings_before, (self.repo / ".claude/settings.json").read_text(encoding="utf-8"))
+        self.assertEqual(context_before, self.context())
+        self.assertEqual(adr_before, adr_path.read_text(encoding="utf-8"))
+
+        # 2. Commit AGENTS.md, then run --refresh --approve --prune-empty-hooks.
+        self._git_commit_all("apply refresh")
+        pruned = run("--repo", str(self.repo), "--refresh", "--approve", "--prune-empty-hooks", "--json", cwd=self.repo)
+        self.assertEqual(0, pruned.returncode, pruned.stderr)
+        pruned_payload = json.loads(pruned.stdout)
+        self.assertEqual([".codex/hooks.json"], pruned_payload["pruned_hook_shells"])
+        self.assertFalse((self.repo / ".codex/hooks.json").exists())
+        # .claude/settings.json has real user settings ("permissions") and MUST be preserved verbatim.
+        self.assertTrue((self.repo / ".claude/settings.json").is_file())
+        self.assertEqual(claude_settings_before, (self.repo / ".claude/settings.json").read_text(encoding="utf-8"))
+        # Non-mechanical review items remain guided in next_steps; user prose and historical records stay untouched.
+        steps_text = "\n".join(pruned_payload["next_steps"])
+        self.assertIn("CLAUDE.md", steps_text)
+        self.assertIn("CONTEXT.md", steps_text)
+        self.assertIn("Snakemake", steps_text)
+        self.assertIn("install_pse_hooks.py --diagnose", steps_text)
+        self.assertEqual(context_before, self.context())
+        self.assertEqual(adr_before, adr_path.read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()
