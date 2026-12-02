@@ -12,6 +12,7 @@ specialist:
 
 - `plot` selects a figure backend from the quantity, retained values, and intended use.
 - `tikz` creates document-native diagrams whose paths and relationships carry meaning.
+- `flowsheet` draws process flowsheets and unit-model diagrams in Typst and CeTZ using the shared `process-symbols` library.
 - `pgfplots` renders small or moderate quantitative tables as LaTeX-native plots.
 - `quarto` renders one `.qmd` source to the ordinary HTML view or the selected
   PDF profile.

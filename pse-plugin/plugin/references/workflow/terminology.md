@@ -30,7 +30,7 @@ _Avoid_: “context” as a phase name or tool when referring to a stage.
 **Supporting tool**:
 A capability invoked by a workflow stage and normally returning evidence or
 files to that stage. Sources tools are `zotero`, `data`, and
-`digitize`. Visualize tools are `plot`, `tikz`, `latex`, `quarto`,
+`digitize`. Visualize tools are `plot`, `tikz`, `flowsheet`, `latex`, `quarto`,
 and `beamer`. `prose` inspects scientific writing, including the
 [story-spine read](manuscript-review.md#story-spine-read) during revisions and
 [cohesion at the final checkpoint](manuscript-review.md#final-manuscript-checkpoint),

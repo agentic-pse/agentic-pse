@@ -15,7 +15,7 @@ PLUGIN = ROOT / "plugin"
 SKILLS = {
     "setup", "research", "diagnose", "design", "build", "analyze",
     "review", "write", "prose", "audit", "zotero", "data", "digitize",
-    "plot", "tikz", "latex", "quarto", "beamer",
+    "plot", "tikz", "flowsheet", "latex", "quarto", "beamer",
 }
 
 
