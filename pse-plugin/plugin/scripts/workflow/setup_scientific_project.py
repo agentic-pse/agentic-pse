@@ -195,8 +195,11 @@ def routing_report(repo: Path, role: str | None = None, agent_role_value: str | 
     if len(declared["roles"]) > 1:
         missing.append("one agent role (docs/scientific/CONTEXT.md declares several)")
     rendered_adoption = requested_adoption
-    if rendered_adoption is None and existing is not None:
-        rendered_adoption = "zotero" if ADOPTION_POINTER in existing.splitlines() else None
+    if rendered_adoption is None:
+        if existing is not None:
+            rendered_adoption = "zotero" if ADOPTION_POINTER in existing.splitlines() else None
+        elif persisted_adoption in ("zotero", "project-data"):
+            rendered_adoption = persisted_adoption
     rendered = (render_protocol(role, agent_role_value, responsibilities, rendered_adoption)
                 if role and agent_role_value else None)
     action, after = "none", before
@@ -590,6 +593,12 @@ def _refresh_next_steps(report: dict, *, applied: bool = False) -> list[str]:
                 "Resolve missing roles via `--reconcile --approve --role <analysis|tool> --agent-role \"<role>\"`: "
                 + "; ".join(proto["missing"])
             )
+        missing_targets = [path for path, ok in proto["targets"].items() if not ok]
+        if missing_targets:
+            steps.append(
+                "Scaffold missing core scientific record(s) via `--reconcile --approve --role <analysis|tool>`: "
+                + ", ".join(missing_targets)
+            )
     if report["git_exclude"]["drift"] and not applied:
         steps.append("Run with `--refresh --approve` to remove redundant or duplicate managed entries from .git/info/exclude.")
     if report["hook_shells"]["empty_hook_shells"]:
@@ -611,12 +620,11 @@ def _refresh_next_steps(report: dict, *, applied: bool = False) -> list[str]:
     return steps
 
 
-def refresh_report(repo: Path, role: str | None = None, agent_role_value: str | None = None,
-                   responsibilities: str | None = None, source_data_adoption: str | None = None) -> dict:
+def refresh_report(repo: Path) -> dict:
     repo = repo.resolve()
     if not repo.is_dir():
         raise SetupError(f"repository does not exist: {repo}")
-    routing = routing_report(repo, role, agent_role_value, responsibilities, source_data_adoption)
+    routing = routing_report(repo)
     agents = repo / "AGENTS.md"
     agents_text = agents.read_text(encoding="utf-8", errors="replace") if agents.is_file() else ""
     context = repo / "docs/scientific/CONTEXT.md"
@@ -688,18 +696,16 @@ def _clean_git_exclude(exclude_path: Path, agents_tracked: bool) -> list[str]:
     return removed
 
 
-def apply_refresh(repo: Path, role: str | None = None, agent_role_value: str | None = None,
-                  responsibilities: str | None = None, source_data_adoption: str | None = None,
-                  *, allow_dirty: bool = False, prune_empty_hooks: bool = False) -> dict:
+def apply_refresh(repo: Path, *, allow_dirty: bool = False, prune_empty_hooks: bool = False) -> dict:
     repo = repo.resolve()
-    before = refresh_report(repo, role, agent_role_value, responsibilities, source_data_adoption)
+    before = refresh_report(repo)
     if before["dirty_tracked_files"] and not allow_dirty:
         dirty_list = ", ".join(before["dirty_tracked_files"])
         raise SetupError(
             f"refusing to apply refresh on a dirty working tree (tracked edits: {dirty_list}); "
             "commit or stash changes, or pass --allow-dirty"
         )
-    routing = routing_report(repo, role, agent_role_value, responsibilities, source_data_adoption)
+    routing = routing_report(repo)
     agents = repo / "AGENTS.md"
     if routing["action"] == "manual":
         raise SetupError("root AGENTS.md has duplicate or unmatched PSE Protocol markers; reconcile it manually first")
@@ -729,9 +735,10 @@ def apply_refresh(repo: Path, role: str | None = None, agent_role_value: str | N
             pruned_hook_shells.append(rel)
             applied_actions.append(f"removed empty repo-local hook shell: {rel}")
 
-    after = refresh_report(repo, role, agent_role_value, responsibilities, source_data_adoption)
+    after = refresh_report(repo)
     next_steps = _refresh_next_steps(after, applied=True)
     after["next_steps"] = next_steps
+    routing_ok = after["agents_protocol"]["satisfied"] and all(after["agents_protocol"]["targets"].values())
     return {
         "mode": "refresh",
         "applied": True,
@@ -739,7 +746,7 @@ def apply_refresh(repo: Path, role: str | None = None, agent_role_value: str | N
         "applied_actions": applied_actions,
         "removed_exclude_entries": removed_exclude_entries,
         "pruned_hook_shells": pruned_hook_shells,
-        "routing_satisfied": after["agents_protocol"]["satisfied"],
+        "routing_satisfied": routing_ok,
         "after": after,
         "next_steps": next_steps,
     }
@@ -765,6 +772,9 @@ def refresh_text(result: dict) -> str:
         lines.append("   - legacy PSE pointer paragraph detected")
     for item in proto["missing"]:
         lines.append(f"   - missing: {item}")
+    for path, ok in proto["targets"].items():
+        if not ok:
+            lines.append(f"   - missing core record: {path}")
     claude = report["claude_md"]
     lines.append(f"2. CLAUDE.md @AGENTS.md import: {claude['status']}")
     if claude["detail"]:
@@ -830,6 +840,8 @@ def main() -> int:
             return 1
     if args.refresh and args.reconcile:
         parser.error("--refresh and --reconcile cannot be combined")
+    if args.refresh and any((args.role, args.agent_role, args.responsibilities, args.source_data_adoption, args.optional)):
+        parser.error("--role, --agent-role, --responsibilities, --source-data-adoption, and --optional belong to --reconcile, not --refresh")
     if (args.allow_dirty or args.prune_empty_hooks or args.as_json) and not args.refresh:
         parser.error("--allow-dirty, --prune-empty-hooks, and --json require --refresh")
     if not (args.check_routing or args.reconcile or args.refresh):
@@ -838,13 +850,11 @@ def main() -> int:
         try:
             if args.approve:
                 result = apply_refresh(
-                    args.repo, args.role, args.agent_role, args.responsibilities, args.source_data_adoption,
+                    args.repo,
                     allow_dirty=args.allow_dirty, prune_empty_hooks=args.prune_empty_hooks,
                 )
             else:
-                result = refresh_report(
-                    args.repo, args.role, args.agent_role, args.responsibilities, args.source_data_adoption,
-                )
+                result = refresh_report(args.repo)
             if args.as_json:
                 print(json.dumps(result, indent=2))
             else:

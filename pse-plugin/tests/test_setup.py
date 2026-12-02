@@ -654,6 +654,58 @@ class SetupReconciliationTests(unittest.TestCase):
         self.assertEqual(context_before, self.context())
         self.assertEqual(adr_before, adr_path.read_text(encoding="utf-8"))
 
+    def test_refresh_rejects_reconcile_override_flags(self):
+        self._seed_drifted_git_repo()
+        for extra in (
+            ("--role", "tool"),
+            ("--agent-role", "override role"),
+            ("--responsibilities", "override paragraph"),
+            ("--source-data-adoption", "zotero"),
+            ("--optional", "methods"),
+        ):
+            res = run("--repo", str(self.repo), "--refresh", "--approve", *extra, cwd=self.repo)
+            self.assertNotEqual(0, res.returncode, extra)
+            self.assertIn("belong to --reconcile, not --refresh", res.stderr)
+
+    def test_refresh_reports_missing_core_readme_and_keeps_routing_satisfied_false(self):
+        self._seed_drifted_git_repo()
+        (self.repo / "docs/scientific/README.md").unlink()
+        self._git_commit_all("remove core readme")
+
+        preview = run("--repo", str(self.repo), "--refresh", cwd=self.repo)
+        self.assertEqual(0, preview.returncode, preview.stderr)
+        self.assertIn("missing core record: docs/scientific/README.md", preview.stdout)
+        self.assertIn("Scaffold missing core scientific record(s)", preview.stdout)
+
+        applied = run("--repo", str(self.repo), "--refresh", "--approve", "--json", cwd=self.repo)
+        self.assertEqual(0, applied.returncode, applied.stderr)
+        payload = json.loads(applied.stdout)
+        self.assertFalse(payload["routing_satisfied"])
+        self.assertFalse(payload["after"]["agents_protocol"]["targets"]["docs/scientific/README.md"])
+        self.assertIn("docs/scientific/README.md", "\n".join(payload["next_steps"]))
+
+    def test_refresh_recreating_missing_agents_block_preserves_persisted_source_adoption(self):
+        self.assertEqual(
+            0,
+            self.approve("--agent-role", ROLE, "--responsibilities", DUTIES, "--source-data-adoption", "zotero").returncode,
+        )
+        # Remove the managed block, leaving only a legacy pointer paragraph while CONTEXT.md keeps zotero adoption.
+        (self.repo / "AGENTS.md").write_text(
+            "# Project\n\nUse the installed PSE skills and read docs/scientific/CONTEXT.md.\n",
+            encoding="utf-8",
+        )
+        subprocess.run(["git", "init", "-q"], cwd=self.repo, check=True)
+        subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=self.repo, check=True)
+        subprocess.run(["git", "config", "user.name", "Test User"], cwd=self.repo, check=True)
+        self._git_commit_all("seed legacy pointer with persisted zotero adoption")
+
+        applied = run("--repo", str(self.repo), "--refresh", "--approve", "--json", cwd=self.repo)
+        self.assertEqual(0, applied.returncode, applied.stderr)
+        payload = json.loads(applied.stdout)
+        self.assertTrue(payload["routing_satisfied"])
+        self.assertIn("Use the source/data adoption recorded in `docs/scientific/CONTEXT.md`.", self.agents())
+        self.assertEqual(0, self.check().returncode)
+
 
 if __name__ == "__main__":
     unittest.main()
