@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+import fnmatch
 import hashlib
 import json
 import os
@@ -32,7 +33,9 @@ PATCH_TARGET = re.compile(r"\*\*\* (?:Add File|Update File|Move to): (.+?)(?:\\n
 PATCH_DELETE = re.compile(r"\*\*\* Delete File: (.+?)(?:\\n|\n|$)")
 PATCH_MOVE_FROM = re.compile(r"\*\*\* Update File: (.+?)(?:\\n|\n)\*\*\* Move to: ")
 DELETE_COMMAND = re.compile(r"\b(?:rm|unlink|mv|rmdir|git\s+(?:rm|mv|clean|checkout|restore|reset)|rmtree|remove)\b")
-BROAD_DELETE = re.compile(r"(?:^|\s)-[a-zA-Z]*[rR]|--recursive|[*?\[]|\b(?:rmtree|git\s+(?:clean|checkout|restore|reset))\b")
+DIR_DELETE_COMMAND = re.compile(
+    r"(?:^|\s)-[a-zA-Z]*[rR]|--recursive|[*?\[]|\b(?:mv|rmdir|rmtree|git\s+(?:mv|clean|checkout|restore|reset))\b"
+)
 PROSE_PATH = r"([^\s'\"\\<>|;&()]+\.(?:md|qmd|tex|py|pptx))\b"
 SHELL_TARGET = re.compile(r"(?:>>?|\btee(?:\s+-a)?)\s*['\"]?" + PROSE_PATH)
 IN_PLACE = re.compile(r"\b(?:sed|perl)\s+(?:-\S+\s+)*-\w*i")
@@ -435,17 +438,27 @@ def deleted_by_session(path: Path, relative: str, deleted_paths: set[Path], shel
     if path.resolve() in deleted_paths:
         return True
     name = path.name
-    parents = {part for part in PurePosixPath(relative).parts[:-1]}
+    parents = PurePosixPath(relative).parts[:-1]
+    name_patterns = tuple(re.compile(rf"(?<![\w.-]){re.escape(token)}(?![\w.-])") for token in {relative, name})
+    parent_patterns = tuple(
+        re.compile(rf"(?<![\w.-]){re.escape(part)}(?:/(?:[*?\[]|(?![\w.-]))|(?![\w./-]))")
+        for part in parents
+    )
     for command in shell_commands:
         if not DELETE_COMMAND.search(command):
             continue
-        if name in command:
+        if any(pattern.search(command) for pattern in name_patterns):
             return True
-        if BROAD_DELETE.search(command) and (
-            not parents or any(part in command for part in parents)
-            or re.search(r"\bgit\s+(?:clean|checkout|restore|reset)\b", command)
+        if parent_patterns and DIR_DELETE_COMMAND.search(command) and any(
+            pattern.search(command) for pattern in parent_patterns
         ):
             return True
+        for token in re.findall(r"[^\s'\"\\<>|;&()]+", command):
+            cleaned = token[2:] if token.startswith("./") else token
+            if any(ch in cleaned for ch in "*?[") and (
+                fnmatch.fnmatch(relative, cleaned) or (not parents and fnmatch.fnmatch(name, cleaned))
+            ):
+                return True
     return False
 
 

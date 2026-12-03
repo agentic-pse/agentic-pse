@@ -35,14 +35,24 @@ for line in sys.stdin:
         with open(os.environ["FAKE_CODEX_LIST_CALLS"], "a") as calls:
             calls.write("list\\n")
         cwd = params["cwds"][0]
-        hooks = [entry("/user/hooks.json", "stop", 0, 0, "user hook")]
-        for path in (os.path.join(cwd, ".codex/hooks.json"), os.environ["FAKE_CODEX_USER_HOOKS"]):
-            for event, groups in (json.load(open(path))["hooks"] if os.path.exists(path) else {}).items():
-                hooks += [entry(path, event.lower(), i, j, h["command"])
-                          for i, g in enumerate(groups) for j, h in enumerate(g["hooks"])]
+        hooks = [] if os.environ.get("FAKE_CODEX_EMPTY_LIST") else [entry("/user/hooks.json", "stop", 0, 0, "user hook")]
+        if not os.environ.get("FAKE_CODEX_EMPTY_LIST"):
+            for path in (os.path.join(cwd, ".codex/hooks.json"), os.environ["FAKE_CODEX_USER_HOOKS"]):
+                for event, groups in (json.load(open(path))["hooks"] if os.path.exists(path) else {}).items():
+                    hooks += [entry(path, event.lower(), i, j, h["command"])
+                              for i, g in enumerate(groups) for j, h in enumerate(g["hooks"])]
         result = {"data": [{"cwd": cwd, "hooks": hooks}]}
     elif message["method"] == "config/value/write":
         assert params["keyPath"] == "hooks.state" and params["mergeStrategy"] == "upsert"
+        fail_marker = os.environ.get("FAKE_CODEX_FAIL_FIRST_WRITE")
+        if fail_marker and not os.path.exists(fail_marker):
+            open(fail_marker, "w").write("failed\\n")
+            first_key, first_val = next(iter(params["value"].items()))
+            trusted[first_key] = {**trusted.get(first_key, {}), **first_val}
+            json.dump(trusted, open(state, "w"))
+            print(json.dumps({"jsonrpc": "2.0", "id": message["id"],
+                              "error": {"code": -32000, "message": "partial write"}}), flush=True)
+            continue
         for key, value in params["value"].items():
             trusted[key] = {**trusted.get(key, {}), **value}
         json.dump(trusted, open(state, "w"))
@@ -69,17 +79,17 @@ class CodexHookTrustTests(unittest.TestCase):
         (self.bin / "git").symlink_to(shutil.which("git"))
         self.state = self.root / "trust.json"
 
-    def invoke(self, *arguments: str):
+    def invoke(self, *arguments: str, extra_env: dict[str, str] | None = None):
         env = {**os.environ, "PATH": str(self.bin), "FAKE_CODEX_STATE": str(self.state),
                "FAKE_CODEX_USER_HOOKS": str(self.root / "home/.codex/hooks.json"),
                "FAKE_CODEX_LIST_CALLS": str(self.root / "list-calls"),
                "CODEX_HOME": str(self.root / "home/.codex"), "CLAUDE_CONFIG_DIR": str(self.root / "home/.claude"),
-               "PSE_CODEX_BIN": "codex"}
+               "PSE_CODEX_BIN": "codex", **(extra_env or {})}
         return subprocess.run([sys.executable, str(INSTALLER), "--home", str(self.root / "home"), *arguments],
                               cwd=self.repo, env=env, text=True, capture_output=True, check=False)
 
-    def install(self, *arguments: str):
-        return self.invoke("--repo", str(self.repo), *arguments)
+    def install(self, *arguments: str, extra_env: dict[str, str] | None = None):
+        return self.invoke("--repo", str(self.repo), *arguments, extra_env=extra_env)
 
     def install_fake_codex(self):
         fake = self.bin / "codex"
@@ -279,6 +289,69 @@ class CodexHookTrustTests(unittest.TestCase):
         self.assertEqual(0, unshifted.returncode, unshifted.stderr)
         self.assertEqual({"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "other hook"}]}]}},
                          json.loads(target.read_text()))
+
+    def test_empty_codex_hook_list_refuses_shifting_update_without_mutating_file(self):
+        self.install_fake_codex()
+        target = self.repo.resolve() / ".codex/hooks.json"
+        original_text = json.dumps(self.older_hooks())
+        target.write_text(original_text)
+        self.trust_all(target)
+        result = self.install("--remove", extra_env={"FAKE_CODEX_EMPTY_LIST": "1"})
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("cannot carry over Codex hook trust", result.stderr)
+        self.assertEqual(original_text, target.read_text())
+
+    def test_failed_user_migration_leaves_retired_assets_and_runtime_untouched(self):
+        home = self.root / "home"
+        target = home / ".codex/hooks.json"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        original_text = json.dumps(self.older_hooks())
+        target.write_text(original_text)
+        runtime_dir = home / ".local/share/pse/hooks"
+        runtime_dir.mkdir(parents=True, exist_ok=True)
+        retired = runtime_dir / "pse-scientific-stance.txt"
+        retired.write_text("retired asset")
+        existing_runtime = runtime_dir / "pse-test-gate.py"
+        existing_runtime.write_text("# old runtime\n")
+
+        # Without fake codex installed, Codex trust carry-over fails; nothing on disk may change.
+        result = self.invoke("--agent", "codex", "--migrate-user")
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("cannot carry over Codex hook trust", result.stderr)
+        self.assertEqual(original_text, target.read_text())
+        self.assertTrue(retired.is_file())
+        self.assertEqual("retired asset", retired.read_text())
+        self.assertEqual("# old runtime\n", existing_runtime.read_text())
+
+    def test_partial_codex_state_write_failure_rolls_back_file_and_codex_state(self):
+        self.install_fake_codex()
+        target = self.repo.resolve() / ".codex/hooks.json"
+        pse_stop = '[ ! -f "$HOME/.local/share/pse/hooks/pse-test-gate.py" ] || python3 "$HOME/.local/share/pse/hooks/pse-test-gate.py" Stop'
+        original_text = json.dumps({"hooks": {"Stop": [
+            {"hooks": [{"type": "command", "command": pse_stop}]},
+            {"hooks": [{"type": "command", "command": "user disabled"}]},
+            {"hooks": [{"type": "command", "command": "user enabled"}]},
+        ]}})
+        target.write_text(original_text)
+        initial_state = {
+            f"{target}:stop:0:0": {"trusted_hash": self.digest(pse_stop)},
+            f"{target}:stop:1:0": {"trusted_hash": self.digest("user disabled"), "enabled": False},
+            f"{target}:stop:2:0": {"trusted_hash": self.digest("user enabled")},
+        }
+        self.state.write_text(json.dumps(initial_state))
+        fail_marker = self.root / "fail-first-write"
+
+        result = self.install("--remove", extra_env={"FAKE_CODEX_FAIL_FIRST_WRITE": str(fail_marker)})
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("cannot carry over Codex hook trust", result.stderr)
+        self.assertTrue(fail_marker.is_file())
+        self.assertEqual(original_text, target.read_text())
+        restored = json.loads(self.state.read_text())
+        self.assertEqual(self.digest(pse_stop), restored[f"{target}:stop:0:0"]["trusted_hash"])
+        self.assertIs(True, restored[f"{target}:stop:0:0"].get("enabled", True))
+        self.assertEqual(self.digest("user disabled"), restored[f"{target}:stop:1:0"]["trusted_hash"])
+        self.assertIs(False, restored[f"{target}:stop:1:0"]["enabled"])
+        self.assertEqual(self.digest("user enabled"), restored[f"{target}:stop:2:0"]["trusted_hash"])
 
 
 if __name__ == "__main__":

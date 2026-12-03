@@ -40,7 +40,10 @@ LEGACY_POINTER_RE = re.compile(
     r"use (?:the installed )?pse(?: skills?)? and read docs/scientific/(?:readme|context)\.md(?: before [^.]+)?\."
 )
 RETIRED_ORCHESTRATION_PATTERNS = (
-    re.compile(r"(?im)^[ \t]*pse execution mode:[ \t]*[a-z-]+\.?[ \t]*(?:\n[ \t]*\n|\n|\Z)"),
+    re.compile(
+        r"(?im)(?:(?:\A|(?<=\n\n))[ \t]*pse execution mode:[ \t]*[a-z-]+\.?[ \t]*(?:\n[ \t]*\n|\n|\Z)"
+        r"|^[ \t]*pse execution mode:[ \t]*[a-z-]+\.?[ \t]*(?:\n|\Z))"
+    ),
     re.compile(
         r"(?im)(?:\A|(?<=\n\n))[ \t]*use\s+native\s+host\s+delegation\s+for\s+bounded\s+independent\s+work\s+when\s+useful\.\s+"
         r"the\s+current\s+task\s+remains\s+accountable\s+for\s+the\s+result\.?[ \t]*(?:\n[ \t]*\n|\n?\Z)"
@@ -165,7 +168,6 @@ def strip_retired_orchestration(text: str) -> str:
         cleaned = pattern.sub("", cleaned)
     if cleaned == text:
         return text
-    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
     return cleaned.rstrip() + "\n" if cleaned.strip() else ""
 
 

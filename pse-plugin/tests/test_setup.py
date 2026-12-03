@@ -744,6 +744,36 @@ class SetupReconciliationTests(unittest.TestCase):
         self.assertEqual(current_agents + "\nKeep custom investigator notes.\n", refreshed)
         self.assertEqual(0, self.check().returncode)
 
+    def test_refresh_strips_retired_boilerplate_preserving_fenced_blank_lines(self):
+        self._init_git_repo()
+        self.assertEqual(0, self.approve("--agent-role", ROLE, "--responsibilities", DUTIES).returncode)
+        current_agents = self.agents()
+        fenced_notes = (
+            "\n## Investigator example\n\n"
+            "```python\n"
+            "alpha = 1\n"
+            "\n"
+            "\n"
+            "beta = 2\n"
+            "```\n"
+        )
+        retired = (
+            "PSE execution mode: direct.\n\n"
+            "Use native host delegation for bounded independent work when useful. The\n"
+            "current task remains accountable for the result.\n\n"
+        )
+        old_agents = current_agents.replace(f"{END}\n\n", f"{END}\n\n{retired}", 1) + fenced_notes
+        (self.repo / "AGENTS.md").write_text(old_agents, encoding="utf-8")
+        self._git_commit_all("seed agents with retired boilerplate and fenced blank lines")
+
+        applied = run("--repo", str(self.repo), "--refresh", "--approve", "--json", cwd=self.repo)
+        self.assertEqual(0, applied.returncode, applied.stderr)
+        refreshed = self.agents()
+        self.assertNotIn("PSE execution mode", refreshed)
+        self.assertNotIn("Use native host delegation", refreshed)
+        self.assertEqual(current_agents + fenced_notes, refreshed)
+        self.assertIn("alpha = 1\n\n\nbeta = 2\n", refreshed)
+
 
 if __name__ == "__main__":
     unittest.main()

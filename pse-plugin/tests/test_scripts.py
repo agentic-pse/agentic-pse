@@ -650,6 +650,50 @@ class ScriptBehaviorTests(unittest.TestCase):
             second = self.run_hook(project, "Stop", session_id="pre-del-2", transcript_path=str(transcript))
             self.assertEqual({"systemMessage": "PSE: tests deleted test_removed_now.py."}, second)
 
+    def test_first_stop_ignores_unrelated_rm_build_but_catches_moved_tests_directory(self):
+        from datetime import datetime, timezone
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory) / "main"
+            (project / "tests").mkdir(parents=True)
+            (project / "test_old.py").write_text("old = 1\n")
+            (project / "tests/test_alpha.py").write_text("alpha = 1\n")
+            self.hook_fixture(project, "tool")
+            # Tracked root test deleted BEFORE session start.
+            (project / "test_old.py").unlink()
+            time.sleep(0.05)
+            started = {"timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")}
+            transcript = Path(directory) / "session.jsonl"
+            write_readme = {"type": "assistant", "cwd": str(project), "message": {"content": [
+                {"type": "tool_use", "name": "Write", "input": {"file_path": str(project / "README.md"), "content": "notes\n"}}]}}
+            rm_build = {"type": "assistant", "cwd": str(project), "message": {"content": [
+                {"type": "tool_use", "name": "Bash", "input": {"command": "rm -rf build"}}]}}
+            transcript.write_text("\n".join(json.dumps(r) for r in (started, write_readme, rm_build)) + "\n")
+            time.sleep(0.05)
+            (project / "README.md").write_text("notes\n")
+            unrelated = self.run_hook(project, "Stop", session_id="rm-build", transcript_path=str(transcript))
+            self.assertEqual({}, unrelated)
+
+            # Moving the whole tests directory during the session must report the deleted test path.
+            for mode, command in (("mv", "mv tests tests_new"), ("git-mv", "git mv tests tests_new")):
+                with self.subTest(mode=mode):
+                    move_repo = Path(directory) / f"repo-{mode}"
+                    (move_repo / "tests").mkdir(parents=True)
+                    (move_repo / "tests/test_alpha.py").write_text("alpha = 1\n")
+                    self.hook_fixture(move_repo, "tool")
+                    time.sleep(0.05)
+                    move_started = {"timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")}
+                    move_call = {"type": "assistant", "cwd": str(move_repo), "message": {"content": [
+                        {"type": "tool_use", "name": "Bash", "input": {"command": command}}]}}
+                    move_transcript = Path(directory) / f"session-{mode}.jsonl"
+                    move_transcript.write_text(json.dumps(move_started) + "\n" + json.dumps(move_call) + "\n")
+                    time.sleep(0.05)
+                    if mode == "mv":
+                        (move_repo / "tests").rename(move_repo / "tests_new")
+                    else:
+                        subprocess.run(["git", "mv", "tests", "tests_new"], cwd=move_repo, check=True)
+                    moved = self.run_hook(move_repo, "Stop", session_id=f"move-{mode}", transcript_path=str(move_transcript))
+                    self.assertIn("deleted tests/test_alpha.py", moved.get("systemMessage", ""))
+
     def test_first_stop_keeps_subsecond_timestamp_precision(self):
         from datetime import datetime, timezone
         with tempfile.TemporaryDirectory() as directory:

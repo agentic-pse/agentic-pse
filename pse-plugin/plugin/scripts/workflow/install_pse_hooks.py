@@ -129,7 +129,7 @@ def runtime_files(home: Path):
     ))
 
 
-def install_runtime(home: Path, replace: bool) -> list[tuple[Path, str]]:
+def check_runtime_targets(home: Path, replace: bool):
     files = runtime_files(home)
     # Check every target before replacing any shared runtime file.
     for content, target, _ in files:
@@ -140,6 +140,11 @@ def install_runtime(home: Path, replace: bool) -> list[tuple[Path, str]]:
     retired = [directory / name for name in RETIRED_RUNTIME if replace and (directory / name).exists()]
     for target in retired:
         check_target(target)
+    return files, directory, retired
+
+
+def install_runtime(home: Path, replace: bool) -> list[tuple[Path, str]]:
+    files, directory, retired = check_runtime_targets(home, replace)
     results = []
     for content, target, mode in files:
         if target.is_file() and target.read_bytes() == content:
@@ -380,18 +385,19 @@ def hooks_by_slot(hooks: list[dict]) -> dict[tuple[str, int, int], dict]:
 
 
 def surviving_slot_map(before: dict, after: dict) -> dict[tuple[str, int, int], tuple[str, int, int]]:
-    """Map each surviving handler's new (event, group, handler) slot to its pre-write slot."""
+    """Map each surviving handler needing state carry-over from its new slot to its pre-write slot."""
     mapping: dict[tuple[str, int, int], tuple[str, int, int]] = {}
     old_hooks, new_hooks = before.get("hooks", {}), after.get("hooks", {})
     for event in set(old_hooks) & set(new_hooks):
         norm = normalize_event(event)
         for owned_flag in (False, True):
-            old_slots = [(norm, i, j) for i, group in enumerate(old_hooks[event])
+            old_slots = [((norm, i, j), handler) for i, group in enumerate(old_hooks[event])
                          for j, handler in enumerate(group["hooks"]) if is_owned(event, handler) is owned_flag]
-            new_slots = [(norm, i, j) for i, group in enumerate(new_hooks[event])
+            new_slots = [((norm, i, j), handler) for i, group in enumerate(new_hooks[event])
                          for j, handler in enumerate(group["hooks"]) if is_owned(event, handler) is owned_flag]
-            for new_slot, old_slot in zip(new_slots, old_slots):
-                mapping[new_slot] = old_slot
+            for (new_slot, new_handler), (old_slot, old_handler) in zip(new_slots, old_slots):
+                if new_slot != old_slot or old_handler != new_handler:
+                    mapping[new_slot] = old_slot
     return mapping
 
 
@@ -405,7 +411,7 @@ def codex_state_updates(
     for new_slot, old_slot in slot_map.items():
         old, new = before.get(old_slot), after.get(new_slot)
         if old is None or new is None:
-            continue
+            raise InstallError(NO_HOOKS_LISTED if not before or not after else "Codex did not list every surviving hook")
         old_trusted, new_trusted = old["trustStatus"] == "trusted", new["trustStatus"] == "trusted"
         old_enabled, new_enabled = bool(old.get("enabled", True)), bool(new.get("enabled", True))
         if old_trusted == new_trusted and old_enabled == new_enabled:
@@ -437,22 +443,49 @@ def write_keeping_codex_trust(target: Path, content: bytes, mode: int, *, requir
         atomic_write(target, content, mode)
         return
     slot_map = surviving_slot_map(old_data or {}, new_data)
+    if not slot_map:
+        atomic_write(target, content, mode)
+        return
     root = target.resolve().parent.parent
     written = False
+    before: dict[tuple[str, int, int], dict] = {}
+    attempted_updates: dict[str, dict[str, object]] = {}
     try:
         with codex_app_server(codex_cli(), "pse-hooks") as call:
             before = hooks_by_slot(codex_hooks(call, root, (target,)))
+            if any(old_slot not in before for old_slot in slot_map.values()):
+                raise InstallError(NO_HOOKS_LISTED if not before else "Codex did not list every surviving hook")
             atomic_write(target, content, mode)
             written = True
             updates = codex_state_updates(before, hooks_by_slot(codex_hooks(call, root, (target,))), slot_map)
             if updates:
+                attempted_updates = updates
                 record_codex_state(call, updates)
                 if codex_state_updates(before, hooks_by_slot(codex_hooks(call, root, (target,))), slot_map):
                     raise InstallError("Codex did not retain state for every hook")
                 print(f"Restored Codex hook state for {len(updates)} handlers.")
     except InstallError as exc:
-        if written and original is not None:  # the saved state still refers to the original bytes
+        if written and original is not None:
             atomic_write(target, original, mode)
+        if attempted_updates:
+            # Best-effort restore of pre-write Codex state on any slot mutated before the failure.
+            before_by_key = {hook["key"]: hook for hook in before.values()}
+            restore = {
+                key: (
+                    {
+                        "trusted_hash": old["currentHash"] if old["trustStatus"] == "trusted" else "",
+                        "enabled": bool(old.get("enabled", True)),
+                    }
+                    if (old := before_by_key.get(key)) is not None
+                    else {"trusted_hash": "", "enabled": True}
+                )
+                for key in attempted_updates
+            }
+            try:
+                with codex_app_server(codex_cli(), "pse-hooks") as restore_call:
+                    record_codex_state(restore_call, restore)
+            except InstallError:
+                pass
         raise InstallError(f"cannot carry over Codex hook trust: {exc}") from exc
 
 
@@ -607,12 +640,13 @@ def migrate_user_registration(home: Path, agent: str, target: Path) -> None:
                 handler.update(current)
     if json.dumps(data) == before:
         return
-    install_runtime(home, replace=True)
+    check_runtime_targets(home, replace=True)
     content, mode = (json.dumps(data, indent=2) + "\n").encode(), target.stat().st_mode & 0o777
     if agent == "codex":
         write_keeping_codex_trust(target, content, mode, required=True)
     else:
         atomic_write(target, content, mode)
+    install_runtime(home, replace=True)
     print(f"migrated: {target}")
 
 
