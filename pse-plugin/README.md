@@ -65,7 +65,8 @@ outside this repository own live model-backed workflow and routing evaluation.
   into Codex, and refreshes registered Claude Code copies from the same
   catalog. Upgrading an earlier install replaces legacy registrations while
   retaining their enabled settings and Claude scopes. Registered user hooks
-  refresh in place. For repository-scoped hooks, rerun the
+  refresh in place and lose retired events. Antigravity copies are not touched;
+  rerun the [install command](plugin/references/hosts/antigravity.md). For repository-scoped hooks, rerun the
   [host's installer](plugin/references/hosts/codex.md) with `--repo` and the
   relevant `--agent`. Run `pse:setup` to reconcile the managed protocol in an
   existing project.
@@ -78,20 +79,19 @@ uv pip install --python .venv/bin/python -r requirements-validation.txt
 PSE_VALIDATION_PYTHON=.venv/bin/python ./scripts/validate.sh
 ```
 
-Claude Code, Codex, and any agent supporting `SKILL.md` + `AGENTS.md` use the
-same 19 skills and scientific content. See the host-specific setup and
+Claude Code, Codex, Antigravity, and any agent supporting `SKILL.md` +
+`AGENTS.md` use the same 19 skills and scientific content. See the host-specific setup and
 diagnostics in [`plugin/references/hosts/codex.md`](plugin/references/hosts/codex.md),
-[`plugin/references/hosts/claude.md`](plugin/references/hosts/claude.md), and
+[`plugin/references/hosts/claude.md`](plugin/references/hosts/claude.md),
+[`plugin/references/hosts/antigravity.md`](plugin/references/hosts/antigravity.md), and
 [`plugin/references/hosts/generic.md`](plugin/references/hosts/generic.md).
 Snakemake remains strictly opt-in and is left unconfigured unless requested or
 already present.
 
 The two execution phases are Research and design, then Execute and deliver.
 Independent Review checks design readiness before execution and delivered
-evidence afterward; it is not a third phase. Direct execution is the default,
-with native host delegation for bounded independent work when useful. Host tools
-supply any delegated tasks and completion delivery; PSE owns scientific stages
-and acceptance.
+evidence afterward; it is not a third phase. PSE owns the scientific stages and
+acceptance; how work is divided or assigned is left to the user and their host.
 
 Live model-backed workflow and routing trials live in a separate private
 evaluation harness outside this repository and are never part of plugin

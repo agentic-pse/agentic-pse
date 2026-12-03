@@ -13,22 +13,21 @@ with data. Create no additional record file or lifecycle store.
 When a tracker exists, its issue body owns the complete current plan: settled
 scientific and architectural choices, owners, implementation sequence,
 exclusions, checks, stop conditions, and progress. Comments retain discussion,
-review findings, execution reports, and amendment history. The accountable lead
-incorporates accepted amendments into the body and removes superseded
+review findings, execution reports, and amendment history. Incorporate
+accepted amendments into the body and remove superseded
 instructions so Build does not assemble an active plan from conflicting
 comments. Link equations, methods, decisions, and evidence in their durable
 owners rather than copying a second editable scientific source.
 
 Retrieve the exact repository and issue with the host command, read the complete
 body and relevant comments, and follow pagination. Do not proceed from search
-snippets, truncated output, a previous agent summary, or an old local copy. A
+snippets, truncated output, an earlier summary, or an old local copy. A
 temporary reading copy or publication draft stays untracked outside source;
 retain the only draft when publication fails, and remove it after successful
 publication and read-back. Record the captured body identity and implementation
-base in the ordinary handoff, not a new plan database.
+base in the handoff, not a new plan database.
 
-The accountable task performs authorized tracker writes; workers and reviewers
-read the issue and return evidence. Keep the body current at meaningful start,
+Write to the tracker only with authority. Keep the body current at meaningful start,
 amendment, handoff, review, and completion points. Optional reviewer suggestions
 do not expand scope or acceptance until accepted through the existing
 authority.
@@ -65,7 +64,7 @@ cancelled issue, unreadable dependency, or closed-unmerged pull request does
 not prove completion. Reconcile live readiness after relevant completion,
 reopening, or relationship changes, using a repository's deterministic command
 when one exists. Keep readiness, execution authority, scientific acceptance,
-worker ownership, and integrated delivery distinct.
+and integrated delivery distinct.
 
 After every mutation, reread the issue, relationship, Project membership, pull
 request, or repository state. Automated checks are optional repository context

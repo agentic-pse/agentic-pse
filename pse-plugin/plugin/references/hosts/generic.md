@@ -6,9 +6,10 @@ standard Python scripts. Any coding agent or IDE that reads Markdown files and
 runs shell commands can use the full 19-skill surface without a specific
 provider, model, or plugin marketplace.
 
-This guide covers hosts such as Cursor, Gemini CLI / Antigravity, OpenCode,
-Windsurf, GitHub Copilot, and custom local agent setups. For native marketplace
-installation and opt-in hooks, see [Claude Code](claude.md) and [Codex](codex.md).
+This guide covers hosts such as Cursor, OpenCode, Windsurf, GitHub Copilot, and
+custom local agent setups. For native plugin installation and the opt-in hook,
+see [Claude Code](claude.md), [Codex](codex.md), and
+[Antigravity](antigravity.md).
 
 ## Install the plugin files
 
@@ -36,7 +37,6 @@ Common workspace-local skill paths include:
 |---|---|
 | Shared local directory | `~/.local/share/agentic-pse` |
 | Cursor | `<project>/.cursor/skills/pse` |
-| Gemini CLI / Antigravity | `<project>/.gemini/skills/pse` |
 | OpenCode | `<project>/.opencode/skills/pse` |
 | Windsurf | `<project>/.windsurf/skills/pse` |
 | GitHub Copilot | `<project>/.github/skills/pse` |
@@ -63,7 +63,7 @@ confirmed `--role` (`analysis` or `tool`), `--agent-role`, and
 section in root `AGENTS.md`.
 
 If your host reads a different root instruction file instead of `AGENTS.md`
-(such as `.cursorrules`, `.github/copilot-instructions.md`, or `GEMINI.md`),
+(such as `.cursorrules` or `.github/copilot-instructions.md`),
 keep `AGENTS.md` as the single source of the managed protocol and add a short
 pointer in that host file instructing the agent to read `AGENTS.md` and the
 installed `skills/` directory.
@@ -78,12 +78,8 @@ file to follow:
 > Read `<installed-pse>/skills/design/SKILL.md` and follow its instructions
 > for this repository.
 
-Direct execution is the default. Optional subagents or parallel workers may be
-used when the host provides them for bounded independent work, but no stage
-requires them.
-
-Automated entry and stop hooks are specific to Claude Code and Codex. On other
-hosts, rely on the managed `AGENTS.md` protocol and run the prose checker
+The automated Stop hook is specific to Claude Code, Codex, and Antigravity. On
+other hosts, rely on the managed `AGENTS.md` protocol and run the prose checker
 directly when reviewing scientific writing:
 
 ```bash

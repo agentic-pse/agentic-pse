@@ -1,6 +1,6 @@
 ---
 name: analyze
-description: "Run accepted studies and interpret numerical results. Use when acting as a test sub-agent, or asked to \"analyze fit results\", \"run the study\", \"run the sweep\", or \"what do these results show\". Check balances, residuals, convergence, failed cases, and uncertainty."
+description: "Run accepted studies and interpret numerical results. Use when asked to \"analyze fit results\", \"run the study\", \"run the sweep\", or \"what do these results show\". Check balances, residuals, convergence, failed cases, and uncertainty."
 metadata:
   pse-kind: "workflow"
   pse-family: "workflow"

@@ -5,11 +5,6 @@ MUST use the installed PSE skills and MUST read `docs/scientific/README.md` and
 the sections of `docs/scientific/CONTEXT.md` the task needs before selecting
 the evidence-justified PSE route.
 
-PSE execution mode: direct.
-
-Use native host delegation for bounded independent work when useful. The
-current task remains accountable for the result.
-
 This is a private computational research project, not a public package. Before
 the first scientific write, state the question, intended use, starting PSE
 stage, governing authority, required evidence, and supported claim boundary.

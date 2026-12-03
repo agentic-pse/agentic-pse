@@ -14,17 +14,19 @@ SPEC.loader.exec_module(check_installed)
 
 
 class ClaudeConfigDirsTests(unittest.TestCase):
-    def test_default_profile_is_kept_when_a_t3_session_sets_claude_config_dir(self):
+    def test_default_profile_is_kept_when_a_session_sets_claude_config_dir(self):
         with tempfile.TemporaryDirectory() as directory:
             home = Path(directory)
-            default, t3 = home / ".claude", home / ".t3/provider-homes/claude"
-            default.mkdir()
-            t3.mkdir(parents=True)
+            default, active, other = home / ".claude", home / "active-profile", home / "other-profile"
+            for profile in (default, active, other):
+                profile.mkdir()
             environ = {key: value for key, value in os.environ.items()
                        if key != "PSE_CLAUDE_CONFIG_DIRS"}
-            environ["CLAUDE_CONFIG_DIR"] = str(t3)
+            environ["CLAUDE_CONFIG_DIR"] = str(active)
             with mock.patch.dict(os.environ, environ, clear=True), mock.patch.object(Path, "home", return_value=home):
-                self.assertEqual([t3.resolve(), default.resolve()], check_installed.claude_config_dirs())
+                self.assertEqual([active.resolve(), default.resolve()], check_installed.claude_config_dirs())
+                os.environ["PSE_CLAUDE_CONFIG_DIRS"] = os.pathsep.join(map(str, (default, other)))
+                self.assertEqual([default.resolve(), other.resolve()], check_installed.claude_config_dirs())
 
 
 if __name__ == "__main__":

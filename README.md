@@ -11,7 +11,7 @@ estimation, techno-economic analysis, and submission-ready manuscripts.
 
 It works with **any simulator or numerical stack** (Pyomo, IDAES, IPOPT,
 CasADi, Aspen, custom Python/C++/Rust/Julia solvers) and **any coding agent or
-model** (Claude Code, Codex, Cursor, Gemini CLI / Antigravity, OpenCode,
+model** (Claude Code, Codex, Antigravity, Cursor, OpenCode,
 Windsurf, GitHub Copilot, or any host reading `SKILL.md` and `AGENTS.md`).
 
 ![HDA recycle optimization and VLE comparison](pse-plugin/examples/hda-recycle-optimization/analyses/hda-recycle-optimization/figures/hda-optimization-and-vle.png)
@@ -84,6 +84,16 @@ codex plugin add pse@pse
 See the [Codex host guide](pse-plugin/plugin/references/hosts/codex.md) for
 local checkouts, updates, and optional hooks.
 
+#### Antigravity
+
+```bash
+git clone https://github.com/tannerpolley/agentic-pse.git
+agy plugin install agentic-pse/pse-plugin/plugin
+```
+
+See the [Antigravity host guide](pse-plugin/plugin/references/hosts/antigravity.md)
+for workspace installs, `AGENTS.md` rules, updates, and the optional hook.
+
 #### Any Agent / IDE (`SKILL.md` + `AGENTS.md`)
 
 Clone the repository and install the complete `pse-plugin/plugin/` directory
@@ -93,7 +103,7 @@ Clone the repository and install the complete `pse-plugin/plugin/` directory
 git clone https://github.com/tannerpolley/agentic-pse.git
 cd agentic-pse
 ./install.sh --target ~/.local/share/agentic-pse
-# Or symlink into a workspace (Cursor, Gemini CLI / Antigravity, OpenCode, Windsurf, Copilot):
+# Or symlink into a workspace (Cursor, OpenCode, Windsurf, Copilot):
 # ./install.sh --symlink --target /path/to/project/.cursor/skills/pse
 ```
 
@@ -104,7 +114,7 @@ for wiring `AGENTS.md` and invoking skills in any host.
 
 #### Let your coding agent install and verify it for you
 
-Paste this prompt into Claude Code, Codex, Cursor, or any terminal agent:
+Paste this prompt into Claude Code, Codex, Antigravity, Cursor, or any terminal agent:
 
 > Install Agentic PSE from `https://github.com/tannerpolley/agentic-pse.git`
 > using the method for this host (or `./install.sh --target ~/.local/share/agentic-pse`),

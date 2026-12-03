@@ -1,6 +1,6 @@
 ---
 name: design
-description: "Define and hand off a scientific plan: question, model, method, correctness checks, comparisons a result is reported against, and claim limits. Use when acting as a scientific design sub-agent, or planning a numerical study, model change, or scientific-tool correction (\"plan this study\")."
+description: "Define and hand off a scientific plan: question, model, method, correctness checks, comparisons a result is reported against, and claim limits. Use when planning a numerical study, model change, or scientific-tool correction (\"plan this study\")."
 metadata:
   pse-kind: "workflow"
   pse-family: "workflow"
@@ -101,5 +101,4 @@ and refresh only conclusions affected by a material correction.
 Activate [github-and-git](../../references/workflow/github-and-git.md) for plan
 publication. When a tracker exists, publish the complete accepted plan through
 the origin host's tracker and read it back before Build. When none exists, use
-the reference's no-tracker handoff. The current accountable task performs
-authorized publication.
+the reference's no-tracker handoff. Publish only with authority.

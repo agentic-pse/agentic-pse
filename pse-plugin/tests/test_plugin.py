@@ -278,7 +278,8 @@ One | Two | Three | Four | Five
              "plugins": [{"name": "pse", "source": "./plugin"}]},
             json.loads((ROOT / ".claude-plugin/marketplace.json").read_text()),
         )
-        self.assertEqual("pse", json.loads((PLUGIN / ".claude-plugin/plugin.json").read_text())["name"])
+        for host in (".claude-plugin", ".antigravity-plugin"):
+            self.assertEqual("pse", json.loads((PLUGIN / host / "plugin.json").read_text())["name"])
         root_catalog = json.loads((ROOT.parent / ".claude-plugin/marketplace.json").read_text())
         self.assertEqual("pse", root_catalog["name"])
         self.assertEqual(["pse"], [entry["name"] for entry in root_catalog["plugins"]])
@@ -288,6 +289,7 @@ One | Two | Three | Four | Five
             self.assertEqual(skill, frontmatter["name"])
             self.assertIn("Use when", frontmatter["description"])
             self.assertLessEqual(len(frontmatter["description"]), 300)
+            self.assertNotRegex(frontmatter["description"], r"(?i)sub-?agent")
             routing = frontmatter["metadata"]["pse-routing"]
             self.assertTrue(routing["direct"])
             for kind in ("direct", "conditional"):
@@ -302,6 +304,20 @@ One | Two | Three | Four | Five
             self.assertTrue(interface["short_description"])
             self.assertTrue(interface["default_prompt"].startswith("Use $pse:"))
 
+    def test_payload_and_contributor_scripts_do_not_depend_on_one_coordinator(self):
+        files = [*PLUGIN.rglob("*"), *(ROOT / "scripts").iterdir(), ROOT.parent / "install.sh"]
+        text = "\n".join(path.read_text(errors="replace") for path in files
+                         if path.is_file() and path.suffix in {".md", ".py", ".sh", ".json", ".txt", ".yaml"})
+        for coupled in (".t3/", "T3 Code", "PSE execution mode", "wait_threads"):
+            self.assertNotIn(coupled, text)
+
+    def test_every_host_reference_is_linked_from_the_shared_workflow(self):
+        workflow = (PLUGIN / "references/workflow/operating-model.md").read_text()
+        hosts = {path.name for path in (PLUGIN / "references/hosts").glob("*.md")}
+        self.assertEqual({"antigravity.md", "claude.md", "codex.md", "generic.md"}, hosts)
+        for host in hosts:
+            self.assertIn(f"(../hosts/{host})", workflow)
+
     def test_active_payload_has_no_retired_namespaces_or_guards(self):
         text = "\n".join(path.read_text(errors="replace") for path in PLUGIN.rglob("*") if path.is_file()).casefold()
         for retired in ("pse-sources", "pse-visualize", "requires the core pse", "optional companion"):
@@ -311,7 +327,6 @@ One | Two | Three | Four | Five
         text = (PLUGIN / "README.md").read_text()
         for phrase in (
             "Research and design", "Execute and deliver", "Independent `review`",
-            "Direct execution is the default",
         ):
             self.assertIn(phrase, text)
         phase_descriptions = {
@@ -327,19 +342,10 @@ One | Two | Three | Four | Five
         prose = yaml.safe_load((PLUGIN / "skills/prose/SKILL.md").read_text().split("---", 2)[1])
         self.assertEqual("supporting", prose["metadata"]["pse-kind"])
         workflow = (PLUGIN / "references/workflow/operating-model.md").read_text()
-        normalized_workflow = " ".join(workflow.split())
-        for phrase in (
-            "PSE owns its scientific stages, evidence, and acceptance",
-            "Direct execution is the default",
-            "native host delegation",
-        ):
-            self.assertIn(phrase, normalized_workflow)
-        self.assertNotIn("wait_threads", workflow)
-        self.assertNotIn("send_message_to_thread", workflow)
-        self.assertFalse((PLUGIN / "references/workflow/execution-modes.md").exists())
-        setup = (PLUGIN / "skills/setup/SKILL.md").read_text()
-        self.assertIn("PSE execution mode: direct.", setup)
-        self.assertNotIn("PSE execution mode: baton.", setup)
+        # External skills link to these headings.
+        for heading in ("## Decision frontier, handoff, and reference reuse",
+                        "## Continuation and investigator promotion", "## Explore and Promote"):
+            self.assertIn(f"\n{heading}\n", workflow)
         projects = (PLUGIN / "references/workflow/analysis-sets.md").read_text()
         self.assertIn("required renderer executable", workflow)
         self.assertNotIn("Visualize is absent", projects)

@@ -26,12 +26,10 @@ except ImportError:
     )
 
 
-HERE = Path(__file__).resolve().parent
-INSTALLED = (HERE / "pse-source-commit").is_file()
-ROOT = HERE if INSTALLED else HERE.parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "assets" / "workflow" / "project"
 PROTOCOL_TEMPLATE = ROOT / "assets" / "workflow" / "protocol.md"
-SKILL_ROUTING = (HERE / "pse-skill-routing.txt" if INSTALLED else ROOT / "assets" / "workflow" / "skill-routing.txt")
+SKILL_ROUTING = ROOT / "assets" / "workflow" / "skill-routing.txt"
 BLOCK_BEGIN, BLOCK_END = "<!-- PSE:BEGIN PROTOCOL -->", "<!-- PSE:END PROTOCOL -->"
 AGENT_ROLE_SECTION = re.compile(r"(?ms)^## Agent role[ \t]*\n.*?(?=^#{1,2}[ \t]|\Z)")
 ADOPTION_SECTION = re.compile(r"(?ms)^## Source/data adoption[ \t]*\n.*?(?=^#{1,2}[ \t]|\Z)")
@@ -50,8 +48,9 @@ OPTIONAL = {
 CLAUDE_IMPORT_RE = re.compile(r"(?m)^[ \t]*@(?:\./)?AGENTS\.md[ \t]*$")
 MANAGED_EXCLUDE_PATHS = frozenset({
     "AGENTS.md", "CLAUDE.md", "docs/scientific", ".codex/hooks.json", ".claude/settings.json",
+    ".agents/hooks.json",
 })
-HOOK_CONFIG_PATHS = (".codex/hooks.json", ".claude/settings.json")
+HOOK_CONFIG_PATHS = (".codex/hooks.json", ".claude/settings.json", ".agents/hooks.json")
 CONTEXT_PLACEHOLDER_PATTERNS = (
     ("unfilled scientific question stub", re.compile(r"(?i)State the scientific question,\s*intended decision or use")),
     ("unfilled scientific question stub", re.compile(r"(?im)^[ \t]*State the scientific question\b")),
@@ -540,6 +539,8 @@ def _inspect_hook_config(path: Path) -> str:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return "active_or_other"
+    if data == {} and path.parent.name == ".agents":
+        return "empty_shell"  # Antigravity keys hooks by name at the top level
     if not isinstance(data, dict) or "hooks" not in data or data["hooks"] != {}:
         return "active_or_other"
     extra_keys = set(data.keys()) - {"hooks", "description"}

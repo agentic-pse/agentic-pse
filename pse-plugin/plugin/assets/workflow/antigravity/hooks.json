@@ -1,0 +1,11 @@
+{
+  "pse-test-gate": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "[ ! -f \"$HOME/.local/share/pse/hooks/pse-test-gate.py\" ] || python3 \"$HOME/.local/share/pse/hooks/pse-test-gate.py\" Stop",
+        "timeout": 10
+      }
+    ]
+  }
+}

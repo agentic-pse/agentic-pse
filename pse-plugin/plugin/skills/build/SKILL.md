@@ -1,6 +1,6 @@
 ---
 name: build
-description: "Implement scientific models, numerical methods, and data transformations from an accepted Design handoff. Use when implementing one of these changes as a sub-agent or asked to code a model. Route unexplained numerical failures to diagnose."
+description: "Implement scientific models, numerical methods, and data transformations from an accepted Design handoff. Use when implementing one of these changes or coding a model. Route unexplained numerical failures to diagnose."
 metadata:
   pse-kind: "workflow"
   pse-family: "workflow"

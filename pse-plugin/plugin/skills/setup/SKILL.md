@@ -54,11 +54,11 @@ for analysis sets, load [analysis-sets](../../references/workflow/analysis-sets.
    Protocol block. Never hand-edit that managed block. The scientific context
    owns the question, intended use, owners, `repository role: analysis | tool`,
    and `agent role: <discipline and specialization>` with responsibilities.
-   Record `PSE execution mode: direct.` as a separate root `AGENTS.md`
-   paragraph, preserving other guidance. Create no parser, configuration file,
-   or duplicate preference in `CONTEXT.md`. For Claude Code, preserve root
+   Preserve other root guidance. Create no parser, configuration file, or
+   duplicate preference in `CONTEXT.md`. For Claude Code, preserve root
    `CLAUDE.md` guidance and ensure it imports `@AGENTS.md` before claiming
-   automatic guidance loading.
+   automatic guidance loading. Codex and Antigravity read root `AGENTS.md`
+   natively.
 4. Verify both core records are readable and `--check-routing` reports the
    correct protocol and roles. Finish approved optional work using Setup
    maintenance. Report the files, choices, missing capabilities, and next study

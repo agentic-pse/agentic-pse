@@ -38,8 +38,8 @@ already made and still proposed, grouped by responsibility: what is genuinely
 new relative to the existing code, which accepted requirement needs it, and
 why reuse or replacement cannot avoid it. Novelty means missing capability,
 not an excuse to invent a new algorithm. Identify inspected alternatives and
-remaining obsolete code. The user, or an explicitly delegated acceptance
-authority other than the implementer, must approve the increase in the same
+remaining obsolete code. The user, or an acceptance
+authority the user names other than the implementer, must approve the increase in the same
 task or issue before further additions.
 
 Keep the base and counting scope fixed across commits and resumptions. If an

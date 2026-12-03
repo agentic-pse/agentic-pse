@@ -108,7 +108,7 @@ class SetupReconciliationTests(unittest.TestCase):
         )
 
     def test_fresh_reconcile_scaffolds_core_optional_records_and_repeats_idempotently(self):
-        configs = [self.repo / ".codex/hooks.json", self.repo / ".claude/settings.json"]
+        configs = [self.repo / ".codex/hooks.json", self.repo / ".claude/settings.json", self.repo / ".agents/hooks.json"]
         for config in configs:
             config.parent.mkdir(parents=True)
             config.write_text("unrelated configuration; Setup must not parse or change it")
@@ -140,7 +140,7 @@ class SetupReconciliationTests(unittest.TestCase):
         self.assertIn(DUTIES, block)
         self.assertTrue(text.startswith("# PSE project guidance\n\n" + BEGIN), text[:120])
         self.assertNotIn("MUST use the installed PSE skills", text)
-        self.assertIn("PSE execution mode: direct.", text)
+        self.assertNotIn("PSE execution mode", text)
         self.assertIn(f"## Agent role\n\nagent role: {ROLE}\n\n{DUTIES}\n", self.context())
         self.assertIn("repository role: tool", self.context())
         for heading in (
@@ -513,6 +513,8 @@ class SetupReconciliationTests(unittest.TestCase):
             encoding="utf-8",
         )
         (self.repo / ".claude").mkdir(parents=True, exist_ok=True)
+        (self.repo / ".agents").mkdir()
+        (self.repo / ".agents/hooks.json").write_text("{}\n", encoding="utf-8")
         claude_settings = json.dumps({"hooks": {}, "permissions": {"allow": ["Bash(pytest)"]}}, indent=2) + "\n"
         (self.repo / ".claude/settings.json").write_text(claude_settings, encoding="utf-8")
         self._git_commit_all("seed drifted repo")
@@ -552,7 +554,7 @@ class SetupReconciliationTests(unittest.TestCase):
         self.assertTrue(data["context_stubs"]["duplicated_retained_records"])
         # Drift class 5: empty repo-local hook shell + obsolete Snakemake without Snakefile.
         self.assertTrue(data["hook_shells"]["drift"])
-        self.assertEqual([".codex/hooks.json"], data["hook_shells"]["empty_hook_shells"])
+        self.assertEqual([".codex/hooks.json", ".agents/hooks.json"], data["hook_shells"]["empty_hook_shells"])
         self.assertEqual([".claude/settings.json"], data["hook_shells"]["empty_hooks_with_other_settings"])
         self.assertTrue(data["obsolete_snakemake"]["drift"])
         self.assertFalse(data["obsolete_snakemake"]["has_snakefile"])
@@ -640,8 +642,9 @@ class SetupReconciliationTests(unittest.TestCase):
         pruned = run("--repo", str(self.repo), "--refresh", "--approve", "--prune-empty-hooks", "--json", cwd=self.repo)
         self.assertEqual(0, pruned.returncode, pruned.stderr)
         pruned_payload = json.loads(pruned.stdout)
-        self.assertEqual([".codex/hooks.json"], pruned_payload["pruned_hook_shells"])
+        self.assertEqual([".codex/hooks.json", ".agents/hooks.json"], pruned_payload["pruned_hook_shells"])
         self.assertFalse((self.repo / ".codex/hooks.json").exists())
+        self.assertFalse((self.repo / ".agents/hooks.json").exists())
         # .claude/settings.json has real user settings ("permissions") and MUST be preserved verbatim.
         self.assertTrue((self.repo / ".claude/settings.json").is_file())
         self.assertEqual(claude_settings_before, (self.repo / ".claude/settings.json").read_text(encoding="utf-8"))

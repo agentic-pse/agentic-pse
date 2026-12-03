@@ -20,7 +20,7 @@ import time
 import tomllib
 
 from pse_hook_common import nearest_context
-from setup_scientific_project import routing_report, source_commit
+from setup_scientific_project import routing_report
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -28,49 +28,70 @@ RUNTIME_SOURCE = ROOT / "scripts/workflow/pse-test-gate.py"
 COMMON_SOURCE = ROOT / "scripts/workflow/pse_hook_common.py"
 PROSE_SOURCE = ROOT / "scripts/workflow/check_prose.py"
 MANUSCRIPT_SOURCE = PROSE_SOURCE.with_name("manuscript_text.py")
-SETUP_SOURCE = PROSE_SOURCE.with_name("setup_scientific_project.py")
-STANCE_SOURCE = ROOT / "assets/workflow/scientific-stance.txt"
-ROUTING_SOURCE = ROOT / "assets/workflow/skill-routing.txt"
-CONFIG_SOURCE = ROOT / "assets/workflow/codex/hooks.json"
-EVENTS = {"SessionStart", "SubagentStart", "UserPromptSubmit", "Stop"}
+CONFIG_SOURCES = {
+    "codex": ROOT / "assets/workflow/codex/hooks.json",
+    "claude": ROOT / "assets/workflow/codex/hooks.json",
+    "antigravity": ROOT / "assets/workflow/antigravity/hooks.json",
+}
+EVENT = "Stop"
+ANTIGRAVITY_HOOK = "pse-test-gate"  # the one named hook PSE owns in an Antigravity hooks.json
 FORBIDDEN = ("plugins/cache", "PLUGIN_ROOT", "CLAUDE_PLUGIN_ROOT")
 RUNTIME_DIRECTORY = Path(".local/share/pse/hooks")
+# Files earlier versions installed for the retired session-entry hooks.
+RETIRED_RUNTIME = ("setup_scientific_project.py", "assets/workflow/protocol.md", "assets/workflow/project/AGENTS.md",
+                   "pse-scientific-stance.txt", "pse-skill-routing.txt", "pse-source-commit")
 CODEX_TIMEOUT = 30
 NO_HOOKS_LISTED = "Codex lists no PSE hooks for this repository (project not trusted in Codex, or hooks disabled)"
 SKIPPED_UNTRUSTED = "Codex will skip these hooks until they are trusted (run /hooks in the Codex TUI)"
-CONFIG_PATHS = {"codex": Path(".codex/hooks.json"), "claude": Path(".claude/settings.json")}
-# The same relative paths hold the user-level registration under $HOME (--user).
+CONFIG_PATHS = {"codex": Path(".codex/hooks.json"), "claude": Path(".claude/settings.json"),
+                "antigravity": Path(".agents/hooks.json")}
+# User-level registrations (--user), relative to $HOME.
+USER_CONFIG_PATHS = {**CONFIG_PATHS, "antigravity": Path(".gemini/config/hooks.json")}
+CONFIG_HOME_VARIABLES = {"codex": "CODEX_HOME", "claude": "CLAUDE_CONFIG_DIR"}
 
 
 class InstallError(RuntimeError):
     pass
 
 
+def handlers(data: dict, agent: str) -> list[tuple[str, dict]]:
+    """Every (event, handler) in a host's hook configuration."""
+    found = []
+    if agent == "antigravity":  # {name: {"enabled": bool, event: [handler or {"matcher", "hooks"}]}}
+        specifications = list(data.values())
+    else:
+        specifications = [{event: groups for event, groups in data.get("hooks", {}).items() if event != "state"}]
+    for specification in specifications:
+        if not isinstance(specification, dict):
+            raise ValueError("hooks must be an object")
+        for event, entries in specification.items():
+            if agent == "antigravity" and event == "enabled":
+                continue
+            if not isinstance(entries, list):
+                raise ValueError(f"invalid hook event: {event}")
+            for entry in entries:
+                flat = agent == "antigravity" and isinstance(entry, dict) and "hooks" not in entry
+                group = [entry] if flat else entry.get("hooks") if isinstance(entry, dict) else None
+                if not isinstance(group, list) or not all(isinstance(handler, dict) for handler in group):
+                    raise ValueError(f"invalid hook group: {event}")
+                found += [(event, handler) for handler in group]
+    return found
+
+
 def validate_sources() -> None:
-    for source in (RUNTIME_SOURCE, COMMON_SOURCE, PROSE_SOURCE, MANUSCRIPT_SOURCE, SETUP_SOURCE):
+    for source in (RUNTIME_SOURCE, COMMON_SOURCE, PROSE_SOURCE, MANUSCRIPT_SOURCE):
         compile(source.read_text(encoding="utf-8"), str(source), "exec")
-    stance = STANCE_SOURCE.read_text(encoding="utf-8").strip()
-    if not stance or len(stance.split()) > 180:
-        raise InstallError("scientific stance must contain 1 to 180 words")
-    if not ROUTING_SOURCE.read_text(encoding="utf-8").strip():
-        raise InstallError("skill routing text must not be empty")
-    config_text = CONFIG_SOURCE.read_text(encoding="utf-8")
-    config = json.loads(config_text)
-    hooks = config.get("hooks") if isinstance(config, dict) else None
-    if not isinstance(hooks, dict) or set(hooks) != EVENTS:
-        raise InstallError("project hook configuration does not define the four PSE events")
-    for event, groups in hooks.items():
-        if not isinstance(groups, list) or not groups:
-            raise InstallError(f"invalid project hook configuration: {event}")
-        for group in groups:
-            if not isinstance(group, dict) or not isinstance(group.get("hooks"), list):
-                raise InstallError(f"invalid project hook group: {event}")
-            for handler in group["hooks"]:
-                if not isinstance(handler, dict) or handler.get("type") != "command" or not isinstance(handler.get("command"), str):
-                    raise InstallError(f"invalid project hook handler: {event}")
-    if any(term in config_text for term in FORBIDDEN):
-        raise InstallError("project hook configuration depends on a plugin or cache path")
-    if (ROOT / "hooks/hooks.json").exists():
+    for agent, source in CONFIG_SOURCES.items():
+        text = source.read_text(encoding="utf-8")
+        try:
+            registered = [(event, handler.get("type"), handler.get("command")) for event, handler in handlers(json.loads(text), agent)]
+        except (AttributeError, ValueError) as exc:
+            raise InstallError(f"invalid {agent} hook configuration: {exc}") from exc
+        if registered != [(EVENT, "command", guarded_command(EVENT))]:
+            raise InstallError(f"{agent} hook configuration must register only the guarded PSE {EVENT} command")
+        if any(term in text for term in FORBIDDEN):
+            raise InstallError(f"{agent} hook configuration depends on a plugin or cache path")
+    if (ROOT / "hooks/hooks.json").exists() or (ROOT / "hooks.json").exists():
         raise InstallError("plugin-bundled hooks must remain absent")
 
 
@@ -99,22 +120,13 @@ def atomic_write(target: Path, content: bytes, mode: int) -> None:
 
 def runtime_files(home: Path):
     directory = home.resolve() / RUNTIME_DIRECTORY
-    files = (
-        (RUNTIME_SOURCE, directory / "pse-test-gate.py", 0o755),
-        (COMMON_SOURCE, directory / "pse_hook_common.py", 0o644),
-        (PROSE_SOURCE, directory / "check_prose.py", 0o644),
-        (MANUSCRIPT_SOURCE, directory / MANUSCRIPT_SOURCE.name, 0o644),
-        (SETUP_SOURCE, directory / SETUP_SOURCE.name, 0o644),
-        *((ROOT / path, directory / path, 0o644) for path in
-          ("assets/workflow/protocol.md", "assets/workflow/project/AGENTS.md")),
-        (ROOT / "BANNED.md", directory / "pse-BANNED.md", 0o644),
-        (STANCE_SOURCE, directory / "pse-scientific-stance.txt", 0o644),
-        (ROUTING_SOURCE, directory / "pse-skill-routing.txt", 0o644),
-    )
-    return (
-        *((source.read_bytes(), target, mode) for source, target, mode in files),
-        ((source_commit() + "\n").encode("ascii"), directory / "pse-source-commit", 0o644),
-    )
+    return tuple((source.read_bytes(), directory / name, mode) for source, name, mode in (
+        (RUNTIME_SOURCE, "pse-test-gate.py", 0o755),
+        (COMMON_SOURCE, "pse_hook_common.py", 0o644),
+        (PROSE_SOURCE, "check_prose.py", 0o644),
+        (MANUSCRIPT_SOURCE, MANUSCRIPT_SOURCE.name, 0o644),
+        (ROOT / "BANNED.md", "pse-BANNED.md", 0o644),
+    ))
 
 
 def install_runtime(home: Path, replace: bool) -> list[tuple[Path, str]]:
@@ -124,6 +136,10 @@ def install_runtime(home: Path, replace: bool) -> list[tuple[Path, str]]:
         check_target(target)
         if target.exists() and target.read_bytes() != content and not replace:
             raise InstallError(f"stable hook differs: {target}; use --replace-runtime for a deliberate hook update")
+    directory = home.resolve() / RUNTIME_DIRECTORY
+    retired = [directory / name for name in RETIRED_RUNTIME if replace and (directory / name).exists()]
+    for target in retired:
+        check_target(target)
     results = []
     for content, target, mode in files:
         if target.is_file() and target.read_bytes() == content:
@@ -131,6 +147,13 @@ def install_runtime(home: Path, replace: bool) -> list[tuple[Path, str]]:
             continue
         atomic_write(target, content, mode)
         results.append((target, "installed"))
+    for target in retired:
+        target.unlink()
+        results.append((target, "removed"))
+        for parent in target.parents:
+            if parent == directory or any(parent.iterdir()):
+                break
+            parent.rmdir()
     return results
 
 
@@ -150,8 +173,13 @@ def project_root(path: Path) -> Path:
 
 
 def configuration(agent: str) -> dict:
-    config = json.loads(CONFIG_SOURCE.read_text(encoding="utf-8"))
+    config = json.loads(CONFIG_SOURCES[agent].read_text(encoding="utf-8"))
     return {"hooks": config["hooks"]} if agent == "claude" else config
+
+
+def guarded_command(event: str) -> str:
+    script = f'"$HOME/{(RUNTIME_DIRECTORY / "pse-test-gate.py").as_posix()}"'
+    return f"[ ! -f {script} ] || python3 {script} {event}"
 
 
 def owned_commands(event: str) -> dict[str, Path]:
@@ -168,13 +196,12 @@ def owned_commands(event: str) -> dict[str, Path]:
     return owned
 
 
-def merged_configuration(target: Path, agent: str, add: bool = True) -> dict:
-    """The target's configuration with recognized PSE handlers replaced (add) or removed."""
-    check_target(target)
-    result = json.loads(target.read_text()) if target.exists() else {}
-    if not isinstance(result, dict) or not isinstance(result.get("hooks", {}), dict):
-        raise InstallError(f"invalid hook configuration: {target}")
-    hooks = result.setdefault("hooks", {})
+def is_owned(event: str, handler: object) -> bool:
+    return isinstance(handler, dict) and handler.get("type") == "command" and handler.get("command") in owned_commands(event)
+
+
+def drop_owned(hooks: dict, keep: str | None = None) -> None:
+    """Remove recognized PSE handlers from every event but keep, and the groups and events that leaves empty."""
     for event, groups in list(hooks.items()):
         if not isinstance(groups, list):
             raise InstallError(f"invalid hook event: {event}")
@@ -182,18 +209,41 @@ def merged_configuration(target: Path, agent: str, add: bool = True) -> dict:
         for group in groups:
             if not isinstance(group, dict) or not isinstance(group.get("hooks"), list):
                 raise InstallError(f"invalid hook group: {event}")
-            owned = owned_commands(event)
-            handlers = [h for h in group["hooks"] if not (
-                isinstance(h, dict) and h.get("type") == "command" and h.get("command") in owned)]
-            if handlers:
-                retained.append({**group, "hooks": handlers})
+            remaining = [h for h in group["hooks"] if event == keep or not is_owned(event, h)]
+            if remaining:
+                retained.append({**group, "hooks": remaining})
         if retained:
             hooks[event] = retained
         else:
             del hooks[event]
+
+
+def read_configuration(target: Path) -> dict:
+    check_target(target)
+    result = json.loads(target.read_text()) if target.exists() else {}
+    if not isinstance(result, dict):
+        raise InstallError(f"invalid hook configuration: {target}")
+    return result
+
+
+def merged_configuration(target: Path, agent: str, add: bool = True) -> dict:
+    """The target's configuration with recognized PSE handlers replaced (add) or removed."""
+    result = read_configuration(target)
+    desired = configuration(agent)
+    if agent == "antigravity":
+        previous = result.get(ANTIGRAVITY_HOOK)
+        if not add:
+            result.pop(ANTIGRAVITY_HOOK, None)
+            return result
+        # Reinstalling refreshes the command; it does not turn a hook the user switched off back on.
+        switched = {"enabled": previous["enabled"]} if isinstance(previous, dict) and "enabled" in previous else {}
+        return {**result, ANTIGRAVITY_HOOK: {**switched, **desired[ANTIGRAVITY_HOOK]}}
+    if not isinstance(result.get("hooks", {}), dict):
+        raise InstallError(f"invalid hook configuration: {target}")
+    hooks = result.setdefault("hooks", {})
+    drop_owned(hooks)
     if not add:
         return result
-    desired = configuration(agent)
     for event, groups in desired["hooks"].items():
         hooks.setdefault(event, []).extend(groups)
     if agent == "codex" and result.get("description") is None:
@@ -205,7 +255,10 @@ def write_registration(target: Path, agent: str, add: bool) -> tuple[Path, str]:
     content = (json.dumps(merged_configuration(target, agent, add), indent=2) + "\n").encode()
     if target.is_file() and target.read_bytes() == content or not add and not target.exists():
         return target, "unchanged"
-    atomic_write(target, content, 0o644)
+    if agent == "codex":
+        write_keeping_codex_trust(target, content, 0o644)
+    else:
+        atomic_write(target, content, 0o644)
     return target, "installed" if add else "removed"
 
 
@@ -260,46 +313,98 @@ def codex_app_server(codex: str, client_name: str):
         proc.wait()
 
 
-def codex_pse_hooks(root: Path, trust: bool, source: Path | tuple[Path, ...] | None = None,
-                    trusted_keys: set[str] | None = None) -> tuple[list[dict], list[str]]:
+def codex_cli() -> str:
+    # PSE_CODEX_BIN selects the Codex CLI (as in sync-live.sh); trust lands in that CLI's CODEX_HOME.
+    codex = shutil.which(os.environ.get("PSE_CODEX_BIN", "codex"))
+    if codex is None:
+        raise InstallError("codex CLI not found")
+    return codex
+
+
+def codex_hooks(call, root: Path, sources: tuple[Path, ...]) -> list[dict]:
+    targets = {path.resolve() for path in sources}
+    return [hook for hook in call("hooks/list", {"cwds": [str(root)]})["data"][0]["hooks"]
+            if Path(hook["sourcePath"]).resolve() in targets]
+
+
+def record_codex_trust(call, hooks: list[dict]) -> None:
+    call("config/value/write", {
+        "keyPath": "hooks.state", "mergeStrategy": "upsert", "filePath": None, "expectedVersion": None,
+        "value": {hook["key"]: {"trusted_hash": hook["currentHash"]} for hook in hooks}})
+
+
+def codex_pse_hooks(root: Path, trust: bool, source: Path | tuple[Path, ...] | None = None) -> tuple[list[dict], list[str]]:
     """List PSE hooks from one registration source or a selected set of sources.
 
     With trust=True, persist trust for the ones not yet trusted and return the refreshed
     list plus the keys newly trusted. Talks to `codex app-server` (JSON-RPC over stdio).
     """
-    # PSE_CODEX_BIN selects the Codex CLI (as in sync-live.sh); trust lands in that CLI's CODEX_HOME.
-    codex = shutil.which(os.environ.get("PSE_CODEX_BIN", "codex"))
-    if codex is None:
-        raise InstallError("codex CLI not found")
     sources = source if isinstance(source, tuple) else (source or root / CONFIG_PATHS["codex"],)
-    targets = {path.resolve() for path in sources}
-    owned = {command for event in EVENTS for command in owned_commands(event)}
-    with codex_app_server(codex, "pse-hooks") as call:
+    owned = owned_commands(EVENT)
+    with codex_app_server(codex_cli(), "pse-hooks") as call:
         def listing() -> list[dict]:
-            hooks = call("hooks/list", {"cwds": [str(root)]})["data"][0]["hooks"]
-            return [h for h in hooks if Path(h["sourcePath"]).resolve() in targets and h["command"] in owned]
+            return [hook for hook in codex_hooks(call, root, sources) if hook["command"] in owned]
 
         hooks = listing()
-        pending = [h for h in hooks if h["trustStatus"] != "trusted"
-                   and (trusted_keys is None or h["key"] in trusted_keys)]
+        pending = [hook for hook in hooks if hook["trustStatus"] != "trusted"]
         if trust and pending:
-            call("config/value/write", {
-                "keyPath": "hooks.state", "mergeStrategy": "upsert", "filePath": None, "expectedVersion": None,
-                "value": {h["key"]: {"trusted_hash": h["currentHash"]} for h in pending}})
+            record_codex_trust(call, pending)
             hooks = listing()
-        return hooks, [h["key"] for h in pending] if trust else []
+        return hooks, [hook["key"] for hook in pending] if trust else []
 
 
-def user_config_dir(home: Path, agent: str, *, respect_env: bool = True) -> Path:
-    if respect_env:
-        override = os.environ.get("CODEX_HOME" if agent == "codex" else "CLAUDE_CONFIG_DIR")
-        if override:
-            return Path(override).expanduser().resolve()
-    return (home.resolve() / CONFIG_PATHS[agent].parent).resolve()
+def other_hook_positions(data: dict) -> dict[tuple[str, int, int], object]:
+    return {(event, i, j): handler for event, groups in data.get("hooks", {}).items()
+            for i, group in enumerate(groups) for j, handler in enumerate(group["hooks"]) if not is_owned(event, handler)}
+
+
+def write_keeping_codex_trust(target: Path, content: bytes, mode: int, *, required: bool = False) -> None:
+    """Write a Codex hook file and carry over the trust it already had.
+
+    Codex keys trust by a hook's position, so removing a PSE group would leave a later hook of the
+    user's untrusted, and Codex would skip it. An unchanged hook keeps its content hash, and a
+    refreshed PSE handler keeps its position.
+    """
+    original = target.read_bytes() if target.is_file() else None
+    if not required and (original is None or other_hook_positions(json.loads(original))
+                         == other_hook_positions(json.loads(content))):
+        atomic_write(target, content, mode)
+        return
+    root = target.resolve().parent.parent
+    owned = owned_commands(EVENT)
+    written = False
+    try:
+        with codex_app_server(codex_cli(), "pse-hooks") as call:
+            trusted = {hook["key"]: hook["currentHash"] for hook in codex_hooks(call, root, (target,))
+                       if hook["trustStatus"] == "trusted"}
+            atomic_write(target, content, mode)
+            written = True
+
+            def untrusted() -> list[dict]:
+                return [hook for hook in codex_hooks(call, root, (target,)) if hook["trustStatus"] != "trusted"
+                        and (hook["currentHash"] in trusted.values()
+                             or hook["command"] in owned and hook["key"] in trusted)]
+
+            if trusted and (pending := untrusted()):
+                record_codex_trust(call, pending)
+                if untrusted():
+                    raise InstallError("Codex did not retain trust for every hook")
+                print(f"Restored Codex hook trust for {len(pending)} handlers.")
+    except InstallError as exc:
+        if required:
+            if written:  # the trusted hashes still refer to the original bytes
+                atomic_write(target, original, mode)
+            raise InstallError(f"cannot carry over Codex hook trust: {exc}") from exc
+        if not written:
+            atomic_write(target, content, mode)
+        print(f"warning: could not carry over Codex trust for other hooks in {target}: {exc}. "
+              "Review them with /hooks in the Codex TUI.", file=sys.stderr)
 
 
 def user_config_path(home: Path, agent: str, *, respect_env: bool = True) -> Path:
-    return user_config_dir(home, agent, respect_env=respect_env) / CONFIG_PATHS[agent].name
+    path = home.resolve() / USER_CONFIG_PATHS[agent]
+    override = os.environ.get(CONFIG_HOME_VARIABLES.get(agent, "")) if respect_env else None
+    return (Path(override).expanduser() if override else path.parent).resolve() / path.name
 
 
 def codex_trust_report(root: Path, home: Path, *, user_dir: Path | None = None) -> dict:
@@ -319,7 +424,7 @@ def codex_trust_report(root: Path, home: Path, *, user_dir: Path | None = None) 
     return {"status": status, "sources": sources, "hooks": {h["key"]: h["trustStatus"] for h in hooks}}
 
 
-def diagnose_configuration(target: Path, home: Path) -> dict:
+def diagnose_configuration(target: Path, home: Path, agent: str) -> dict:
     report = {"path": str(target), "exists": None, "registrations": [], "saved_pse_state": {}}
     try:
         check_target(target)
@@ -328,41 +433,32 @@ def diagnose_configuration(target: Path, home: Path) -> dict:
             return report
         text = target.read_text()
         data = tomllib.loads(text) if target.suffix == ".toml" else json.loads(text)
-        hooks = data.get("hooks", {})
-        if not isinstance(hooks, dict):
-            raise ValueError("hooks must be an object")
-        for key, state in hooks.get("state", {}).items():
-            if key.startswith("pse@") and isinstance(state, dict):
-                report["saved_pse_state"][key] = {"enabled": state.get("enabled")}
-        for event, groups in hooks.items():
-            if event == "state":
+        if agent == "antigravity":
+            if "enabled" in data.get(ANTIGRAVITY_HOOK, {}):
+                report["saved_pse_state"][ANTIGRAVITY_HOOK] = {"enabled": data[ANTIGRAVITY_HOOK]["enabled"]}
+        else:
+            for key, state in data.get("hooks", {}).get("state", {}).items():
+                if key.startswith("pse@") and isinstance(state, dict):
+                    report["saved_pse_state"][key] = {"enabled": state.get("enabled")}
+        for event, handler in handlers(data, agent):
+            command = handler.get("command", "")
+            if not isinstance(command, str):
+                raise ValueError(f"invalid hook command: {event}")
+            if handler.get("type", "command") != "command" or "pse-test-gate.py" not in command:
                 continue
-            if not isinstance(groups, list):
-                raise ValueError(f"invalid hook event: {event}")
-            for group in groups:
-                if not isinstance(group, dict) or not isinstance(group.get("hooks"), list):
-                    raise ValueError(f"invalid hook group: {event}")
-                for handler in group["hooks"]:
-                    if not isinstance(handler, dict):
-                        raise ValueError(f"invalid hook handler: {event}")
-                    command = handler.get("command", "")
-                    if not isinstance(command, str):
-                        raise ValueError(f"invalid hook command: {event}")
-                    if handler.get("type") != "command" or "pse-test-gate.py" not in command:
-                        continue
-                    relative = owned_commands(event).get(command)
-                    entry = {"event": event, "command": command, "target": None,
-                             "target_exists": None, "recognized": relative is not None}
-                    if relative is not None:
-                        installed = home / relative
-                        entry["target"] = str(installed)
-                        entry["legacy"] = relative.parent != RUNTIME_DIRECTORY
-                        try:
-                            check_target(installed)
-                            entry["target_exists"] = installed.is_file()
-                        except InstallError as exc:
-                            entry["error"] = str(exc)
-                    report["registrations"].append(entry)
+            relative = owned_commands(event).get(command)
+            entry = {"event": event, "command": command, "target": None,
+                     "target_exists": None, "recognized": relative is not None, "retired": event != EVENT}
+            if relative is not None:
+                installed = home / relative
+                entry["target"] = str(installed)
+                entry["legacy"] = relative.parent != RUNTIME_DIRECTORY
+                try:
+                    check_target(installed)
+                    entry["target_exists"] = installed.is_file()
+                except InstallError as exc:
+                    entry["error"] = str(exc)
+            report["registrations"].append(entry)
     except (InstallError, OSError, ValueError, AttributeError, TypeError) as exc:
         report["error"] = str(exc)
     return report
@@ -371,7 +467,8 @@ def diagnose_configuration(target: Path, home: Path) -> dict:
 def diagnose(path: Path, home: Path, agent: str, *, respect_env: bool = True) -> dict:
     root = project_root(path)
     home = home.resolve()
-    user_dir = user_config_dir(home, agent, respect_env=respect_env)
+    user = user_config_path(home, agent, respect_env=respect_env)
+    user_dir = user.parent
     routing = routing_report(root)
     target = root / CONFIG_PATHS[agent]
     runtime = []
@@ -385,10 +482,12 @@ def diagnose(path: Path, home: Path, agent: str, *, respect_env: bool = True) ->
         runtime.append({"path": str(installed), "matches_source": installed.is_file()
                         and installed.read_bytes() == content,
                         "sha256": hashlib.sha256(installed.read_bytes()).hexdigest() if installed.is_file() else None})
-    paths = ([user_dir / "hooks.json", user_dir / "config.toml",
-              root / ".codex/hooks.json", root / ".codex/config.toml"] if agent == "codex" else
-             [user_dir / "settings.json", root / ".claude/settings.json", root / ".claude/settings.local.json"])
-    sources = [diagnose_configuration(source, home) for source in paths]
+    paths = {
+        "codex": [user, user_dir / "config.toml", target, root / ".codex/config.toml"],
+        "claude": [user, target, root / ".claude/settings.local.json"],
+        "antigravity": [user, target],
+    }[agent]
+    sources = [diagnose_configuration(source, home, agent) for source in paths]
     selected = next(source for source in sources if source["path"] == str(target))
     current = False
     if selected.get("exists") and "error" not in selected:
@@ -396,15 +495,18 @@ def diagnose(path: Path, home: Path, agent: str, *, respect_env: bool = True) ->
             current = json.loads(target.read_text()) == merged_configuration(target, agent)
         except (InstallError, OSError, ValueError) as exc:
             selected["error"] = str(exc)
-    fresh_session_check = {
-        "codex": "Fresh Codex check: open a new session in this repository, run /hooks, and verify SessionStart prints the PSE stance with the repository role, confirmed agent role, and AGENTS.md PSE Protocol pointer.",
-        "claude": "Fresh Claude Code check: close the current session, open a new session in this repository with the plugin loaded, and verify SessionStart prints the PSE stance with the repository role, confirmed agent role, and AGENTS.md PSE Protocol pointer.",
+    opened = {
+        "codex": "Fresh Codex check: open a new session in this repository, run /hooks, confirm the PSE Stop hook is listed and trusted",
+        "claude": "Fresh Claude Code check: open a new session in this repository, run /hooks, confirm the PSE Stop hook is listed",
+        "antigravity": "Fresh Antigravity check: open a new conversation in this repository",
     }[agent]
+    fresh_session_check = (f"{opened}, then have the agent add a harmless test file and finish its turn. The Stop hook "
+                           "reports `PSE: tests added <path>.`")
     trust = {"codex_hook_trust": codex_trust_report(root, home, user_dir=user_dir)} if agent == "codex" else {}
     return {**trust, "agent": agent, "project": str(root), "configuration": str(target),
             "configuration_current": current, "configuration_sources": sources,
             "inspection_home": str(home), "home_matches_environment": home == Path.home().resolve(),
-            "runtime": runtime, "dependencies": {name: shutil.which(name) for name in (agent, "python3", "git")},
+            "runtime": runtime, "dependencies": {name: shutil.which(name) for name in ("agy" if agent == "antigravity" else agent, "python3", "git")},
             "managed_protocol": {
                 "block": routing["block"],
                 "repository_role": routing["repository_role"],
@@ -434,49 +536,28 @@ def trust_codex_hooks(root: Path, source: Path | None = None) -> None:
 
 
 def migrate_user_registration(home: Path, agent: str, target: Path) -> None:
-    """Rewrite installed legacy handlers in place and retain existing trust only."""
-    check_target(target)
-    if not target.is_file():
+    """Refresh an installed Stop handler in place, drop retired PSE events, and add no registration."""
+    if agent == "antigravity" or not target.is_file():
+        return  # PSE never registered an earlier Antigravity form
+    data = read_configuration(target)
+    before = json.dumps(data)
+    hooks = data.get("hooks", {})
+    if not isinstance(hooks, dict):
+        raise InstallError(f"invalid hook configuration: {target}")
+    drop_owned(hooks, keep=EVENT)
+    current = configuration(agent)["hooks"][EVENT][0]["hooks"][0]
+    for group in hooks.get(EVENT, []):
+        for handler in group["hooks"]:
+            if is_owned(EVENT, handler):
+                handler.update(current)
+    if json.dumps(data) == before:
         return
-    original = target.read_bytes()
-    data = json.loads(original)
-    current = configuration(agent)["hooks"]
-    commands = {event: groups[0]["hooks"][0]["command"] for event, groups in current.items()}
-    changed = False
-    for event, groups in data.get("hooks", {}).items():
-        if event not in commands:
-            continue
-        owned = owned_commands(event)
-        for group in groups:
-            for handler in group["hooks"]:
-                command = handler.get("command")
-                if handler.get("type") == "command" and command in owned and command != commands[event]:
-                    handler["command"] = commands[event]
-                    changed = True
-    if not changed:
-        return
-
-    trusted = set()
-    if agent == "codex":
-        try:
-            hooks, _ = codex_pse_hooks(Path.cwd().resolve(), trust=False, source=target)
-            trusted = {hook["key"] for hook in hooks if hook["trustStatus"] == "trusted"}
-        except InstallError as exc:
-            # Keep the original configuration to permit a retry without losing
-            # the trust information for its original command hashes.
-            raise InstallError(f"cannot read legacy Codex hook trust: {exc}") from exc
     install_runtime(home, replace=True)
-    atomic_write(target, (json.dumps(data, indent=2) + "\n").encode(), target.stat().st_mode & 0o777)
-    if trusted:
-        try:
-            hooks, restored = codex_pse_hooks(Path.cwd().resolve(), trust=True, source=target, trusted_keys=trusted)
-            if not trusted.issubset(hook["key"] for hook in hooks if hook["trustStatus"] == "trusted"):
-                raise InstallError("Codex did not retain trust for all migrated user hooks")
-            print(f"Restored Codex hook trust for {len(restored)} migrated handlers.")
-        except InstallError:
-            # The old trusted hashes still refer to these original bytes.
-            atomic_write(target, original, target.stat().st_mode & 0o777)
-            raise
+    content, mode = (json.dumps(data, indent=2) + "\n").encode(), target.stat().st_mode & 0o777
+    if agent == "codex":
+        write_keeping_codex_trust(target, content, mode, required=True)
+    else:
+        atomic_write(target, content, mode)
     print(f"migrated: {target}")
 
 
@@ -491,7 +572,7 @@ def main() -> int:
     parser.add_argument("--user", action="store_true",
                         help="register in the user configuration under --home, active in every PSE repository")
     parser.add_argument("--migrate-user", action="store_true",
-                        help="rewrite existing legacy user hooks in place without adding new registrations")
+                        help="refresh an existing user Stop hook in place and drop retired PSE events, adding no registration")
     parser.add_argument("--remove", action="store_true",
                         help="remove the PSE registrations from --repo targets or the user configuration")
     args = parser.parse_args()
@@ -532,7 +613,7 @@ def main() -> int:
             target, status = write_registration(user, args.agent, add=True)
             print(f"{status}: {target}")
             if args.agent == "codex":
-                # User hooks are listed for any trusted working directory; list from this one.
+                # User hooks are listed for any working directory; list from this one.
                 trust_codex_hooks(Path.cwd().resolve(), source=user)
     except (InstallError, OSError, json.JSONDecodeError, subprocess.TimeoutExpired) as exc:
         parser.exit(1, f"PSE hook installation failed: {exc}\n")

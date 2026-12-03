@@ -1,6 +1,6 @@
 # Claude Code host reference
 
-The PSE plugin is one shared payload for Claude Code and Codex. Claude Code
+The PSE plugin is one shared payload for every host. Claude Code
 discovers the same `pse:<skill>` skills, shared `references/`, and scientific
 assets. This file records only Claude Code invocation, native interaction,
 installation, and diagnostics; it does not copy skills or create generated
@@ -13,11 +13,6 @@ Invoke a stage directly with `/pse:<skill>`, such as `/pse:setup` or
 material choice about role, purpose, method, evidence, authority, or delivery.
 If that native input is unavailable, report the missing capability and pause
 only the dependent action.
-
-Claude Code native subagents are optional execution tools. Use them only for
-independently bounded work; they are not a required PSE phase, staffing policy,
-or generated role definition. If unavailable, continue directly and report the
-limitation when it matters.
 
 ## Instruction discovery
 
@@ -86,7 +81,8 @@ observed in place during development without reinstalling; an installed
 marketplace copy still needs the host's update command when that is how it is
 loaded. The local [`sync-live.sh --validate`](codex.md) helper also runs those two
 update commands for every Claude Code config home that registers the `pse`
-marketplace (`~/.claude` by default, or the `PSE_CLAUDE_CONFIG_DIRS` list),
+marketplace (`~/.claude` and the active `CLAUDE_CONFIG_DIR` by default, or the
+`PSE_CLAUDE_CONFIG_DIRS` list, separated like `PATH`),
 then checks each copy against the source payload; without the `claude` CLI it
 skips that step.
 `claude plugin validate plugin --json`, run from the source checkout
@@ -117,16 +113,16 @@ The installer writes the stable runtime under
 `$HOME/.local/share/pse/hooks` and the repository registration under
 `.claude/settings.json`. It preserves unrelated configuration, removes only
 recognized PSE registrations, keeps each handler's `statusMessage`, remains
-safe to repeat, and keeps the four `SessionStart`, `SubagentStart`,
-`UserPromptSubmit`, and `Stop` events. `SessionStart` supplies the full stance
-and skill routing on startup, resume, clear, and compaction. Subagent entry gets the stance and routing; user prompts get
-only prompt-specific skill routing. At Stop, the hook checks terminology on
+safe to repeat, and registers only `Stop`. Installing or removing also drops the
+`SessionStart`, `SubagentStart`, and `UserPromptSubmit` entries of earlier
+versions. At Stop, the hook checks terminology on
 scientific prose this session wrote, reports advisories on other prose edits,
-and reports test-file changes. A changed installed runtime requires
+and reports test-file changes. It dates the session from its transcript and
+compares against what Git held then, so no session-start hook is needed. A changed installed runtime requires
 the explicit `--replace-runtime` guard. Plugin discovery, native registration,
 enabled state, active-session loading, trust, and observed hook execution are
 separate claims; installed files and registrations do not prove host trust or
-observed execution. For the exact fresh-session check, close the current
-Claude Code session, open a new session in the repository with the plugin
-loaded, and verify that `SessionStart` prints the PSE stance with the repository
-role, confirmed agent role, and the `AGENTS.md` PSE Protocol pointer.
+observed execution. For the exact fresh-session check, open a new Claude Code
+session in the repository, confirm `/hooks` lists the PSE Stop hook, then have
+the agent add a harmless test file and finish its turn: the hook reports
+`PSE: tests added <path>.`

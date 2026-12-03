@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Refresh scientific priorities, check prose, and report test changes."""
+"""Check scientific prose and report test changes when an agent stops."""
 
 from __future__ import annotations
 
+from datetime import datetime
 import hashlib
 import json
 import os
@@ -10,39 +11,28 @@ from pathlib import Path, PurePosixPath
 import re
 import subprocess
 import sys
+import time
 
-from pse_hook_common import agent_role_state, nearest_context, repository_role
+from pse_hook_common import nearest_context, repository_role
 from check_prose import IDENTIFIER_SUFFIXES, identifier_warnings, violations
 
 
-SOURCE_STANCE = Path(__file__).resolve().parents[2] / "assets/workflow/scientific-stance.txt"
-STANCE = SOURCE_STANCE if SOURCE_STANCE.is_file() else Path(__file__).with_name("pse-scientific-stance.txt")
-SOURCE_ROUTING = SOURCE_STANCE.with_name("skill-routing.txt")
-ROUTING = SOURCE_ROUTING if SOURCE_ROUTING.is_file() else Path(__file__).with_name("pse-skill-routing.txt")
-ROUTING_LEAD = ("PSE skill routing: before doing a stage's work, invoke its skill (Claude Code: the Skill tool; "
-                "Codex: open that skill's SKILL.md from the skill list).")
-# Delegated tasks prefixed with "Act as the <role> sub-agent" map each role to one PSE stage.
-DELEGATED_ROLE = re.compile(r"\A\s*Act as the ([\w-]+) sub-agent\b", re.IGNORECASE)
-ROLES_LINE = "delegated roles — "
-EXPLICIT_SKILL = re.compile(
-    r"^[ \t]*(?:[/$]|(?:please[ \t]+)?(?:use|invoke)\b[^\n]*?(?<![/$\w-])`?)pse:([a-z]+)(?![\w-])",
-    re.IGNORECASE | re.MULTILINE,
-)
+# Registrations from earlier versions may still name these events. They must stay silent successes:
+# a nonzero exit at UserPromptSubmit would block the user's prompt.
+RETIRED_EVENTS = {"SessionStart", "SubagentStart", "UserPromptSubmit"}
 TEST_PARTS = {"test", "tests", "testing"}
 MAX_INPUT_BYTES = 1024 * 1024
-SCHEMA_VERSION = 5
-OPTIONAL_START = "[["
-OPTIONAL_END = "]]"
-ROLE_SLOT = "{repository_role}"
-AGENT_ROLE_CLAUSE = "{agent_role_clause}"
+SCHEMA_VERSION = 6
 ROLE_CORRECTION = ("Repository role is not confirmed in docs/scientific/CONTEXT.md; ask the investigator to run "
-                   "pse:setup. Route every other stage to its skill as usual.")
-AGENT_ROLE_CORRECTION = "Setup diagnostic: agent role not confirmed; pse:setup records it."
+                   "pse:setup.")
 CLAUDE_WRITE_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
+ANTIGRAVITY_WRITE_TOOLS = {"write_file", "edit_file", "write_to_file", "replace_file_content",
+                           "multi_replace_file_content"}
 PATCH_TARGET = re.compile(r"\*\*\* (?:Add File|Update File|Move to): (.+?)(?:\\n|\n|$)")
 PROSE_PATH = r"([^\s'\"\\<>|;&()]+\.(?:md|qmd|tex|py|pptx))\b"
 SHELL_TARGET = re.compile(r"(?:>>?|\btee(?:\s+-a)?)\s*['\"]?" + PROSE_PATH)
 IN_PLACE = re.compile(r"\b(?:sed|perl)\s+(?:-\S+\s+)*-\w*i")
+LEADING_CD = re.compile(r"\s*cd\s+(['\"]?)([^'\"\s;&|]+)\1\s*(?:&&|;|\n)")
 WORKDIR = re.compile(r"['\"]?workdir['\"]?\s*:\s*['\"]([^'\"]+)")
 
 
@@ -53,71 +43,6 @@ class HookError(RuntimeError):
 def emit(value: dict[str, object]) -> None:
     json.dump(value, sys.stdout, separators=(",", ":"))
     sys.stdout.write("\n")
-
-
-def context(event: str, message: str) -> dict[str, object]:
-    return {"hookSpecificOutput": {"hookEventName": event, "additionalContext": message}}
-
-
-def render_stance(scientific_context: Path, *, diagnostics: bool = True) -> str:
-    template = STANCE.read_text(encoding="utf-8").strip()
-    if template.count(OPTIONAL_START) != 1 or template.count(OPTIONAL_END) != 1:
-        raise HookError("scientific stance has an invalid optional clause")
-    start = template.index(OPTIONAL_START)
-    end = template.index(OPTIONAL_END, start)
-    optional = template[start + len(OPTIONAL_START):end]
-    if optional.count(ROLE_SLOT) != 1 or optional.count(AGENT_ROLE_CLAUSE) != 1:
-        raise HookError("scientific stance has an invalid role slot")
-    role = repository_role(scientific_context)
-    agent = agent_role_state(scientific_context.read_text(encoding="utf-8"))["role"]
-    clause = optional.replace(ROLE_SLOT, role) if role else ""
-    if clause:
-        clause = clause.replace(
-            AGENT_ROLE_CLAUSE,
-            f"; confirmed agent role: {agent}" if agent else "",
-        )
-    rendered = template[:start] + clause + template[end + len(OPTIONAL_END):]
-    # Setup diagnostics appear once per session (start and stop), not on every subagent.
-    notes = [] if not diagnostics else [
-        *([ROLE_CORRECTION] if role is None else []), *([AGENT_ROLE_CORRECTION] if agent is None else [])]
-    return f"{rendered}{(' ' + ' '.join(notes)) if notes else ''}"
-
-
-def routing_lines() -> list[str]:
-    # Routing is guidance on top of the stance; a runtime without the file keeps the stance.
-    try:
-        return [line.strip() for line in ROUTING.read_text(encoding="utf-8").splitlines() if line.strip()]
-    except OSError:
-        return []
-
-
-def routing_table() -> str:
-    lines = routing_lines()
-    return f"{ROUTING_LEAD} " + "; ".join(lines) + "." if lines else ""
-
-
-def prompt_route(event: dict[str, object]) -> str:
-    """Use an explicit skill assignment before falling back to the delegated role."""
-    prompt = event.get("prompt")
-    if not isinstance(prompt, str):
-        return ""
-    lines = routing_lines()
-    known = {name for line in lines for name in re.findall(r"pse:([a-z]+)", line.split(" — ")[0])}
-    skill = next((name for name in EXPLICIT_SKILL.findall(prompt.lower()) if name in known), None)
-    why = "explicit skill assignment"
-    if skill is None:
-        role = DELEGATED_ROLE.match(prompt)
-        if role is None:
-            return ""
-        role_name = role.group(1).lower()
-        roles = {role: skill for line in lines if line.startswith(ROLES_LINE)
-                 for role, skill in re.findall(r"([\w-]+): pse:([a-z]+)", line)}
-        skill = roles.get(role_name)
-        if skill is None:
-            return ""
-        why = f"delegated {role_name} task"
-    return (f"PSE route for this prompt ({why}): invoke `pse:{skill}` before other work "
-            "(Claude Code: the Skill tool; Codex: open its SKILL.md).")
 
 
 def read_event() -> dict[str, object]:
@@ -145,10 +70,29 @@ def git(repository: Path, *arguments: str) -> bytes:
     return result.stdout
 
 
+def from_antigravity(event: dict[str, object]) -> dict[str, object]:
+    """Antigravity's camelCase Stop payload in the field names Claude Code and Codex share."""
+    paths = event.get("workspacePaths")
+    paths = paths if isinstance(paths, list) else []
+    return {
+        "session_id": event.get("conversationId"),
+        "transcript_path": event.get("transcriptPath"),
+        "cwd": event.get("cwd") or next(iter(paths), None),
+        "workspaces": paths,
+        # Continue at most once per turn, and never revive a run the user cancelled or that failed.
+        "can_continue": not event.get("continuationActive")
+        and event.get("terminationReason") in (None, "", "NO_TOOL_CALL"),
+    }
+
+
 def project_from(event: dict[str, object]) -> tuple[Path, Path, Path] | None:
-    cwd = event.get("cwd")
-    if not isinstance(cwd, str) or not cwd:
-        return None
+    for directory in (event.get("cwd"), *event.get("workspaces", ())):
+        if isinstance(directory, str) and directory and (found := project_at(directory)):
+            return found
+    return None
+
+
+def project_at(cwd: str) -> tuple[Path, Path, Path] | None:
     result = subprocess.run(
         ["git", "-C", cwd, "rev-parse", "--show-toplevel"],
         capture_output=True,
@@ -270,10 +214,6 @@ def test_paths_between(repository: Path, project: Path, old_head: str | None, ne
     return found
 
 
-def test_snapshot(repository: Path, project: Path) -> dict[str, object]:
-    return {"head": commit(repository, "HEAD"), "dirty": dirty_tests(repository, project)}
-
-
 def checkouts(repository: Path) -> list[tuple[Path, str | None]]:
     """Usable checkouts of the repository with their branch; bare and prunable entries are skipped."""
     blocks = git(repository, "worktree", "list", "--porcelain").decode(errors="surrogateescape").split("\n\n")
@@ -305,16 +245,18 @@ def integrated_line(worktree: Path, branch: str | None) -> str | None:
     return None
 
 
-def session_refs(repository: Path) -> dict[str, str]:
-    """Branch tips and checkout HEADs when the session starts."""
-    refs = {}
-    for line in git(repository, "for-each-ref", "--format=%(refname) %(objectname)", "refs/heads").decode().splitlines():
-        name, _, sha = line.partition(" ")
-        refs[name] = sha
-    for path, _ in checkouts(repository):
-        if head := commit(path, "HEAD"):
-            refs[f"checkout:{path}"] = head
-    return refs
+def commit_at(worktree: Path, reference: str, when: int, *, oldest: bool = False) -> str | None:
+    """The commit a ref named at a time, from its reflog; a younger ref gives None, or its first commit with oldest."""
+    try:
+        log = git(worktree, "reflog", "show", "--date=unix", "--format=%H %gd", reference, "--").decode(errors="replace")
+    except HookError:
+        return None
+    entries = re.findall(r"(?m)^([0-9a-f]+) .*@\{(\d+)\}$", log)  # newest first
+    return next((sha for sha, stamp in entries if int(stamp) <= when), entries[-1][0] if oldest and entries else None)
+
+
+def head_at(worktree: Path, when: int) -> str | None:
+    return commit_at(worktree, "HEAD", when, oldest=True) or commit(worktree, "HEAD")
 
 
 def blob(worktree: Path, reference: str, relative: str) -> str | None:
@@ -324,8 +266,8 @@ def blob(worktree: Path, reference: str, relative: str) -> str | None:
         return None
 
 
-def written_prose(repository: Path, project: Path, refs: dict[str, str]) -> list[Path]:
-    """Prose this session wrote in any checkout, committed or not.
+def written_prose(repository: Path, project: Path, since: int, named: set[Path]) -> list[Path]:
+    """Prose among the files this session's calls named that it wrote in any checkout, committed or not.
 
     A file counts when its content differs both from the integrated line (so text that arrived by
     merging or pulling reviewed work is excluded) and from what the checkout's branch held when the
@@ -334,8 +276,10 @@ def written_prose(repository: Path, project: Path, refs: dict[str, str]) -> list
     scope = project.relative_to(repository).as_posix() or "."
     written = []
     for worktree, branch in checkouts(repository):
+        if not any(path.is_relative_to(worktree) for path in named):
+            continue
         try:
-            start = refs.get(branch or "") or refs.get(f"checkout:{worktree}")
+            start = (commit_at(worktree, branch, since) if branch else None) or head_at(worktree, since)
             anchors = [a for a in (integrated_line(worktree, branch), start) if a] or ["HEAD"]
             names = set(git(worktree, "ls-files", "--others", "--exclude-standard", "-z", "--", scope).split(b"\0"))
             for anchor in anchors:
@@ -343,7 +287,8 @@ def written_prose(repository: Path, project: Path, refs: dict[str, str]) -> list
             for item in sorted(names - {b""}):
                 relative = item.decode(errors="surrogateescape")
                 path = worktree / relative
-                if path.suffix.lower() not in IDENTIFIER_SUFFIXES or not path.is_file() or path.is_symlink():
+                if (path.resolve() not in named or path.suffix.lower() not in IDENTIFIER_SUFFIXES
+                        or not path.is_file() or path.is_symlink()):
                     continue
                 content = git(worktree, "hash-object", "--", relative).decode().strip()
                 if all(blob(worktree, anchor, relative) != content for anchor in anchors):
@@ -355,32 +300,83 @@ def written_prose(repository: Path, project: Path, refs: dict[str, str]) -> list
 
 def shell_writes(command: str, workdir: str) -> set[Path]:
     """Prose paths a shell command writes: redirection or tee targets, or any path an in-place sed or perl edits."""
+    if match := LEADING_CD.match(command):
+        workdir = os.path.join(workdir, os.path.expanduser(match[2]))
     targets = set(SHELL_TARGET.findall(command))
     if IN_PLACE.search(command):
         targets |= set(re.findall(PROSE_PATH, command))
     return {Path(workdir, target).resolve() for target in targets}
 
 
-def session_writes(event: dict[str, object]) -> set[Path] | None:
-    """Files this session's own write-tool calls named, or None without a readable transcript.
+def transcript_file(event: dict[str, object]) -> Path | None:
+    value = event.get("transcript_path")
+    if not isinstance(value, str) or not value:
+        return None
+    path = Path(value)
+    # Antigravity names its compact transcript, which truncates long tool calls; the full one sits beside it.
+    candidates = [path.with_name("transcript_full.jsonl"), path] if path.name == "transcript.jsonl" else [path]
+    return next((item for item in candidates if item.is_file()), None)
+
+
+def session_started(transcript: Path | None) -> int | None:
+    """Unix time of the transcript's first dated record."""
+    if transcript is None:
+        return None
+    try:
+        with transcript.open(encoding="utf-8", errors="replace") as lines:
+            for line in lines:
+                try:
+                    record = json.loads(line)
+                    stamp = record.get("timestamp") or record.get("created_at")
+                    return int(datetime.fromisoformat(stamp.replace("Z", "+00:00")).timestamp())
+                except (AttributeError, ValueError):
+                    continue
+    except OSError:
+        pass
+    return None
+
+
+def antigravity_writes(calls: list, cwd: str) -> set[Path]:
+    """Files named by one Antigravity record's `tool_calls`."""
+    written: set[Path] = set()
+    for call in calls:
+        if not isinstance(call, dict) or not isinstance(call.get("args"), dict):
+            continue
+        arguments = {}
+        for key, value in call["args"].items():
+            try:  # the compact transcript stores each argument JSON-encoded
+                value = json.loads(value) if isinstance(value, str) and value.startswith('"') else value
+            except ValueError:
+                pass
+            if isinstance(value, str):
+                arguments[key] = value
+        base = arguments.get("Cwd") or cwd
+        if call.get("name") in ANTIGRAVITY_WRITE_TOOLS:
+            if target := arguments.get("Path") or arguments.get("TargetFile"):
+                written.add(Path(base, target).resolve())
+        elif call.get("name") == "run_command" and "CommandLine" in arguments:
+            written |= shell_writes(arguments["CommandLine"], base)
+    return written
+
+
+def session_writes(event: dict[str, object], main: Path) -> set[Path] | None:
+    """Files this session's own write-tool calls named, or None when the transcript is unreadable.
 
     Claude Code records Edit, Write, MultiEdit, and NotebookEdit inputs (subagent transcripts sit
-    beside the session's); Codex records apply_patch headers in tool-call inputs. Shell commands
-    in either host contribute redirection and tee targets and every prose path an in-place sed or
-    perl edits. Relative paths resolve against the call's workdir or the turn's cwd.
+    beside the session's); Codex records apply_patch headers in tool-call inputs; Antigravity records
+    write and edit calls under `tool_calls`. Shell commands in every host contribute redirection and
+    tee targets and every prose path an in-place sed or perl edits. Relative paths resolve against
+    the call's workdir or the turn's cwd, after one leading `cd`.
     """
-    # ponytail: prose written by scripts, cp, or mv, or through a relative path after cd, escapes the check.
-    transcript = event.get("transcript_path")
-    if not isinstance(transcript, str) or not transcript or not Path(transcript).is_file():
-        return None
-    main = Path(transcript)
+    # ponytail: prose written by scripts, cp, or mv, or through a relative path after a later cd, escapes the check.
     written: set[Path] = set()
     cwd = str(event.get("cwd") or "")
     try:
         for source in (main, *sorted(main.with_suffix("").glob("subagents/*.jsonl"))):
             with source.open(encoding="utf-8", errors="replace") as lines:
                 for line in lines:
-                    if not any(marker in line for marker in ('"tool_use"', '_call"', '"turn_context"', '"session_meta"')):
+                    if not any(marker in line for marker in (
+                            '"tool_use"', '"tool_calls"', '_call"', '"turn_context"', '"session_meta"')):
                         continue
                     try:
                         record = json.loads(line)
@@ -389,7 +385,9 @@ def session_writes(event: dict[str, object]) -> set[Path] | None:
                     if not isinstance(record, dict):
                         continue
                     message, payload = record.get("message"), record.get("payload")
-                    if record.get("type") == "assistant" and isinstance(message, dict) and isinstance(message.get("content"), list):
+                    if isinstance(record.get("tool_calls"), list):
+                        written |= antigravity_writes(record["tool_calls"], cwd)
+                    elif record.get("type") == "assistant" and isinstance(message, dict) and isinstance(message.get("content"), list):
                         for item in message["content"]:
                             if not isinstance(item, dict) or item.get("type") != "tool_use":
                                 continue
@@ -423,42 +421,38 @@ def save(path: Path, value: dict[str, object]) -> None:
     temporary.replace(path)
 
 
-def load_state(event: dict[str, object], repository: Path, project: Path) -> tuple[dict, bool]:
-    """The session's state; a fresh one when SessionStart left none (hooks installed mid-session)."""
+def load_state(path: Path, transcript: Path | None) -> tuple[dict, bool]:
+    """The session's state, and whether its start time is known."""
     try:
-        source = state_path(event, repository, project)
-        state = json.loads(source.read_text(encoding="utf-8"))
+        state = json.loads(path.read_text(encoding="utf-8"))
         if (isinstance(state, dict) and state.get("schema_version") == SCHEMA_VERSION
-                and isinstance(state.get("refs"), dict) and isinstance(state.get("tests"), dict)):
-            return state, False
+                and isinstance(state.get("since"), int) and isinstance(state.get("tests"), dict)):
+            return state, True
     except (OSError, ValueError):
         pass
-    return {"schema_version": SCHEMA_VERSION, "refs": session_refs(repository), "tests": {}}, True
+    since = session_started(transcript)
+    # Without a start time, everything already on disk predates the checks.
+    return {"schema_version": SCHEMA_VERSION, "since": since or int(time.time()) + 1, "tests": {}}, since is not None
 
 
-def note_checkout(state: dict, repository: Path, project: Path) -> None:
-    """Snapshot this checkout's tests the first time the session works in it."""
-    state["tests"].setdefault(str(repository), test_snapshot(repository, project))
-
-
-def start(event: dict[str, object], repository: Path, project: Path) -> None:
-    path = state_path(event, repository, project)
-    state, fresh = load_state(event, repository, project)
-    if str(event.get("source") or "startup") in {"startup", "clear"} or fresh:
-        state = {"schema_version": SCHEMA_VERSION, "refs": session_refs(repository), "tests": {}}
-    note_checkout(state, repository, project)
-    save(path, state)
+def test_baseline(repository: Path, project: Path, since: int) -> dict[str, object]:
+    """This checkout's tests as the session found them: its commit then, and edits older than the session."""
+    dirty = {}
+    for relative, record in dirty_tests(repository, project).items():
+        path = repository / relative
+        # A deleted test leaves its nearest existing directory to date the deletion.
+        existing = next(item for item in (path, *path.parents) if os.path.lexists(item))
+        if existing.lstat().st_ctime < since:
+            dirty[relative] = record
+    return {"head": head_at(repository, since), "dirty": dirty}
 
 
 def test_changes(state: dict, repository: Path, project: Path) -> str:
     """Test files changed in this checkout since the last report, named once; the snapshot then advances."""
-    # ponytail: a checkout first entered mid-turn is snapshotted at that Stop, so that turn's test
-    # edits there go unreported; worktree handoffs happen between turns and are caught.
-    baseline = state["tests"].get(str(repository))
-    current = test_snapshot(repository, project)
+    # ponytail: another session's test edits in the same checkout are reported here too.
+    baseline = state["tests"].get(str(repository)) or test_baseline(repository, project, state["since"])
+    current = {"head": commit(repository, "HEAD"), "dirty": dirty_tests(repository, project)}
     state["tests"][str(repository)] = current
-    if not isinstance(baseline, dict) or "dirty" not in baseline:
-        return ""
     old_head, old_dirty = baseline.get("head"), baseline["dirty"]
     new_head, new_dirty = current["head"], current["dirty"]
     candidates = set(old_dirty) | set(new_dirty) | test_paths_between(repository, project, old_head, new_head)
@@ -479,104 +473,102 @@ def test_changes(state: dict, repository: Path, project: Path) -> str:
     return f"PSE: tests {'; '.join(parts)}." if parts else ""
 
 
-def session_routing(project: Path) -> str:
-    """Report the installed identity and Setup's block status in-process."""
+def check(event: dict[str, object]) -> tuple[list[str], list[str], list[str]]:
+    """Prose that must be fixed, reports the reader must see, and advisories."""
+    failures: list[str] = []
+    reports: list[str] = []
+    advisories: list[str] = []
+    found = project_from(event)
+    if found is None:
+        return failures, reports, advisories
+    repository, project, scientific_context = found
+    transcript = transcript_file(event)
+    path = state_path(event, repository, project)
+    state, dated = load_state(path, transcript)
+    if not dated:
+        advisories.append("PSE found no session start time, so it reports test changes from now on.")
+    if repository_role(scientific_context) is None and not state.get("role_noted"):
+        reports.append(ROLE_CORRECTION)
+        state["role_noted"] = True
     try:
-        from setup_scientific_project import routing_report, source_commit
-        report = routing_report(project)
-        commit_id = source_commit()
-        if not re.fullmatch(r"[0-9a-f]{40,64}", commit_id):
-            return ""
-        stale = " PSE Protocol block is stale. Run pse:setup to reconcile AGENTS.md." if report["block"] == "stale" else ""
-        return f"\nPSE plugin commit {commit_id}.{stale}"
-    except (ImportError, OSError, RuntimeError, ValueError, KeyError, TypeError):
-        return ""
+        written = session_writes(event, transcript) if transcript else None
+        if written is None and not state.get("transcript_noted"):
+            reports.append("PSE could not read this session's transcript, so it skips the prose check until it can, "
+                           "to avoid attributing other sessions' edits.")
+            state["transcript_noted"] = True
+        if written:
+            prefix = project.relative_to(repository)
+            active_checkouts = worktrees(repository)
+            groups: dict[Path, list[Path]] = {}
+            for item in written_prose(repository, project, state["since"], written):
+                # A worktree may sit inside another checkout; the deepest one owns the file.
+                owner = max((w for w in active_checkouts if item.is_relative_to(w)), key=lambda w: len(w.parts))
+                groups.setdefault(owner, []).append(item)
+            for owner, paths in groups.items():
+                root = owner / prefix
+                scientific = [item for item in paths if is_scientific_prose(item, root)]
+                ordinary = [item for item in paths if not is_scientific_prose(item, root)]
+                if scientific:
+                    failures += violations(scientific, root=root)
+                if ordinary:
+                    advisories += violations(ordinary, root=root)
+                advisories += identifier_warnings(paths, root=root)
+    except (OSError, UnicodeError, ValueError, HookError, subprocess.TimeoutExpired) as exc:
+        failures = []
+        advisories.append(f"PSE prose check did not run: {exc}")
+    try:
+        if report := test_changes(state, repository, project):
+            reports.append(report)
+        if event.get("can_continue", True):  # otherwise nothing is delivered now; the next turn reports it
+            save(path, state)
+    except (OSError, UnicodeError, HookError, subprocess.TimeoutExpired) as exc:
+        advisories.append(f"PSE test check did not run: {exc}")
+    return failures, reports, advisories
+
+
+def respond(failures: list[str], reports: list[str], advisories: list[str]) -> None:
+    """Claude Code and Codex: block on failures and show everything else to the user."""
+    payload: dict[str, object] = {"decision": "block", "reason": "\n".join(failures)} if failures else {}
+    if reports or advisories:
+        payload["systemMessage"] = "\n".join(reports + advisories)
+    if payload:
+        emit(payload)
+
+
+def respond_antigravity(failures: list[str], reports: list[str], advisories: list[str], can_continue: bool) -> None:
+    """Antigravity's Stop result holds only `decision` and `reason`, so a report needs one continuation to be seen.
+
+    Advisories never continue a run by themselves: they go along with a continuation, or to stderr.
+    """
+    if can_continue and (failures or reports):
+        request = [] if failures else ["Include this PSE report in your final reply; it needs no other work:"]
+        emit({"decision": "continue", "reason": "\n".join(request + failures + reports + advisories)})
+        return
+    if failures or reports or advisories:
+        print("\n".join(failures + reports + advisories), file=sys.stderr)
+    emit({})
 
 
 def main() -> int:
-    if len(sys.argv) != 2 or sys.argv[1] not in {"SessionStart", "SubagentStart", "UserPromptSubmit", "Stop"}:
-        print("usage: pse-test-gate.py EVENT", file=sys.stderr)
+    if len(sys.argv) != 2 or sys.argv[1] not in {"Stop", *RETIRED_EVENTS}:
+        print("usage: pse-test-gate.py Stop", file=sys.stderr)
         return 2
-    event_name = sys.argv[1]
+    if sys.argv[1] in RETIRED_EVENTS:
+        return 0
+    event: dict[str, object] = {}
+    antigravity = False
     try:
         event = read_event()
-        found = project_from(event)
-        if found is None:
-            return 0
-        repository, project, scientific_context = found
-        role = repository_role(scientific_context)
-        if event_name == "SessionStart":
-            stance = " ".join(filter(None, (render_stance(scientific_context), routing_table())))
-            try:
-                start(event, repository, project)
-            except (HookError, OSError, subprocess.TimeoutExpired) as exc:
-                stance += f" PSE session record unavailable: {exc}."
-            emit(context(event_name, stance + session_routing(project)))
-        elif event_name == "Stop":
-            warnings: list[str] = []
-            failures: list[str] = []
-            state, fresh = load_state(event, repository, project)
-            if fresh:
-                warnings.append("PSE checks found no session-start record, so they cover changes from now on.")
-            if role is None and not state.get("role_noted"):
-                warnings.append(ROLE_CORRECTION)
-                state["role_noted"] = True
-            try:
-                written = session_writes(event)
-                if written is None:
-                    warnings.append("PSE could not read this session's transcript, so its prose check was skipped "
-                                    "to avoid attributing other sessions' edits.")
-                elif written:
-                    prefix = project.relative_to(repository)
-                    active_checkouts = worktrees(repository)
-                    groups: dict[Path, list[Path]] = {}
-                    for path in written_prose(repository, project, state["refs"]):
-                        if path.resolve() not in written:
-                            continue
-                        # A worktree may sit inside another checkout; the deepest one owns the file.
-                        owner = max((w for w in active_checkouts if path.is_relative_to(w)), key=lambda w: len(w.parts))
-                        groups.setdefault(owner, []).append(path)
-                    for owner, paths in groups.items():
-                        root = owner / prefix
-                        scientific = [path for path in paths if is_scientific_prose(path, root)]
-                        ordinary = [path for path in paths if not is_scientific_prose(path, root)]
-                        if scientific:
-                            failures += violations(scientific, root=root)
-                        if ordinary:
-                            warnings += violations(ordinary, root=root)
-                        warnings += identifier_warnings(paths, root=root)
-            except (OSError, UnicodeError, ValueError, HookError, subprocess.TimeoutExpired) as exc:
-                failures = []
-                warnings.append(f"PSE prose check did not run: {exc}")
-            try:
-                report = test_changes(state, repository, project)
-                warnings += [report] if report else []
-                save(state_path(event, repository, project), state)
-            except (OSError, UnicodeError, HookError, subprocess.TimeoutExpired) as exc:
-                warnings.append(f"PSE test check did not run: {exc}")
-            payload: dict[str, object] = {}
-            if failures:
-                payload = {"decision": "block", "reason": "\n".join(failures)}
-            if warnings:
-                payload["systemMessage"] = "\n".join(warnings)
-            if payload:
-                emit(payload)
-        elif event_name == "SubagentStart":
-            # A native subagent starts without the parent's context or a prompt to route, so it gets the stance.
-            emit(context(event_name, " ".join(filter(None, (render_stance(scientific_context, diagnostics=False),
-                                                             routing_table())))))
-        else:
-            try:  # a session that moved into another checkout gets that checkout's test snapshot now
-                state, _ = load_state(event, repository, project)
-                if str(repository) not in state["tests"]:
-                    note_checkout(state, repository, project)
-                    save(state_path(event, repository, project), state)
-            except (OSError, UnicodeError, HookError, subprocess.TimeoutExpired):
-                pass  # the Stop check reports its own failure; the prompt route still goes out
-            if route := prompt_route(event):
-                emit(context(event_name, route))
+        antigravity = "conversationId" in event
+        if antigravity:
+            event = from_antigravity(event)
+        findings = check(event)
     except (HookError, OSError, subprocess.TimeoutExpired) as exc:
-        emit({"systemMessage": f"PSE hook skipped safely: {exc}"})
+        findings = [], [], [f"PSE hook skipped safely: {exc}"]
+    if antigravity:
+        respond_antigravity(*findings, can_continue=bool(event.get("can_continue")))
+    else:
+        respond(*findings)
     return 0
 
 

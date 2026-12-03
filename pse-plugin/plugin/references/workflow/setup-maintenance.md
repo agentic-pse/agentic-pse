@@ -50,8 +50,7 @@ Approved application updates stale blocks or replaces a legacy pointer paragraph
 while preserving all other guidance. Duplicate or unmatched markers require manual
 reconciliation, never a guessed overwrite. Show drift as a diff and regenerate
 from retained scientific context unless the investigator supplies a new
-decision. Record `PSE execution mode: direct.` as a separate root `AGENTS.md`
-paragraph.
+decision.
 
 ## Tracker and source adoption
 
@@ -96,18 +95,21 @@ drift in an existing PSE repository:
    - `python3 scripts/workflow/setup_scientific_project.py --repo <root> --refresh`
      (add `--json` for structured output),
    - `python3 scripts/workflow/check_readiness.py`, and
-   - `python3 scripts/workflow/install_pse_hooks.py --diagnose --repo <root>`.
+   - `python3 scripts/workflow/install_pse_hooks.py --diagnose --agent <host>
+     --repo <root>`.
 2. Present one concise drift summary to the investigator covering:
    - stale, missing, or malformed `AGENTS.md` managed PSE Protocol block,
    - missing or unwired `CLAUDE.md` `@AGENTS.md` import,
    - redundant tracked `AGENTS.md` or duplicate managed entries in `.git/info/exclude`,
-   - confirmed empty repo-local `.codex/hooks.json` or `.claude/settings.json`
-     shells (distinct from files that hold other user settings),
+   - confirmed empty repo-local `.codex/hooks.json`, `.claude/settings.json`, or
+     `.agents/hooks.json` shells (distinct from files that hold other user settings),
    - unfilled `docs/scientific/CONTEXT.md` template stubs, empty glossary rows,
      duplicated `Retained source records` blocks, and obsolete Snakemake
      deferral boilerplate when no `Snakefile` exists (review items only; never
      blindly overwrite user prose), and
-   - user-level hook runtime or `statusMessage` drift from `--diagnose`.
+   - user-level hook runtime drift, retired PSE events (`SessionStart`,
+     `SubagentStart`, `UserPromptSubmit`), or `statusMessage` drift from
+     `--diagnose`.
 3. On approval and a clean tracked Git working tree (`--refresh --approve`
    refuses dirty tracked files unless `--allow-dirty` is explicitly passed),
    apply the mechanical fixes with
@@ -121,14 +123,16 @@ drift in an existing PSE repository:
 ## Requested hooks
 
 In the material-choice round, diagnose the selected host and actual checkout:
-`scripts/workflow/install_pse_hooks.py --diagnose --agent <host> --repo <root>`.
-Explain once that hooks inject confirmed roles and skill routing at entry and
-run prose and test-file checks at Stop; installed files establish neither trust
+`scripts/workflow/install_pse_hooks.py --diagnose --agent <host> --repo <root>`,
+where `<host>` is `claude`, `codex`, or `antigravity`.
+Explain once that PSE registers one Stop hook, which checks scientific prose and
+reports test-file changes; installed files establish neither trust
 nor scientific truth. On explicit opt-in use `--agent <host> --user` once per
 host for all PSE repositories and worktrees, preserving unrelated settings. Move
 an existing repository registration with `--remove --repo <root>` so it does not
-run twice. Keep existing hook configuration otherwise. A declined choice is not
+run twice. Reinstalling or removing also drops the session-entry and prompt
+hooks that earlier versions registered. Keep existing hook configuration otherwise. A declined choice is not
 failure; retain the managed protocol and do not re-ask unless host state
-materially changes. Read the applicable [Codex](../hosts/codex.md),
-[Claude Code](../hosts/claude.md), or [generic agent](../hosts/generic.md) host
-reference for installation, trust, diagnostics, and invocation.
+materially changes. Read the applicable [Claude Code](../hosts/claude.md),
+[Codex](../hosts/codex.md), [Antigravity](../hosts/antigravity.md), or
+[generic agent](../hosts/generic.md) host reference for installation, trust, diagnostics, and invocation.

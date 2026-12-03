@@ -1,6 +1,6 @@
 # Codex host reference
 
-The PSE plugin is one shared payload for Codex and Claude Code. Codex exposes
+The PSE plugin is one shared payload for every host. Codex exposes
 the same `pse:<skill>` skills, shared `references/`, and scientific assets;
 this file records only Codex invocation, native interaction, installation, and
 diagnostics. It does not add a second skill tree or require another host.
@@ -13,11 +13,6 @@ limits. Use Codex's native structured question input for a material choice
 about role, purpose, method, evidence, authority, or delivery. If that native
 input is unavailable, report the missing capability and pause only the dependent
 action.
-
-Codex native subagents are optional execution tools. Use them only when they
-help with an independently bounded task; they are not a required PSE phase,
-staffing policy, or generated role definition. If the host does not provide
-them, continue the direct PSE route and report that limitation when it matters.
 
 ## Instruction discovery
 
@@ -113,13 +108,13 @@ The installer writes the stable runtime under
 `$HOME/.local/share/pse/hooks` and registers handlers in either the user-level
 `$HOME/.codex/hooks.json` (`--user`) or repository `.codex/hooks.json`
 (`--repo`). It preserves unrelated configuration, replaces only recognized
-PSE registrations, remains safe to repeat, and keeps the four
-`SessionStart`, `SubagentStart`, `UserPromptSubmit`, and `Stop` events.
-`SessionStart` supplies the full stance and skill routing on startup, resume,
-clear, and compaction. Subagent entry gets the stance and routing; user prompts get
-only prompt-specific skill routing. At Stop, the hook checks terminology on
-scientific prose this session wrote, reports advisories on other prose edits,
-and reports test-file changes. A
+PSE registrations, remains safe to repeat, and registers only `Stop`.
+Installing or removing also drops the `SessionStart`, `SubagentStart`, and
+`UserPromptSubmit` entries of earlier versions. At Stop, the hook checks
+terminology on scientific prose this session wrote, reports advisories on other
+prose edits, and reports test-file changes. It dates the session from its
+transcript and compares against what Git held then, so no session-start hook is
+needed. A
 changed installed runtime requires the explicit `--replace-runtime` guard.
 
 Codex never runs a hook that lacks persisted trust. When running Codex headless
@@ -127,8 +122,10 @@ or through a host without an interactive hook review screen, use the installer's
 trust step below. After
 registering, the installer asks `codex app-server` (`hooks/list`, then one `config/value/write` upsert under
 `hooks.state`) to record trust for exactly the PSE hooks it wrote to the
-selected registration source, and prints which it trusted. It never trusts
-other hooks. Codex ignores project hooks until the project itself is trusted;
+selected registration source, and prints which it trusted. It never adds trust
+for other hooks. Codex keys trust by a hook's position, so when removing a PSE
+entry moves one of your hooks, the installer carries over the trust that
+unchanged hook already had. Codex ignores project hooks until the project itself is trusted;
 user-level hooks remain independent of project trust. Trust is recorded in the
 `CODEX_HOME` of the `codex` CLI the installer runs (`PSE_CODEX_BIN` selects
 it), so run it with the same Codex home the agents use. Trust is keyed to the
@@ -145,7 +142,6 @@ and lists each source path.
 Plugin availability, native registration, enabled state, active-session
 loading, trust, and observed hook execution are separate claims; installed
 files and registrations do not prove observed execution. For the
-exact fresh-session check, open a new Codex session in the repository, run
-`/hooks`, and verify that `SessionStart` prints the PSE stance with the
-repository role, confirmed agent role, and the `AGENTS.md` PSE Protocol
-pointer.
+exact fresh-session check, open a new Codex session in the repository, confirm
+`/hooks` lists the PSE Stop hook as trusted, then have the agent add a harmless
+test file and finish its turn: the hook reports `PSE: tests added <path>.`

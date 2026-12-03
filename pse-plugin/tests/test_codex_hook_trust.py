@@ -83,39 +83,77 @@ class CodexHookTrustTests(unittest.TestCase):
         fake.write_text(FAKE_CODEX.replace("/usr/bin/env python3", sys.executable, 1))
         fake.chmod(0o755)
 
-    def test_older_user_hooks_rewrite_in_place_and_preserve_codex_trust(self):
+    def older_hooks(self) -> dict:
+        """An earlier PSE registration with one hook of the user's behind the PSE group."""
+        command = 'python3 "$HOME/.codex/hooks/pse-test-gate.py"'
+        hooks = {event: [{"hooks": [{"type": "command", "command": f"{command} {event}"}]}]
+                 for event in ("SessionStart", "SubagentStart", "UserPromptSubmit", "Stop")}
+        hooks["SessionStart"].append({"matcher": "startup", "hooks": [{"type": "command", "command": "user start"}]})
+        return {"unrelated": True, "hooks": hooks}
+
+    def trust_all(self, target: Path) -> None:
+        self.state.write_text(json.dumps({
+            f"{target}:{event.lower()}:{index}:0": {"trusted_hash": self.digest(group["hooks"][0]["command"])}
+            for event, groups in json.loads(target.read_text())["hooks"].items() for index, group in enumerate(groups)}))
+
+    def digest(self, command: str) -> str:
+        return "sha256:" + hashlib.sha256(command.encode()).hexdigest()
+
+    def test_migration_keeps_only_stop_and_the_trust_of_every_remaining_hook(self):
         self.install_fake_codex()
         home = self.root / "home"
         for agent, target in (("codex", home / ".codex/hooks.json"),
                               ("claude", home / ".claude/settings.json")):
             with self.subTest(agent=agent):
                 target.parent.mkdir(parents=True, exist_ok=True)
-                command = 'python3 "$HOME/.codex/hooks/pse-test-gate.py"'
-                target.write_text(json.dumps({
-                    "unrelated": True,
-                    "hooks": {event: [{"matcher": "startup", "hooks": [
-                        {"type": "command", "command": f"{command} {event}"}]}]
-                        for event in ("SessionStart", "Stop")},
-                }))
-                key = f"{target}:sessionstart:0:0"
+                target.write_text(json.dumps(self.older_hooks()))
                 if agent == "codex":
-                    digest = hashlib.sha256(f"{command} SessionStart".encode()).hexdigest()
-                    self.state.write_text(json.dumps({key: {"trusted_hash": f"sha256:{digest}"}}))
+                    self.trust_all(target)
+                retired = home / ".local/share/pse/hooks/pse-scientific-stance.txt"
+                retired.parent.mkdir(parents=True, exist_ok=True)
+                retired.write_text("from an earlier version")
                 result = self.invoke("--agent", agent, "--migrate-user")
                 self.assertEqual(result.returncode, 0, result.stderr)
                 updated = json.loads(target.read_text())
                 self.assertTrue(updated["unrelated"])
-                self.assertEqual(set(updated["hooks"]), {"SessionStart", "Stop"})
-                for groups in updated["hooks"].values():
-                    self.assertEqual(groups[0]["matcher"], "startup")
-                    self.assertTrue(groups[0]["hooks"][0]["command"].startswith(
-                        '[ ! -f "$HOME/.local/share/pse/hooks/pse-test-gate.py" ] || '))
+                self.assertEqual({"SessionStart", "Stop"}, set(updated["hooks"]))
+                self.assertEqual([{"matcher": "startup", "hooks": [{"type": "command", "command": "user start"}]}],
+                                 updated["hooks"]["SessionStart"])
+                stop = updated["hooks"]["Stop"][0]["hooks"][0]["command"]
+                self.assertTrue(stop.startswith('[ ! -f "$HOME/.local/share/pse/hooks/pse-test-gate.py" ] || '))
                 self.assertTrue((home / ".local/share/pse/hooks/pse-test-gate.py").is_file())
+                self.assertFalse(retired.exists())
                 if agent == "codex":
-                    digest = hashlib.sha256(updated["hooks"]["SessionStart"][0]["hooks"][0]["command"].encode()).hexdigest()
-                    self.assertEqual({key: {"trusted_hash": f"sha256:{digest}"}}, json.loads(self.state.read_text()))
+                    saved = json.loads(self.state.read_text())
+                    self.assertEqual(self.digest("user start"), saved[f"{target}:sessionstart:0:0"]["trusted_hash"])
+                    self.assertEqual(self.digest(stop), saved[f"{target}:stop:0:0"]["trusted_hash"])
                 self.assertEqual(self.invoke("--agent", agent, "--migrate-user").returncode, 0)
                 self.assertEqual(json.loads(target.read_text()), updated)
+
+    def test_migration_does_not_trust_a_stop_hook_the_user_never_trusted(self):
+        self.install_fake_codex()
+        target = self.root / "home/.codex/hooks.json"
+        target.parent.mkdir(parents=True)
+        target.write_text(json.dumps(self.older_hooks()))
+        result = self.invoke("--migrate-user")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual({"SessionStart", "Stop"}, set(json.loads(target.read_text())["hooks"]))
+        self.assertFalse(self.state.exists())
+
+    def test_reinstall_and_remove_drop_retired_events_and_keep_other_hooks_trusted(self):
+        self.install_fake_codex()
+        target = self.repo.resolve() / ".codex/hooks.json"
+        for arguments, events in (((), {"SessionStart", "Stop"}), (("--remove",), {"SessionStart"})):
+            with self.subTest(arguments=arguments):
+                target.write_text(json.dumps(self.older_hooks()))
+                self.trust_all(target)
+                result = self.install(*arguments)
+                self.assertEqual(0, result.returncode, result.stderr)
+                hooks = json.loads(target.read_text())["hooks"]
+                self.assertEqual(events, set(hooks))
+                self.assertEqual("user start", hooks["SessionStart"][0]["hooks"][0]["command"])
+                self.assertEqual(self.digest("user start"),
+                                 json.loads(self.state.read_text())[f"{target}:sessionstart:0:0"]["trusted_hash"])
 
     def test_trusts_only_the_pse_hooks_and_diagnose_reports_them(self):
         self.install_fake_codex()
@@ -129,14 +167,14 @@ class CodexHookTrustTests(unittest.TestCase):
             for event, groups in registered.items() for index, group in enumerate(groups)
             if "pse-test-gate.py" in group["hooks"][0]["command"]
         }
-        self.assertEqual(4, len(expected))
+        self.assertEqual(1, len(expected))
         self.assertEqual(expected, json.loads(self.state.read_text()))
 
         self.assertEqual(0, self.install().returncode)
         self.assertEqual(1, len(Path(f"{self.state}.writes").read_text().splitlines()))
         report = json.loads(self.install("--diagnose").stdout)[0]["codex_hook_trust"]
         self.assertEqual("trusted", report["status"])
-        self.assertEqual(4, len(report["hooks"]))
+        self.assertEqual(1, len(report["hooks"]))
 
     def test_diagnose_reports_user_hooks_when_the_repository_file_has_no_pse_hooks(self):
         self.install_fake_codex()
@@ -151,7 +189,7 @@ class CodexHookTrustTests(unittest.TestCase):
                 (self.repo / ".codex/hooks.json").write_text(json.dumps(project_config))
                 report = json.loads(self.invoke("--diagnose").stdout)[0]["codex_hook_trust"]
                 self.assertEqual(("trusted", [user]), (report["status"], report["sources"]))
-                self.assertEqual(4, len(report["hooks"]))
+                self.assertEqual(1, len(report["hooks"]))
                 self.assertTrue(all(key.startswith(f"{user}:") for key in report["hooks"]), report["hooks"])
 
     def test_diagnose_aggregates_repo_and_user_sources_in_one_listing(self):
@@ -168,7 +206,7 @@ class CodexHookTrustTests(unittest.TestCase):
         report = json.loads(result.stdout)[0]["codex_hook_trust"]
         self.assertEqual("trusted", report["status"])
         self.assertEqual(sorted([project, user]), report["sources"])
-        self.assertEqual(8, len(report["hooks"]))
+        self.assertEqual(2, len(report["hooks"]))
         self.assertEqual(["list"], calls.read_text().splitlines())
 
     def test_missing_codex_keeps_registration_and_warns_hooks_will_be_skipped(self):

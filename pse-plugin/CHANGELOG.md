@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Support Antigravity natively: plugin manifest, host guide, and Stop hook.
+
+- Register only the Stop hook. Reinstalling or removing hooks drops the earlier
+  `SessionStart`, `SubagentStart`, and `UserPromptSubmit` entries. Agent roles,
+  execution modes, and work assignment are left to the user and their host.
+
 - Standardize the public package identity on Agentic PSE (`pse@pse` in Claude
   Code and Codex) and retire legacy naming and compatibility shims.
 

@@ -42,26 +42,23 @@ Zotero library adds it through `pse:zotero`
 [acquisition](../sources/zotero-companion.md#writes-acquisition-and-bibliography)
 without asking.
 
-## Coordinate work across stages
+## Work across stages
 
-Direct execution is the default: keep the accountable lead in the current task and
-continue through the applicable stages. Use native host delegation for bounded
-independent work when useful, and follow the host's return and wait behavior.
-No fixed role hierarchy or separate coordination records are required.
+Continue in the current task through the applicable stages. Dividing or
+assigning that work belongs to the user and their host; PSE requires no
+particular arrangement, roles, or records for it. Under any arrangement PSE
+keeps its scientific stages, evidence gates, and acceptance; Design and Review
+keep their safeguards; and a Review comes from someone who did not produce the
+material.
 
-PSE owns its scientific stages, evidence, and acceptance. Design and Review
-retain their specialized safeguards; no generic coordination rule replaces them.
+Activate [github-and-git](github-and-git.md) for issue, branch, or delivery work.
 
-The current accountable task owns authorized Git and tracker writes. Helpers
-read the accepted Design handoff and return findings and evidence to that task. Activate
-[github-and-git](github-and-git.md) for issue, branch, or delivery work.
-
-For host-specific invocation, native structured questions and subagents,
-instruction discovery, installation, and diagnostics, read the applicable
-[Codex host reference](../hosts/codex.md) or
-[Claude Code host reference](../hosts/claude.md). The shared
-workflow remains host-independent and does not require the other host or a
-host-specific coordination wrapper.
+For host-specific invocation, structured questions, instruction discovery,
+installation, and diagnostics, read the applicable
+[Claude Code](../hosts/claude.md), [Codex](../hosts/codex.md),
+[Antigravity](../hosts/antigravity.md), or
+[generic](../hosts/generic.md) host reference. The shared workflow depends on
+none of them.
 
 ## Explore and Promote
 

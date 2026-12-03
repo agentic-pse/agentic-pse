@@ -26,7 +26,7 @@ It works with any simulator and any coding agent. Reviewers who did not produce
 a result check it, selected claims are recomputed independently from retained
 records, and the investigator approves the exact reviewed revision, its
 intended use, and its limits before the manuscript uses it. The plugin supplies
-19 skills as `pse:<skill>` for Claude Code, Codex, and any agent or IDE reading
+19 skills as `pse:<skill>` for Claude Code, Codex, Antigravity, and any agent or IDE reading
 `SKILL.md` and `AGENTS.md`.
 
 ## Worked examples
@@ -74,6 +74,15 @@ codex plugin marketplace add https://github.com/tannerpolley/agentic-pse.git
 codex plugin add pse@pse
 ```
 
+### Antigravity
+
+With the Antigravity CLI installed, run this from a clone of the repository:
+
+```bash
+git clone https://github.com/tannerpolley/agentic-pse.git
+agy plugin install agentic-pse/pse-plugin/plugin
+```
+
 ### Any Agent / IDE (`SKILL.md` + `AGENTS.md`)
 
 Clone the repository and run the root `install.sh` helper to copy or symlink
@@ -86,15 +95,15 @@ cd agentic-pse
 ```
 
 Use `--symlink` to track a checkout directly or point `--target` at a
-workspace skill directory (such as `.cursor/skills/pse`, `.gemini/skills/pse`,
+workspace skill directory (such as `.cursor/skills/pse`,
 `.opencode/skills/pse`, `.windsurf/skills/pse`, or `.github/skills/pse`).
 
-The marketplace commands load `pse-plugin/plugin/` from the repository-root
+The Claude Code and Codex marketplace commands load `pse-plugin/plugin/` from the repository-root
 catalog. See the [Claude Code](references/hosts/claude.md),
-[Codex](references/hosts/codex.md), and
-[generic agent](references/hosts/generic.md) host references for local-checkout
-installation, updates, `AGENTS.md` wiring, and optional hooks. Hooks require
-separate opt-in; they are unnecessary for a first run.
+[Codex](references/hosts/codex.md), [Antigravity](references/hosts/antigravity.md),
+and [generic agent](references/hosts/generic.md) host references for local-checkout
+installation, updates, `AGENTS.md` wiring, and the optional Stop hook. The hook
+requires separate opt-in; it is unnecessary for a first run.
 
 ## Check your machine
 
@@ -179,8 +188,6 @@ Research and design covers Setup, Research, Diagnose, and Design.
 Execute and deliver covers Build, Analyze, and authorized Write
 and delivery.
 Independent `review` checks scientific support; `prose` checks writing quality.
-Direct execution is the default, with native host delegation for bounded
-independent work when useful.
 
 ## Process diagrams and visualization
 

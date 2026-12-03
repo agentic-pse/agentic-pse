@@ -21,6 +21,7 @@ pse-plugin/
   plugin/                         Installable payload (staged by scripts/package_inventory.py)
     .claude-plugin/plugin.json    Claude Code plugin metadata
     .codex-plugin/plugin.json     Codex plugin metadata
+    .antigravity-plugin/plugin.json  Antigravity plugin metadata
     BANNED.md                     Vague-language ban list enforced by check_prose.py
     README.md                     Standalone plugin user guide
     skills/<skill>/SKILL.md       All 19 callable skills (pse:<skill>)
@@ -28,7 +29,7 @@ pse-plugin/
       workflow/                   Operating model, scientific method, numerical testing, domain standards, writing, Git/GitHub
       sources/                    Zotero and source-lineage boundaries
       visualize/                  Plotting, LaTeX, Quarto, slide decks, release QA
-      hosts/                      Host guides (claude.md, codex.md, generic.md)
+      hosts/                      Host guides (claude.md, codex.md, antigravity.md, generic.md)
     assets/                       Process symbol library (Typst), CONTEXT.md & CONTEXT-tool.md, Matplotlib/LaTeX/Quarto templates
     scripts/
       workflow/                   Readiness, project setup, prose check (--claims), hook installer
@@ -56,9 +57,9 @@ from supporting capabilities:
 | Sources | `zotero`, `data`, `digitize` | Retrieve source-linked provenance, manage retained data lineage, and digitize published plots with QA |
 | Visualize | `plot`, `tikz`, `flowsheet`, `latex`, `quarto`, `beamer` | Render publication figures, ISO 10628 BFDs/PFDs, LaTeX articles, Quarto documents, and slide decks from retained values |
 
-Direct execution is the default: skills carry work through connected stages
-after an initial alignment round, using native host delegation only for bounded
-independent tasks when useful. Source and Visualize skills return evidence or
+Skills carry work through connected stages after an initial alignment round.
+PSE does not divide, assign, or route work between agents; that belongs to the
+user and their host. Source and Visualize skills return evidence or
 rendered outputs to the invoking stage rather than adding extra workflow phases.
 
 ## Thin-skill and shared-reference doctrine
@@ -154,10 +155,11 @@ Git, Bash, and `ripgrep`:
   rendered grayscale contrast (`pdftoppm` PGM) across `article`, `beamer`, and
   `standalone` profiles.
 - `plugin/scripts/workflow/install_pse_hooks.py` and `pse-test-gate.py`:
-  optional, user-approved hooks for Claude Code and Codex that inject confirmed
-  roles at session entry, block on banned terminology in session-written
-  scientific prose at Stop, and report test-file edits as advisories. Hooks
-  stay silent outside repositories containing `docs/scientific/CONTEXT.md`.
+  one optional, user-approved Stop hook for Claude Code, Codex, and Antigravity
+  that blocks on banned terminology in session-written scientific prose and
+  reports test-file edits. It dates the session from the host's transcript and
+  reads the starting state from Git, so nothing runs at session entry. The hook
+  stays silent outside repositories containing `docs/scientific/CONTEXT.md`.
 
 ## Multi-host design
 
@@ -166,6 +168,8 @@ PSE makes no assumption about model provider, cloud vendor, or agent runtime:
 - **Claude Code & Codex:** install directly from the repository-root
   `.claude-plugin/marketplace.json` catalog (`pse@pse`), with host-specific
   notes in `plugin/references/hosts/claude.md` and `codex.md`.
+- **Antigravity:** install the same directory natively with
+  `agy plugin install`, with notes in `plugin/references/hosts/antigravity.md`.
 - **Any Agent / IDE (`SKILL.md` + `AGENTS.md`):** install the complete
   `pse-plugin/plugin/` directory anywhere via `./install.sh --target <dir>`
   (copy or symlink) and follow `plugin/references/hosts/generic.md`.

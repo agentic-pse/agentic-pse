@@ -7,10 +7,15 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
+NOW = int(time.time())
+# Fixture commits predate the session, so its start can be read back from the reflog's whole seconds.
+BEFORE_SESSION = {**os.environ, "GIT_COMMITTER_DATE": f"@{NOW - 3600} +0000", "GIT_AUTHOR_DATE": f"@{NOW - 3600} +0000"}
+SESSION_START = {"type": "user", "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(NOW - 1800))}
 
 
 def setUpModule() -> None:
@@ -22,52 +27,14 @@ def setUpModule() -> None:
 
 
 class ScriptBehaviorTests(unittest.TestCase):
-    def test_installed_session_start_reports_stale_protocol_and_packaged_commit(self):
+    def test_retired_events_are_silent_successes(self):
+        # Registrations from earlier versions outlive an upgrade, and exit 2 at UserPromptSubmit blocks the prompt.
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            project = root / "paper"
+            project = Path(directory)
             self.hook_fixture(project, "tool")
-            reconciled = self.run_script(
-                "plugin/scripts/workflow/setup_scientific_project.py", "--repo", str(project),
-                "--check-routing", "--apply", "--role", "tool",
-            )
-            self.assertEqual(0, reconciled.returncode, reconciled.stdout + reconciled.stderr)
-            agents = project / "AGENTS.md"
-            current = agents.read_text()
-            commit = "fedcba9876543210" * 2 + "fedcba98"
-            plugin = root / "plugin"
-            staged = self.run_script("scripts/package_inventory.py", "stage", "pse", str(plugin), "--commit", commit)
-            self.assertEqual(0, staged.returncode, staged.stdout + staged.stderr)
-            home = root / "home"
-            installed = subprocess.run(
-                [sys.executable, str(plugin / "scripts/workflow/install_pse_hooks.py"),
-                 "--home", str(home), "--repo", str(project), "--agent", "claude"],
-                text=True, capture_output=True,
-            )
-            self.assertEqual(0, installed.returncode, installed.stdout + installed.stderr)
-            shutil.rmtree(plugin)
-            runtime = home / ".local/share/pse/hooks"
-
-            def session(source):
-                result = subprocess.run(
-                    [sys.executable, str(runtime / "pse-test-gate.py"), "SessionStart"], cwd=project,
-                    input=json.dumps({"cwd": str(project), "session_id": "routing", "source": source}),
-                    text=True, capture_output=True,
-                )
-                self.assertEqual(0, result.returncode, result.stderr)
-                self.assertEqual("", result.stderr)
-                return json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
-
-            self.assertTrue(session("startup").endswith(f"\nPSE plugin commit {commit}."))
-            self.assertIn("pse:write", current)
-            agents.write_text(current.replace("pse:write", "pse:retired-stage", 1))
-            changed = session("compact")
-            self.assertIn(f"\nPSE plugin commit {commit}. PSE Protocol block is stale.", changed)
-            self.assertEqual(1, changed.count("PSE Protocol block is stale"))
-            (runtime / "setup_scientific_project.py").unlink()
-            on_error = session("resume")
-            self.assertNotIn("PSE plugin commit", on_error)
-            self.assertNotIn("PSE Protocol block is stale", on_error)
+            for event in ("SessionStart", "SubagentStart", "UserPromptSubmit"):
+                self.assertEqual({}, self.run_hook(project, event, prompt="Act as the review sub-agent for this task."))
+            self.assertFalse((project / ".git/pse-test-advisory").exists())
 
     def test_installed_hook_identifier_advisories_never_block(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -78,10 +45,7 @@ class ScriptBehaviorTests(unittest.TestCase):
             hook = root / 'home/.local/share/pse/hooks/pse-test-gate.py'
             transcript = root / 'session.jsonl'
             def record_writes(*paths: Path):
-                transcript.write_text("\n".join(json.dumps(
-                    {"type": "assistant", "cwd": str(root), "message": {"content": [
-                        {"type": "tool_use", "name": "Write", "input": {"file_path": str(path), "content": ""}}]}}
-                ) for path in paths) + "\n", encoding="utf-8")
+                self.write_claude_transcript(transcript, root, list(paths))
             def event(name):
                 payload = {'cwd': str(root), 'session_id': 'installed', 'stop_hook_active': True}
                 if name == 'Stop':
@@ -90,7 +54,6 @@ class ScriptBehaviorTests(unittest.TestCase):
                     input=json.dumps(payload), text=True, capture_output=True)
                 self.assertEqual(0, result.returncode, result.stderr)
                 return json.loads(result.stdout) if result.stdout else {}
-            event('SessionStart')
             (root / 'plot.py').write_text('ax.set_title("F2")')
             (root / 'deck.pptx').write_bytes(b'bad archive')
             record_writes(root / 'plot.py', root / 'deck.pptx')
@@ -118,7 +81,8 @@ class ScriptBehaviorTests(unittest.TestCase):
     def git_fixture(self, root: Path) -> None:
         subprocess.run(["git", "init", "-q", "-b", "main"], cwd=root, check=True)
         subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "add", "-A"], cwd=root, check=True)
-        subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "fixture"], cwd=root, check=True)
+        subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "fixture"],
+                       cwd=root, check=True, env=BEFORE_SESSION)
 
     def hook_fixture(self, root: Path, role: str, *, agent: str | None = "numerical scientist") -> None:
         context = root / "docs/scientific/CONTEXT.md"
@@ -144,81 +108,16 @@ class ScriptBehaviorTests(unittest.TestCase):
             with self.subTest(role=role), tempfile.TemporaryDirectory() as directory:
                 project = Path(directory)
                 self.hook_fixture(project, role)
-                start = self.run_hook(project, "SessionStart", source="startup")
-                stance = start["hookSpecificOutput"]["additionalContext"]
-                self.assertIn(f"repository role: {role}", stance)
-                self.assertIn("confirmed agent role: numerical scientist", stance)
-                self.assertIn("PSE Protocol", stance)
-
-                transcript = project / "session.jsonl"
-                transcript.touch()
+                transcript = self.write_claude_transcript(project / "session.jsonl", project, [])
                 result = self.run_hook(project, "Stop", last_assistant_message="The job is running.",
                                        transcript_path=str(transcript))
                 self.assertEqual({}, result)
 
-    def test_prompt_routes_an_explicit_assignment_before_the_delegated_role(self):
-        with tempfile.TemporaryDirectory() as directory:
-            project = Path(directory)
-            self.hook_fixture(project, "tool")
-            with self.subTest(prompt="explicit assignment"):
-                assigned = self.run_hook(project, "UserPromptSubmit", prompt=(
-                    "Act as the review sub-agent for this task.\n\n"
-                    "Use the `pse:prose` skill. Compare the passage with guidance from pse:write."
-                ))["hookSpecificOutput"]["additionalContext"]
-                self.assertIn("invoke `pse:prose`", assigned)
-                self.assertNotIn("pse:review", assigned)
-                self.assertNotIn("pse:write", assigned)
-
-            with self.subTest(prompt="orchestrator brief"):
-                brief = self.run_hook(project, "UserPromptSubmit", prompt=(
-                    "Act as the review sub-agent for this task.\n\n"
-                    "Use the role-reviewer skill and the pse:prose skill.\nCheck the guidance from pse:write."
-                ))["hookSpecificOutput"]["additionalContext"]
-                self.assertIn("invoke `pse:prose`", brief)
-                self.assertNotIn("pse:review", brief)
-
-            with self.subTest(prompt="skill comparison"):
-                comparison = self.run_hook(project, "UserPromptSubmit", prompt=(
-                    "Compare pse:write, pse:review and pse:prose without running them."
-                ))
-                self.assertEqual({}, comparison)
-
-            for prompt in ("Act as the test sub-agent for this task.",
-                           "Act as the analysis sub-agent for this task.",
-                           "$pse:analyze Interpret the retained sweep.",
-                           "/pse:analyze Interpret the retained sweep."):
-                with self.subTest(prompt=prompt):
-                    routed = self.run_hook(project, "UserPromptSubmit", prompt=prompt)
-                    self.assertIn("invoke `pse:analyze`", routed["hookSpecificOutput"]["additionalContext"])
-
-    def test_stance_is_refreshed_at_session_start_and_prompt_routing_remains(self):
-        with tempfile.TemporaryDirectory() as directory:
-            project = Path(directory)
-            self.hook_fixture(project, "tool")
-            for source in ("startup", "resume", "clear", "compact"):
-                with self.subTest(source=source):
-                    start = self.run_hook(project, "SessionStart", source=source)
-                    stance = start["hookSpecificOutput"]["additionalContext"]
-                    self.assertIn("confirmed agent role: numerical scientist", stance)
-                    self.assertIn("PSE skill routing", stance)
-                    self.assertEqual({}, self.run_hook(project, "UserPromptSubmit", prompt="Continue the current work."))
-                    routed = self.run_hook(project, "UserPromptSubmit",
-                                           prompt="Act as the implementation sub-agent for this task.")
-                    text = routed["hookSpecificOutput"]["additionalContext"]
-                    self.assertIn("invoke `pse:build`", text)
-                    self.assertNotIn("confirmed agent role", text)
-                    self.assertNotIn("PSE skill routing", text)
-                    # Native subagents start with an agent ID and type, no prompt, and need the stance.
-                    subagent = self.run_hook(project, "SubagentStart", agent_id="agent-1", agent_type="general-purpose")
-                    text = subagent["hookSpecificOutput"]["additionalContext"]
-                    self.assertIn("confirmed agent role: numerical scientist", text)
-                    self.assertIn("PSE skill routing", text)
-
     def write_claude_transcript(self, path: Path, cwd: Path, files: list[Path]) -> Path:
-        path.write_text("\n".join(json.dumps(
+        path.write_text("\n".join(json.dumps(record) for record in (SESSION_START, *(
             {"type": "assistant", "cwd": str(cwd), "message": {"content": [
                 {"type": "tool_use", "name": "Write", "input": {"file_path": str(item), "content": ""}}]}}
-        ) for item in files) + "\n", encoding="utf-8")
+            for item in files))) + "\n", encoding="utf-8")
         return path
 
     def test_prose_check_follows_worktree_edits_not_merged_text(self):
@@ -231,7 +130,6 @@ class ScriptBehaviorTests(unittest.TestCase):
             subprocess.run(["git", "remote", "add", "origin", str(origin)], cwd=project, check=True)
             subprocess.run(["git", "push", "-q", "origin", "main"], cwd=project, check=True)
             subprocess.run(["git", "remote", "set-head", "origin", "main"], cwd=project, check=True)
-            self.run_hook(project, "SessionStart", source="startup")
 
             # Reviewed text merged upstream and pulled into the main checkout is not this session's writing.
             (project / "analyses").mkdir(exist_ok=True)
@@ -264,16 +162,15 @@ class ScriptBehaviorTests(unittest.TestCase):
             project = Path(directory) / "main"
             project.mkdir()
             self.hook_fixture(project, "tool")  # local-only: no origin, no upstream
-            subprocess.run([*git, "switch", "-q", "-c", "other"], cwd=project, check=True)
+            subprocess.run([*git, "switch", "-q", "-c", "other"], cwd=project, check=True, env=BEFORE_SESSION)
             (project / "analyses").mkdir(exist_ok=True)
             (project / "analyses/other.md").write_text("The schema is older work.\n", encoding="utf-8")
             subprocess.run([*git, "add", "analyses/other.md"], cwd=project, check=True)
-            subprocess.run([*git, "commit", "-qm", "other"], cwd=project, check=True)
-            subprocess.run([*git, "switch", "-q", "main"], cwd=project, check=True)
+            subprocess.run([*git, "commit", "-qm", "other"], cwd=project, check=True, env=BEFORE_SESSION)
+            subprocess.run([*git, "switch", "-q", "main"], cwd=project, check=True, env=BEFORE_SESSION)
             broken = Path(directory) / "broken"
             subprocess.run(["git", "worktree", "add", "-q", "--detach", str(broken)], cwd=project, check=True)
             (broken / ".git").unlink()
-            self.run_hook(project, "SessionStart", source="startup")
 
             # Reviewing an existing branch in a new worktree does not attribute its prose to the session.
             review = Path(directory) / "review"
@@ -305,7 +202,6 @@ class ScriptBehaviorTests(unittest.TestCase):
             project, lane, other = root / "main", root / "lane", root / "other"
             project.mkdir()
             self.hook_fixture(project, "tool")
-            self.run_hook(project, "SessionStart", source="startup")
             for checkout in (lane, other):
                 subprocess.run(["git", "worktree", "add", "-q", "-b", checkout.name, str(checkout)], cwd=project, check=True)
                 (checkout / "analyses").mkdir(exist_ok=True)
@@ -318,6 +214,7 @@ class ScriptBehaviorTests(unittest.TestCase):
 
             claude = root / "claude.jsonl"
             claude.write_text("\n".join(json.dumps(record) for record in (
+                SESSION_START,
                 {"type": "assistant", "cwd": str(project), "message": {"content": [
                     {"type": "tool_use", "name": "Write", "input": {"file_path": str(lane / "analyses/notes.md"), "content": "The schema changed.\n"}}]}},
                 {"type": "assistant", "cwd": str(project), "message": {"content": [
@@ -327,6 +224,7 @@ class ScriptBehaviorTests(unittest.TestCase):
             )) + "\n", encoding="utf-8")
             codex = root / "rollout.jsonl"
             codex.write_text("\n".join(json.dumps(record) for record in (
+                {"timestamp": SESSION_START["timestamp"], "type": "session_meta", "payload": {"cwd": str(project)}},
                 {"type": "turn_context", "payload": {"cwd": str(lane)}},
                 {"type": "response_item", "payload": {"type": "custom_tool_call", "name": "exec", "input":
                     'text(await tools.apply_patch("*** Begin Patch\\n*** Add File: analyses/notes.md\\n+The schema changed.\\n*** End Patch"))'}},
@@ -363,13 +261,10 @@ class ScriptBehaviorTests(unittest.TestCase):
             (project / "tests/test_main.py").write_text("def test_main(): pass\n", encoding="utf-8")
             subprocess.run(["git", "add", "tests"], cwd=project, check=True)
             subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "test"],
-                           cwd=project, check=True)
-            self.run_hook(project, "SessionStart", source="startup")
+                           cwd=project, check=True, env=BEFORE_SESSION)
             # A lane cut from an older commit lacks the newer test; that is not a deletion by this session.
             subprocess.run(["git", "worktree", "add", "-q", "-b", "lane", str(lane), "HEAD~1"], cwd=project, check=True)
 
-            # The next turn runs in the lane; its checks keep the record SessionStart wrote.
-            self.run_hook(lane, "UserPromptSubmit", prompt="Continue in the lane.")
             (lane / "tests").mkdir()
             (lane / "tests/test_flash.py").write_text("def test_flash(): pass\n", encoding="utf-8")
             (lane / "analyses").mkdir()
@@ -377,6 +272,7 @@ class ScriptBehaviorTests(unittest.TestCase):
             # The transcript shows the prose write; tests are reported however they were written.
             transcript = Path(directory) / "claude.jsonl"
             transcript.write_text("\n".join(json.dumps(record) for record in (
+                SESSION_START,
                 {"type": "assistant", "cwd": str(lane), "message": {"content": [
                     {"type": "tool_use", "name": "Write", "input": {"file_path": str(lane / "analyses/notes.md"), "content": ""}}]}},
                 {"type": "assistant", "cwd": str(lane), "message": {"content": [
@@ -387,7 +283,7 @@ class ScriptBehaviorTests(unittest.TestCase):
             self.assertIn("notes.md", first.get("reason", ""))
             self.assertIn("PSE: tests added tests/test_flash.py.", first.get("systemMessage", ""))
             self.assertNotIn("did not run", json.dumps(first))
-            self.assertNotIn("no session-start record", json.dumps(first))
+            self.assertNotIn("no session start time", json.dumps(first))
             self.assertNotIn("deleted", first.get("systemMessage", ""))
 
             # A reported change is not repeated; a later edit to the same test is.
@@ -472,7 +368,6 @@ class ScriptBehaviorTests(unittest.TestCase):
             self.assertIn("classification token", avoided.stdout)
             self.assertIn("GLOSSARY.md", avoided.stdout)
             inside.write_text("The schema is fixed.\n")
-            self.run_hook(project, "SessionStart", source="startup")
             transcript = self.write_claude_transcript(project / "session.jsonl", project, [inside, outside])
             accepted_stop = self.run_hook(project, "Stop", stop_hook_active=True, transcript_path=str(transcript))
             self.assertNotIn("decision", accepted_stop)
@@ -527,7 +422,6 @@ class ScriptBehaviorTests(unittest.TestCase):
                 checked = self.run_script(checker, str(report), cwd=root)
                 self.assertEqual(1, checked.returncode, checked.stdout + checked.stderr)
                 self.assertNotIn("configuration error", checked.stdout)
-            self.run_hook(root, "SessionStart", source="startup")
             outside.write_text("The schema is fixed.\n")
             checked = self.run_script(checker, str(outside), cwd=root)
             self.assertEqual(1, checked.returncode, checked.stdout + checked.stderr)
@@ -542,7 +436,6 @@ class ScriptBehaviorTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             self.hook_fixture(root, "tool")
-            self.run_hook(root, "SessionStart", source="startup")
             transcript = root / "session.jsonl"
 
             # Ordinary repo docs outside docs/scientific/ and analyses/ warn without blocking.
@@ -684,49 +577,75 @@ class ScriptBehaviorTests(unittest.TestCase):
             self.assertEqual(0, added.returncode, added.stderr)
             registered = json.loads(settings.read_text(encoding="utf-8"))
             self.assertEqual("opus", registered["model"])
-            self.assertEqual({"SessionStart", "SubagentStart", "UserPromptSubmit", "Stop"}, set(registered["hooks"]))
+            self.assertEqual({"Stop"}, set(registered["hooks"]))
             self.assertIn("notify.sh done", json.dumps(registered["hooks"]["Stop"]))
             removed = subprocess.run([*installer, "--remove"], text=True, capture_output=True, check=False)
             self.assertEqual(0, removed.returncode, removed.stderr)
             self.assertEqual(original, json.loads(settings.read_text(encoding="utf-8")))
 
-    def test_missing_agent_role_is_diagnostic_without_changing_repository_role(self):
+    def test_unconfirmed_repository_role_is_reported_once_per_session(self):
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory)
-            self.hook_fixture(project, "tool", agent=None)
-            start = self.run_hook(project, "SessionStart", source="startup")
-            stance = start["hookSpecificOutput"]["additionalContext"]
-            self.assertIn("repository role: tool", stance)
-            self.assertIn("agent role not confirmed", stance)
-            self.assertNotIn("confirmed agent role:", stance)
-            self.assertIn("pse:diagnose", stance)
+            self.hook_fixture(project, "unclear")
+            transcript = str(self.write_claude_transcript(project / "session.jsonl", project, []))
+            first = self.run_hook(project, "Stop", transcript_path=transcript)
+            self.assertIn("ask the investigator to run pse:setup", first["systemMessage"])
+            self.assertNotIn("decision", first)
+            self.assertEqual({}, self.run_hook(project, "Stop", transcript_path=transcript))
 
-            # The Setup diagnostic is said once per session; a delegated role routes to its stage skill.
-            prompt = self.run_hook(project, "UserPromptSubmit", prompt="Act as the review sub-agent for this task. Check PR #3.")
-            prompt_text = prompt["hookSpecificOutput"]["additionalContext"]
-            self.assertNotIn("repository role: tool", prompt_text)
-            self.assertNotIn("agent role not confirmed", prompt_text)
-            self.assertIn("invoke `pse:review`", prompt_text)
-            plain = self.run_hook(project, "UserPromptSubmit", prompt="What changed since yesterday?")
-            self.assertEqual({}, plain)
+    def test_first_stop_reports_session_test_changes_but_not_earlier_edits(self):
+        git = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com"]
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory) / "main"
+            (project / "tests").mkdir(parents=True)
+            for name in ("edited", "deleted", "committed", "kept"):
+                (project / f"tests/test_{name}.py").write_text("before = 1\n")
+            self.hook_fixture(project, "tool")
+            # Uncommitted work left by someone else before this session starts.
+            (project / "tests/test_kept.py").write_text("earlier = 2\n")
+            (project / "tests/test_left.py").write_text("earlier = 2\n")
+            time.sleep(1.1)
+            started = {"timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+            transcript = Path(directory) / "session.jsonl"
+            transcript.write_text(json.dumps(started) + "\n")
+            time.sleep(1.1)
+            (project / "tests/test_edited.py").write_text("after = 3\n")
+            (project / "tests/test_deleted.py").unlink()
+            (project / "tests/test_committed.py").write_text("after = 3\n")
+            subprocess.run([*git, "commit", "-qm", "session", "tests/test_committed.py"], cwd=project, check=True)
+            first = self.run_hook(project, "Stop", transcript_path=str(transcript))
+            self.assertEqual("PSE: tests changed tests/test_committed.py, tests/test_edited.py; "
+                             "deleted tests/test_deleted.py.", first["systemMessage"])
+            self.assertEqual({}, self.run_hook(project, "Stop", transcript_path=str(transcript)))
+
+    def test_session_without_a_start_time_reports_only_later_test_changes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory)
+            self.hook_fixture(project, "tool")
+            (project / "tests").mkdir()
+            (project / "tests/test_left.py").write_text("earlier = 1\n")
+            first = self.run_hook(project, "Stop")["systemMessage"]
+            self.assertIn("no session start time", first)
+            self.assertIn("could not read this session's transcript", first)
+            self.assertNotIn("test_left", first)
+            (project / "tests/test_new.py").write_text("later = 1\n")
+            self.assertEqual("PSE: tests added tests/test_new.py.", self.run_hook(project, "Stop")["systemMessage"])
 
     def test_nested_pse_and_non_pse_paths_keep_project_discovery(self):
         with tempfile.TemporaryDirectory() as directory:
             repository = Path(directory)
             nested = repository / "nested"
             self.hook_fixture(nested, "analysis")
-            start = self.run_hook(nested, "SessionStart", source="startup")
-            self.assertIn("repository role: analysis", start["hookSpecificOutput"]["additionalContext"])
-
+            subprocess.run(["git", "init", "-q", "-b", "main"], cwd=repository, check=True)
+            shutil.rmtree(nested / ".git")
+            transcript = str(self.write_claude_transcript(repository / "session.jsonl", nested, []))
             other = repository / "other"
-            other.mkdir()
-            result = subprocess.run(
-                [sys.executable, str(ROOT / "plugin/scripts/workflow/pse-test-gate.py"), "SessionStart"],
-                cwd=other, input=json.dumps({"cwd": str(other), "session_id": "non-pse"}),
-                text=True, capture_output=True, check=False,
-            )
-            self.assertEqual(0, result.returncode, result.stderr)
-            self.assertEqual("", result.stdout)
+            for folder in (nested, other):
+                (folder / "tests").mkdir(parents=True)
+                (folder / "tests/test_balance.py").write_text("x = 1\n")
+            self.assertEqual({"systemMessage": "PSE: tests added nested/tests/test_balance.py."},
+                             self.run_hook(nested, "Stop", transcript_path=transcript))
+            self.assertEqual({}, self.run_hook(other, "Stop", transcript_path=transcript))
 
     def test_hook_diagnose_reports_managed_protocol_and_unverified_host_execution(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -840,8 +759,7 @@ class ScriptBehaviorTests(unittest.TestCase):
             claude_config = json.loads(claude_settings.read_text())
             self.assertEqual({"allow": ["Read"]}, claude_config["permissions"])
             self.assertEqual("other", claude_config["hooks"]["Stop"][0]["hooks"][0]["command"])
-            self.assertEqual({"SessionStart", "SubagentStart", "UserPromptSubmit", "Stop"},
-                             set(claude_config["hooks"]))
+            self.assertEqual({"Stop"}, set(claude_config["hooks"]))
             for groups in claude_config["hooks"].values():
                 pse = [handler for group in groups for handler in group["hooks"]
                        if "pse-test-gate.py" in handler.get("command", "")]
@@ -869,14 +787,11 @@ class ScriptBehaviorTests(unittest.TestCase):
 
             shutil.rmtree(plugin)
             config = json.loads((project / ".codex/hooks.json").read_text())
-            self.assertEqual({"SessionStart", "SubagentStart", "UserPromptSubmit", "Stop"},
-                             set(config["hooks"]))
+            self.assertEqual({"Stop"}, set(config["hooks"]))
             environment = {**os.environ, "HOME": str(home)}
             for event in config["hooks"]:
                 command = config["hooks"][event][0]["hooks"][0]["command"]
                 values = {"cwd": str(project), "session_id": "survives-plugin-removal"}
-                if event == "SessionStart":
-                    values["source"] = "startup"
                 result = subprocess.run(
                     command, shell=True, input=json.dumps(values), env=environment,
                     text=True, capture_output=True, check=False,
@@ -890,7 +805,6 @@ class ScriptBehaviorTests(unittest.TestCase):
                 )
                 self.assertEqual((0, "", ""), (missing.returncode, missing.stdout, missing.stderr))
             self.assertTrue((home / ".local/share/pse/hooks/pse_hook_common.py").is_file())
-            self.assertTrue((home / ".local/share/pse/hooks/pse-scientific-stance.txt").is_file())
             self.assertNotIn("plugins/cache", json.dumps(config))
 
     def test_quarto_render_defaults_to_html_and_preserves_selected_formats(self):
@@ -965,6 +879,7 @@ class ScriptBehaviorTests(unittest.TestCase):
             "plugin/scripts/visualize/submission_preflight.py",
             "plugin/assets/visualize/project/quarto/render.sh",
             "plugin/assets/workflow/codex/hooks.json",
+            "plugin/assets/workflow/antigravity/hooks.json",
         ):
             self.assertTrue((ROOT / relative).is_file(), relative)
 

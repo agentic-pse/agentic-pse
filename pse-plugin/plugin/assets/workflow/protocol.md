@@ -11,9 +11,9 @@ Apply this scientific role to investigation, implementation, review, handoffs,
 and responses. Establish the physical question, quantities, basis, assumptions,
 and numerical evidence before changing a calculation. Reuse accepted decisions.
 
-Use the installed PSE skills: before doing a stage's work, invoke its skill
-(Claude Code: the Skill tool; Codex: open its SKILL.md). A delegated task routes
-by its role, and a request that names `pse:<skill>` uses that skill. Read
+Use the installed PSE skills: before doing a stage's work, load its skill with
+the host's skill tool or open its `SKILL.md`. A request that names
+`pse:<skill>` uses that skill. Read
 `docs/scientific/README.md` and the sections of `docs/scientific/CONTEXT.md`
 the task needs before selecting the evidence-justified route.
 

@@ -1,0 +1,212 @@
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+GATE = ROOT / "plugin/scripts/workflow/pse-test-gate.py"
+INSTALLER = ROOT / "plugin/scripts/workflow/install_pse_hooks.py"
+NOW = int(time.time())
+BEFORE_SESSION = {**os.environ, "GIT_COMMITTER_DATE": f"@{NOW - 3600} +0000", "GIT_AUTHOR_DATE": f"@{NOW - 3600} +0000"}
+
+
+class AntigravityHookTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.root = Path(self.directory.name).resolve()
+        self.home = self.root / "home"
+        self.project = self.root / "project"
+        (self.project / "docs/scientific").mkdir(parents=True)
+        (self.project / "docs/scientific/CONTEXT.md").write_text("# Scientific context\n\nrepository role: analysis\n")
+        (self.project / "analyses").mkdir()
+        git = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com"]
+        for command in (["git", "init", "-q", "-b", "main"], [*git, "add", "-A"], [*git, "commit", "-qm", "fixture"]):
+            subprocess.run(command, cwd=self.project, check=True, env=BEFORE_SESSION)
+        self.logs = self.root / "brain/conversation/.system_generated/logs"
+        self.logs.mkdir(parents=True)
+
+    def transcript(self, *calls: dict, full: bool = True) -> None:
+        """Both transcript files as Antigravity writes them: the compact one JSON-encodes and truncates arguments."""
+        def write(name: str, encode) -> None:
+            records = [
+                {"step_index": 0, "source": "USER_EXPLICIT", "type": "USER_INPUT", "status": "DONE",
+                 "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(NOW - 1800)), "content": "Write it."},
+                {"step_index": 1, "source": "MODEL", "type": "PLANNER_RESPONSE", "status": "DONE",
+                 "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(NOW - 1700)),
+                 "tool_calls": [{"name": call["name"], "args": {key: encode(value) for key, value in call["args"].items()}}
+                                for call in calls]},
+            ]
+            (self.logs / name).write_text("".join(json.dumps(record) + "\n" for record in records))
+
+        def compact(value):
+            text = json.dumps(value)
+            return value if not isinstance(value, str) else text if len(text) < 400 else text[:400] + "\n<truncated 99 bytes>"
+
+        write("transcript.jsonl", compact)
+        (self.logs / "transcript_full.jsonl").unlink(missing_ok=True)
+        if full:
+            write("transcript_full.jsonl", lambda value: value)
+
+    def stop(self, **values) -> tuple[dict, str]:
+        payload = {"hookEventName": "Stop", "conversationId": "c-1", "cwd": str(self.project),
+                   "workspacePaths": [str(self.project)], "transcriptPath": str(self.logs / "transcript.jsonl"),
+                   "executionNum": 0, "terminationReason": "NO_TOOL_CALL", "fullyIdle": True, **values}
+        result = subprocess.run([sys.executable, str(GATE), "Stop"], input=json.dumps(payload), cwd=self.root,
+                                text=True, capture_output=True, check=False)
+        self.assertEqual(0, result.returncode, result.stderr)
+        output = json.loads(result.stdout)
+        self.assertLessEqual(set(output), {"decision", "reason"})  # the only fields Antigravity's Stop result has
+        return output, result.stderr
+
+    def write_paper(self, name: str = "paper.md") -> Path:
+        paper = self.project / "analyses" / name
+        paper.write_text("The schema changed.\n")
+        return paper
+
+    def test_prose_written_by_each_write_tool_continues_the_agent_once(self):
+        cases = {
+            "write_file": lambda paper: {"Path": str(paper), "Content": "The schema changed.\n", "Overwrite": True},
+            "edit_file": lambda paper: {"Path": str(paper), "Target": "a", "Replacement": "b"},
+            "write_to_file": lambda paper: {"TargetFile": str(paper), "CodeContent": "The schema changed.\n"},
+            "replace_file_content": lambda paper: {"TargetFile": str(paper), "ReplacementContent": "b"},
+            "multi_replace_file_content": lambda paper: {"TargetFile": str(paper), "ReplacementChunks": []},
+        }
+        for tool, arguments in cases.items():
+            for full in (True, False):
+                with self.subTest(tool=tool, full=full):
+                    paper = self.write_paper(f"{tool}.md")
+                    self.transcript({"name": tool, "args": arguments(paper)}, full=full)
+                    output, _ = self.stop()
+                    self.assertEqual("continue", output.get("decision"))
+                    self.assertIn(paper.name, output["reason"])
+                    self.assertIn("schema", output["reason"])
+                    for held in ({"continuationActive": True}, {"terminationReason": "USER_CANCELED"},
+                                 {"terminationReason": "ERROR"}):
+                        output, errors = self.stop(**held)
+                        self.assertEqual({}, output)
+                        self.assertIn("schema", errors)
+                    paper.unlink()
+
+    def test_shell_writes_resolve_against_cwd_and_a_leading_cd(self):
+        self.write_paper("shell.md")
+        padding = "x" * 600  # the compact transcript truncates this command before its target
+        for arguments in (
+            {"CommandLine": f"cd {self.project}/analyses && echo {padding} > shell.md"},
+            {"CommandLine": "cat > shell.md <<'EOF'\nThe schema changed.\nEOF", "Cwd": str(self.project / "analyses")},
+            {"CommandLine": "cat > analyses/shell.md <<'EOF'\nThe schema changed.\nEOF"},
+        ):
+            with self.subTest(arguments=arguments):
+                self.transcript({"name": "run_command", "args": {**arguments, "WaitMsBeforeAsync": 500}})
+                self.assertIn("shell.md", self.stop()[0].get("reason", ""))
+
+    def test_files_only_read_or_written_by_others_are_not_attributed(self):
+        paper = self.write_paper()
+        self.transcript({"name": "read_file", "args": {"Path": str(paper)}},
+                        {"name": "run_command", "args": {"CommandLine": f"cat {paper}"}})
+        self.assertEqual(({}, ""), self.stop())
+
+    def test_test_changes_are_reported_once_and_held_until_they_can_be_delivered(self):
+        self.transcript()
+        (self.project / "tests").mkdir()
+        (self.project / "tests/test_balance.py").write_text("x = 1\n")
+        output, errors = self.stop(continuationActive=True)
+        self.assertEqual({}, output)
+        self.assertIn("test_balance.py", errors)
+        output, _ = self.stop()
+        self.assertEqual("continue", output["decision"])
+        self.assertIn("PSE: tests added tests/test_balance.py.", output["reason"])
+        self.assertIn("final reply", output["reason"])
+        self.assertEqual(({}, ""), self.stop())
+
+    def test_advisories_alone_do_not_continue_the_agent(self):
+        plot = self.project / "plot.py"
+        plot.write_text('ax.set_title("F2")\n')
+        self.transcript({"name": "write_file", "args": {"Path": str(plot), "Content": ""}})
+        output, errors = self.stop()
+        self.assertEqual({}, output)
+        self.assertIn("run/fit label 'F2'", errors)
+
+    def test_missing_transcript_is_reported_once_and_skips_the_prose_check(self):
+        self.write_paper()
+        output, _ = self.stop(transcriptPath=str(self.root / "missing.jsonl"))
+        self.assertIn("could not read this session's transcript", output["reason"])
+        self.assertNotIn("schema", output["reason"])
+        self.assertEqual({}, self.stop(transcriptPath=str(self.root / "missing.jsonl"))[0])
+
+    def test_project_is_found_from_any_workspace_and_other_folders_stay_silent(self):
+        paper = self.write_paper()
+        self.transcript({"name": "write_file", "args": {"Path": str(paper)}})
+        outside = self.root / "outside"
+        outside.mkdir()
+        self.assertEqual(({}, ""), self.stop(cwd=str(outside), workspacePaths=[str(outside)]))
+        for values in ({"cwd": "", "workspacePaths": [str(self.project)]},
+                       {"cwd": str(outside), "workspacePaths": [str(outside), str(self.project)]}):
+            with self.subTest(values=values):
+                self.assertEqual("continue", self.stop(**values)[0].get("decision"))
+
+    def install(self, *arguments: str) -> subprocess.CompletedProcess[str]:
+        result = subprocess.run([sys.executable, str(INSTALLER), "--home", str(self.home), "--agent", "antigravity", *arguments],
+                                cwd=self.project, env={**os.environ, "PSE_CODEX_BIN": "/nonexistent/codex"},
+                                text=True, capture_output=True, check=False)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual("", result.stderr)  # no Codex trust step
+        return result
+
+    def test_registration_preserves_other_named_hooks_at_user_and_repository_level(self):
+        other = {"lint": {"PostToolUse": [{"matcher": "run_command", "hooks": [{"command": "./lint.sh"}]}],
+                          "Stop": [{"command": "./other-stop.sh"}]}}
+        for arguments, target in ((("--user",), self.home / ".gemini/config/hooks.json"),
+                                  (("--repo", str(self.project)), self.project / ".agents/hooks.json")):
+            with self.subTest(target=target):
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(json.dumps({**other, "pse-test-gate": {
+                    "enabled": False, "SessionStart": [{"command": "older adapter"}]}}))
+                self.install(*arguments)
+                registered = json.loads(target.read_text())
+                self.assertEqual(other["lint"], registered["lint"])
+                self.assertEqual({"enabled", "Stop"}, set(registered["pse-test-gate"]))
+                self.assertIs(False, registered["pse-test-gate"]["enabled"])
+                first = target.read_bytes()
+                self.install(*arguments)
+                self.assertEqual(first, target.read_bytes())
+                self.install("--remove", *arguments)
+                self.assertEqual(other, json.loads(target.read_text()))
+        self.assertFalse((self.home / ".codex").exists())
+
+    def test_registered_command_runs_the_installed_runtime_and_is_silent_without_it(self):
+        self.install("--user")
+        handler = json.loads((self.home / ".gemini/config/hooks.json").read_text())["pse-test-gate"]["Stop"][0]
+        paper = self.write_paper()
+        self.transcript({"name": "write_file", "args": {"Path": str(paper)}})
+        payload = json.dumps({"hookEventName": "Stop", "conversationId": "c-2", "cwd": str(self.project),
+                              "transcriptPath": str(self.logs / "transcript.jsonl")})
+        for home, expected in ((self.home, "continue"), (self.root / "empty", None)):
+            result = subprocess.run(["sh", "-c", handler["command"]], input=payload, env={**os.environ, "HOME": str(home)},
+                                    cwd=self.root, text=True, capture_output=True, check=False)
+            self.assertEqual((0, ""), (result.returncode, result.stderr))
+            self.assertEqual(expected, json.loads(result.stdout)["decision"] if result.stdout else None)
+
+    def test_diagnose_reports_current_registration_and_enabled_state(self):
+        self.install("--repo", str(self.project))
+        report = json.loads(self.install("--diagnose", "--repo", str(self.project)).stdout)[0]
+        self.assertTrue(report["configuration_current"])
+        self.assertNotIn("codex_hook_trust", report)
+        self.assertTrue(all(item["matches_source"] for item in report["runtime"]))
+        sources = {item["path"]: item for item in report["configuration_sources"]}
+        self.assertEqual({str(self.home / ".gemini/config/hooks.json"), str(self.project / ".agents/hooks.json")}, set(sources))
+        (entry,) = sources[str(self.project / ".agents/hooks.json")]["registrations"]
+        self.assertEqual(("Stop", True, True, False),
+                         (entry["event"], entry["recognized"], entry["target_exists"], entry["retired"]))
+        self.assertIn("Fresh Antigravity check", report["fresh_session_check"])
+
+
+if __name__ == "__main__":
+    unittest.main()

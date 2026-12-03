@@ -207,14 +207,14 @@ class InstallationBehaviorTests(unittest.TestCase):
             claude_home = home / ".claude"
             codex_home.mkdir(parents=True)
             claude_home.mkdir()
-            t3_home = home / ".t3/provider-homes/claude"
-            t3_home.mkdir(parents=True)
+            second_home = home / "second-profile/claude"
+            second_home.mkdir(parents=True)
             project = root / "project"
             project.mkdir()
             subprocess.run(["git", "init", "-q", "-b", "main"], cwd=project, check=True)
             env = {
                 **os.environ, "HOME": str(home), "CODEX_HOME": str(codex_home), "CLAUDE_CONFIG_DIR": str(claude_home),
-                "PSE_CLAUDE_CONFIG_DIRS": os.pathsep.join(map(str, (claude_home, t3_home))), "XDG_CONFIG_HOME": str(home / ".config"),
+                "PSE_CLAUDE_CONFIG_DIRS": os.pathsep.join(map(str, (claude_home, second_home))), "XDG_CONFIG_HOME": str(home / ".config"),
                 "XDG_CACHE_HOME": str(home / ".cache"), "XDG_DATA_HOME": str(home / ".local/share"),
                 "PSE_CODEX_BIN": shutil.which("codex"), "PSE_CLAUDE_BIN": shutil.which("claude"),
             }
@@ -231,18 +231,17 @@ class InstallationBehaviorTests(unittest.TestCase):
                 run("claude", "plugin", "install", "pse@pse", "--scope", scope, "--json")
             run("claude", "plugin", "disable", "pse@pse", "--scope", "local", "--json")
 
-            hooks = json.loads((ROOT / "plugin/assets/workflow/codex/hooks.json").read_text())["hooks"]
             older_hooks = {
                 event: [{"hooks": [{"type": "command", "command": f'python3 "$HOME/.local/share/pse/hooks/pse-test-gate.py" {event}'}]}]
-                for event in hooks
+                for event in ("SessionStart", "SubagentStart", "UserPromptSubmit", "Stop")
             }
             settings_path = claude_home / "settings.json"
             settings = json.loads(settings_path.read_text())
             settings["hooks"] = older_hooks
             settings_path.write_text(json.dumps(settings))
             settings["enabledPlugins"]["pse@pse"] = False
-            (t3_home / "settings.json").write_text(json.dumps(settings))
-            (t3_home / "plugins").symlink_to(claude_home / "plugins", target_is_directory=True)
+            (second_home / "settings.json").write_text(json.dumps(settings))
+            (second_home / "plugins").symlink_to(claude_home / "plugins", target_is_directory=True)
 
             verifier = (sys.executable, str(ROOT / "scripts/check-installed.py"))
             run(*verifier, "--refresh-claude", "--codex-enabled", "false")
@@ -255,17 +254,36 @@ class InstallationBehaviorTests(unittest.TestCase):
             saved = tomllib.loads(config.read_text())
             self.assertFalse(saved["plugins"]["pse@pse"]["enabled"])
             self.assertEqual("pse", json.loads(run("claude", "plugin", "marketplace", "list", "--json"))[0]["name"])
-            for profile, enabled in ((claude_home, True), (t3_home, False)):
+            for profile, enabled in ((claude_home, True), (second_home, False)):
                 settings = json.loads((profile / "settings.json").read_text())
                 self.assertEqual({"pse@pse": enabled}, settings["enabledPlugins"])
                 self.assertEqual({"pse"}, set(settings["extraKnownMarketplaces"]))
-                self.assertEqual(set(older_hooks), set(settings["hooks"]))
+                self.assertEqual({"Stop"}, set(settings["hooks"]))
                 for groups in settings["hooks"].values():
                     command = groups[0]["hooks"][0]["command"]
                     self.assertTrue(command.startswith('[ ! -f "$HOME/.local/share/pse/hooks/pse-test-gate.py" ] || '), command)
                 self.assertEqual(enabled, next(item["enabled"] for item in checked["claude"]
                                               if item["configDir"] == str(profile) and item["scope"] == "user"))
             run(*verifier, "--refresh-claude")
+
+    @unittest.skipUnless(shutil.which("agy"), "the Antigravity CLI is required")
+    def test_antigravity_installs_every_skill_from_the_source_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            env = {**os.environ, "HOME": directory}
+
+            def agy(*arguments):
+                result = subprocess.run([shutil.which("agy"), "plugin", *arguments], env=env, capture_output=True,
+                                        text=True, timeout=60)
+                self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+                return result.stdout
+
+            agy("validate", str(ROOT / "plugin"))
+            agy("install", str(ROOT / "plugin"))
+            installed = Path(directory) / ".gemini/config/plugins/pse"
+            self.assertTrue((installed / "references/workflow/operating-model.md").is_file())
+            listed = next(item for item in json.loads(agy("list", "--json")) if item["name"] == "pse")
+            self.assertEqual({path.name for path in (ROOT / "plugin/skills").iterdir()}, set(listed["skills"]))
+            self.assertTrue(listed["enabled"])
 
     def test_sync_check_exercises_data_handoff_in_the_installed_wheel(self):
         with tempfile.TemporaryDirectory() as directory:

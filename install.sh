@@ -7,6 +7,7 @@ SOURCE_DIR="$SCRIPT_DIR/pse-plugin/plugin"
 PAYLOAD_ITEMS=(
   ".codex-plugin"
   ".claude-plugin"
+  ".antigravity-plugin"
   "BANNED.md"
   "LICENSE"
   "README.md"
@@ -41,7 +42,8 @@ Options:
 Common target examples:
   Shared local install:     ./install.sh --target ~/.local/share/agentic-pse
   Cursor workspace:         ./install.sh --target /path/to/project/.cursor/skills/pse
-  Gemini CLI / Antigravity: ./install.sh --target /path/to/project/.gemini/skills/pse
+  Antigravity, all projects: ./install.sh --target ~/.gemini/config/plugins/pse
+  Antigravity workspace:    ./install.sh --target /path/to/project/.agents/plugins/pse
   OpenCode workspace:       ./install.sh --target /path/to/project/.opencode/skills/pse
   Windsurf workspace:       ./install.sh --target /path/to/project/.windsurf/skills/pse
   GitHub Copilot workspace: ./install.sh --target /path/to/project/.github/skills/pse
@@ -49,6 +51,8 @@ Common target examples:
 Notes:
   - Copies the complete plugin/ directory so relative links from skills/ to
     references/, BANNED.md, and scripts/ remain intact.
+  - Antigravity reads skills one folder deep in .agents/skills and
+    ~/.gemini/config/skills, so install the whole directory as a plugin instead.
   - Requires only standard bash and tar; no dependency on uv, Python,
     pse-zotero, or a host CLI.
 EOF

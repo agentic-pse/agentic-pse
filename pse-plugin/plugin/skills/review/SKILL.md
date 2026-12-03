@@ -1,6 +1,6 @@
 ---
 name: review
-description: "Independently check scientific design readiness (Ready, Revise, Block) or delivered numerical results and scientific code (Supported, Not supported). Use when reviewing scientific work as a sub-agent, or asked \"is this result supported\". Writing quality goes to prose."
+description: "Independently check scientific design readiness (Ready, Revise, Block) or delivered numerical results and scientific code (Supported, Not supported). Use when reviewing scientific work or asked \"is this result supported\". Writing quality goes to prose."
 metadata:
   pse-kind: "workflow"
   pse-family: "workflow"
@@ -28,8 +28,8 @@ Review is independent of the two execution phases and occurs at two moments.
 Use a fresh reviewer for design readiness before Build and a separate fresh
 reviewer for delivered acceptance. Neither reviewer authored the material it
 checks. Follow the [manuscript structure review](../../references/workflow/manuscript-review.md#manuscript-structure-review)
-where it specifies independent review jobs. The active coordination guidance
-owns model, transport, assignments, and other staffing choices.
+where it specifies independent review jobs. Who reviews, and with
+which tools, is the user's choice.
 
 ## Design readiness
 
@@ -53,7 +53,7 @@ tests, line accounting, or a smaller diff cannot replace scientific support.
 Read the exact delivered result or capability from the project's `CONTEXT.md`
 default and confirm it from the work at hand. If the implementer requests the
 review, use a separate read-only reviewer against the identified final commit or
-frozen tree and explicit merge base. If independent delegation is unavailable,
+frozen tree and explicit merge base. If no independent reviewer is available,
 report the review as pending. Apply [claim verdicts](#claim-verdicts) in both
 lenses.
 
