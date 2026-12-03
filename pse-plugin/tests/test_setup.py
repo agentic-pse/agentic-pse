@@ -709,6 +709,41 @@ class SetupReconciliationTests(unittest.TestCase):
         self.assertIn("Use the source/data adoption recorded in `docs/scientific/CONTEXT.md`.", self.agents())
         self.assertEqual(0, self.check().returncode)
 
+    def test_refresh_strips_retired_execution_mode_and_delegation_boilerplate(self):
+        self._init_git_repo()
+        self.assertEqual(0, self.approve("--agent-role", ROLE, "--responsibilities", DUTIES).returncode)
+        current_agents = self.agents()
+        retired = (
+            "PSE execution mode: direct.\n\n"
+            "Use native host delegation for bounded independent work when useful. The\n"
+            "current task remains accountable for the result.\n\n"
+        )
+        old_agents = current_agents.replace(
+            f"{END}\n\n",
+            f"{END}\n\n{retired}",
+            1,
+        ) + "\nKeep custom investigator notes.\n"
+        (self.repo / "AGENTS.md").write_text(old_agents, encoding="utf-8")
+        self._git_commit_all("seed old template agents")
+
+        preview = run("--repo", str(self.repo), "--refresh", "--json", cwd=self.repo)
+        self.assertEqual(0, preview.returncode, preview.stderr)
+        preview_data = json.loads(preview.stdout)
+        self.assertTrue(preview_data["agents_protocol"]["drift"])
+        self.assertEqual("regenerate", preview_data["agents_protocol"]["action"])
+        self.assertEqual(old_agents, self.agents())
+
+        applied = run("--repo", str(self.repo), "--refresh", "--approve", "--json", cwd=self.repo)
+        self.assertEqual(0, applied.returncode, applied.stderr)
+        payload = json.loads(applied.stdout)
+        self.assertTrue(payload["routing_satisfied"])
+        refreshed = self.agents()
+        self.assertNotIn("PSE execution mode", refreshed)
+        self.assertNotIn("Use native host delegation", refreshed)
+        self.assertIn("Keep custom investigator notes.", refreshed)
+        self.assertEqual(current_agents + "\nKeep custom investigator notes.\n", refreshed)
+        self.assertEqual(0, self.check().returncode)
+
 
 if __name__ == "__main__":
     unittest.main()

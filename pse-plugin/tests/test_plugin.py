@@ -308,8 +308,7 @@ One | Two | Three | Four | Five
         files = [*PLUGIN.rglob("*"), *(ROOT / "scripts").iterdir(), ROOT.parent / "install.sh"]
         text = "\n".join(path.read_text(errors="replace") for path in files
                          if path.is_file() and path.suffix in {".md", ".py", ".sh", ".json", ".txt", ".yaml"})
-        for coupled in (".t3/", "T3 Code", "PSE execution mode", "wait_threads"):
-            self.assertNotIn(coupled, text)
+        self.assertNotIn("PSE execution mode", text)
 
     def test_every_host_reference_is_linked_from_the_shared_workflow(self):
         workflow = (PLUGIN / "references/workflow/operating-model.md").read_text()

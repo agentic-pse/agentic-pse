@@ -327,10 +327,14 @@ def codex_hooks(call, root: Path, sources: tuple[Path, ...]) -> list[dict]:
             if Path(hook["sourcePath"]).resolve() in targets]
 
 
-def record_codex_trust(call, hooks: list[dict]) -> None:
+def record_codex_state(call, updates: dict[str, dict[str, object]]) -> None:
     call("config/value/write", {
         "keyPath": "hooks.state", "mergeStrategy": "upsert", "filePath": None, "expectedVersion": None,
-        "value": {hook["key"]: {"trusted_hash": hook["currentHash"]} for hook in hooks}})
+        "value": updates})
+
+
+def record_codex_trust(call, hooks: list[dict]) -> None:
+    record_codex_state(call, {hook["key"]: {"trusted_hash": hook["currentHash"]} for hook in hooks})
 
 
 def codex_pse_hooks(root: Path, trust: bool, source: Path | tuple[Path, ...] | None = None) -> tuple[list[dict], list[str]]:
@@ -358,47 +362,98 @@ def other_hook_positions(data: dict) -> dict[tuple[str, int, int], object]:
             for i, group in enumerate(groups) for j, handler in enumerate(group["hooks"]) if not is_owned(event, handler)}
 
 
-def write_keeping_codex_trust(target: Path, content: bytes, mode: int, *, required: bool = False) -> None:
-    """Write a Codex hook file and carry over the trust it already had.
+def normalize_event(name: str) -> str:
+    return name.replace("_", "").lower()
 
-    Codex keys trust by a hook's position, so removing a PSE group would leave a later hook of the
-    user's untrusted, and Codex would skip it. An unchanged hook keeps its content hash, and a
-    refreshed PSE handler keeps its position.
+
+def hooks_by_slot(hooks: list[dict]) -> dict[tuple[str, int, int], dict]:
+    by_slot: dict[tuple[str, int, int], dict] = {}
+    for hook in hooks:
+        parts = hook.get("key", "").rsplit(":", 3)
+        if len(parts) != 4:
+            continue
+        try:
+            by_slot[(normalize_event(parts[1]), int(parts[2]), int(parts[3]))] = hook
+        except ValueError:
+            continue
+    return by_slot
+
+
+def surviving_slot_map(before: dict, after: dict) -> dict[tuple[str, int, int], tuple[str, int, int]]:
+    """Map each surviving handler's new (event, group, handler) slot to its pre-write slot."""
+    mapping: dict[tuple[str, int, int], tuple[str, int, int]] = {}
+    old_hooks, new_hooks = before.get("hooks", {}), after.get("hooks", {})
+    for event in set(old_hooks) & set(new_hooks):
+        norm = normalize_event(event)
+        for owned_flag in (False, True):
+            old_slots = [(norm, i, j) for i, group in enumerate(old_hooks[event])
+                         for j, handler in enumerate(group["hooks"]) if is_owned(event, handler) is owned_flag]
+            new_slots = [(norm, i, j) for i, group in enumerate(new_hooks[event])
+                         for j, handler in enumerate(group["hooks"]) if is_owned(event, handler) is owned_flag]
+            for new_slot, old_slot in zip(new_slots, old_slots):
+                mapping[new_slot] = old_slot
+    return mapping
+
+
+def codex_state_updates(
+    before: dict[tuple[str, int, int], dict],
+    after: dict[tuple[str, int, int], dict],
+    slot_map: dict[tuple[str, int, int], tuple[str, int, int]],
+) -> dict[str, dict[str, object]]:
+    """State entries needed so each surviving handler keeps its pre-write trust and enabled state."""
+    updates: dict[str, dict[str, object]] = {}
+    for new_slot, old_slot in slot_map.items():
+        old, new = before.get(old_slot), after.get(new_slot)
+        if old is None or new is None:
+            continue
+        old_trusted, new_trusted = old["trustStatus"] == "trusted", new["trustStatus"] == "trusted"
+        old_enabled, new_enabled = bool(old.get("enabled", True)), bool(new.get("enabled", True))
+        if old_trusted == new_trusted and old_enabled == new_enabled:
+            continue
+        entry: dict[str, object] = {}
+        if old_trusted:
+            entry["trusted_hash"] = new["currentHash"]
+        elif new_trusted:
+            # Clear a stale hash inherited from an earlier handler that occupied this slot.
+            entry["trusted_hash"] = ""
+        if not old_enabled or old_enabled != new_enabled:
+            entry["enabled"] = old_enabled
+        updates[new["key"]] = entry
+    return updates
+
+
+def write_keeping_codex_trust(target: Path, content: bytes, mode: int, *, required: bool = False) -> None:
+    """Write a Codex hook file and carry over each surviving hook's trust and enabled state.
+
+    Codex keys hook state by position, so removing or shifting a PSE group would leave a later
+    user hook untrusted or inherit another slot's enabled/trust state. Fail cleanly (without
+    mutating target) whenever a shift or migration cannot be carried over in Codex.
     """
     original = target.read_bytes() if target.is_file() else None
-    if not required and (original is None or other_hook_positions(json.loads(original))
-                         == other_hook_positions(json.loads(content))):
+    old_data = json.loads(original) if original is not None else None
+    new_data = json.loads(content)
+    shifted = old_data is not None and other_hook_positions(old_data) != other_hook_positions(new_data)
+    if not required and not shifted:
         atomic_write(target, content, mode)
         return
+    slot_map = surviving_slot_map(old_data or {}, new_data)
     root = target.resolve().parent.parent
-    owned = owned_commands(EVENT)
     written = False
     try:
         with codex_app_server(codex_cli(), "pse-hooks") as call:
-            trusted = {hook["key"]: hook["currentHash"] for hook in codex_hooks(call, root, (target,))
-                       if hook["trustStatus"] == "trusted"}
+            before = hooks_by_slot(codex_hooks(call, root, (target,)))
             atomic_write(target, content, mode)
             written = True
-
-            def untrusted() -> list[dict]:
-                return [hook for hook in codex_hooks(call, root, (target,)) if hook["trustStatus"] != "trusted"
-                        and (hook["currentHash"] in trusted.values()
-                             or hook["command"] in owned and hook["key"] in trusted)]
-
-            if trusted and (pending := untrusted()):
-                record_codex_trust(call, pending)
-                if untrusted():
-                    raise InstallError("Codex did not retain trust for every hook")
-                print(f"Restored Codex hook trust for {len(pending)} handlers.")
+            updates = codex_state_updates(before, hooks_by_slot(codex_hooks(call, root, (target,))), slot_map)
+            if updates:
+                record_codex_state(call, updates)
+                if codex_state_updates(before, hooks_by_slot(codex_hooks(call, root, (target,))), slot_map):
+                    raise InstallError("Codex did not retain state for every hook")
+                print(f"Restored Codex hook state for {len(updates)} handlers.")
     except InstallError as exc:
-        if required:
-            if written:  # the trusted hashes still refer to the original bytes
-                atomic_write(target, original, mode)
-            raise InstallError(f"cannot carry over Codex hook trust: {exc}") from exc
-        if not written:
-            atomic_write(target, content, mode)
-        print(f"warning: could not carry over Codex trust for other hooks in {target}: {exc}. "
-              "Review them with /hooks in the Codex TUI.", file=sys.stderr)
+        if written and original is not None:  # the saved state still refers to the original bytes
+            atomic_write(target, original, mode)
+        raise InstallError(f"cannot carry over Codex hook trust: {exc}") from exc
 
 
 def user_config_path(home: Path, agent: str, *, respect_env: bool = True) -> Path:

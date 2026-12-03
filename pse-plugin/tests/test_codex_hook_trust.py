@@ -20,11 +20,12 @@ FAKE_CODEX = '''#!/usr/bin/env python3
 import hashlib, json, os, sys
 state = os.environ["FAKE_CODEX_STATE"]
 trusted = json.load(open(state)) if os.path.exists(state) else {}
-def entry(path, event, group, command):
-    key = f"{path}:{event}:{group}:0"
+def entry(path, event, group, handler, command):
+    key = f"{path}:{event}:{group}:{handler}"
+    saved = trusted.get(key, {})
     current = "sha256:" + hashlib.sha256(command.encode()).hexdigest()
-    return {"key": key, "sourcePath": path, "command": command, "trustStatus":
-            "trusted" if trusted.get(key, {}).get("trusted_hash") == current else "untrusted", "currentHash": current}
+    return {"key": key, "sourcePath": path, "command": command, "enabled": saved.get("enabled", True),
+            "trustStatus": "trusted" if saved.get("trusted_hash") == current else "untrusted", "currentHash": current}
 for line in sys.stdin:
     message = json.loads(line)
     if "id" not in message:
@@ -34,14 +35,16 @@ for line in sys.stdin:
         with open(os.environ["FAKE_CODEX_LIST_CALLS"], "a") as calls:
             calls.write("list\\n")
         cwd = params["cwds"][0]
-        hooks = [entry("/user/hooks.json", "stop", 0, "user hook")]
+        hooks = [entry("/user/hooks.json", "stop", 0, 0, "user hook")]
         for path in (os.path.join(cwd, ".codex/hooks.json"), os.environ["FAKE_CODEX_USER_HOOKS"]):
             for event, groups in (json.load(open(path))["hooks"] if os.path.exists(path) else {}).items():
-                hooks += [entry(path, event.lower(), i, g["hooks"][0]["command"]) for i, g in enumerate(groups)]
+                hooks += [entry(path, event.lower(), i, j, h["command"])
+                          for i, g in enumerate(groups) for j, h in enumerate(g["hooks"])]
         result = {"data": [{"cwd": cwd, "hooks": hooks}]}
     elif message["method"] == "config/value/write":
         assert params["keyPath"] == "hooks.state" and params["mergeStrategy"] == "upsert"
-        trusted.update(params["value"])
+        for key, value in params["value"].items():
+            trusted[key] = {**trusted.get(key, {}), **value}
         json.dump(trusted, open(state, "w"))
         with open(state + ".writes", "a") as log:
             log.write("write\\n")
@@ -216,6 +219,66 @@ class CodexHookTrustTests(unittest.TestCase):
         self.assertIn("will skip these hooks", result.stderr)
         report = json.loads(self.install("--diagnose").stdout)[0]["codex_hook_trust"]
         self.assertEqual("unknown", report["status"])
+
+    def test_remove_preserves_disabled_state_and_per_slot_trust_for_duplicate_handlers(self):
+        self.install_fake_codex()
+        target = self.repo.resolve() / ".codex/hooks.json"
+        pse_stop = '[ ! -f "$HOME/.local/share/pse/hooks/pse-test-gate.py" ] || python3 "$HOME/.local/share/pse/hooks/pse-test-gate.py" Stop'
+
+        with self.subTest(case="disabled trusted hook shifted from index 1 to 0"):
+            target.write_text(json.dumps({"hooks": {"Stop": [
+                {"hooks": [{"type": "command", "command": pse_stop}]},
+                {"hooks": [{"type": "command", "command": "user disabled"}]},
+            ]}}))
+            self.state.write_text(json.dumps({
+                f"{target}:stop:0:0": {"trusted_hash": self.digest(pse_stop)},
+                f"{target}:stop:1:0": {"trusted_hash": self.digest("user disabled"), "enabled": False},
+            }))
+            result = self.install("--remove")
+            self.assertEqual(0, result.returncode, result.stderr)
+            saved = json.loads(self.state.read_text())
+            self.assertEqual(self.digest("user disabled"), saved[f"{target}:stop:0:0"]["trusted_hash"])
+            self.assertIs(False, saved[f"{target}:stop:0:0"]["enabled"])
+
+        for trusted_index, expected_trusted_after in ((1, 0), (2, 1)):
+            with self.subTest(case=f"duplicate identical handlers with only slot {trusted_index} trusted"):
+                target.write_text(json.dumps({"hooks": {"Stop": [
+                    {"hooks": [{"type": "command", "command": pse_stop}]},
+                    {"hooks": [{"type": "command", "command": "same command"}]},
+                    {"hooks": [{"type": "command", "command": "same command"}]},
+                ]}}))
+                self.state.write_text(json.dumps({
+                    f"{target}:stop:0:0": {"trusted_hash": self.digest(pse_stop)},
+                    f"{target}:stop:{trusted_index}:0": {"trusted_hash": self.digest("same command")},
+                }))
+                result = self.install("--remove")
+                self.assertEqual(0, result.returncode, result.stderr)
+                saved = json.loads(self.state.read_text())
+                untrusted_after = 1 - expected_trusted_after
+                self.assertEqual(self.digest("same command"),
+                                 saved[f"{target}:stop:{expected_trusted_after}:0"]["trusted_hash"])
+                self.assertNotEqual(self.digest("same command"),
+                                    saved.get(f"{target}:stop:{untrusted_after}:0", {}).get("trusted_hash"))
+
+    def test_missing_codex_refuses_shifting_removal_without_mutating_file(self):
+        target = self.repo.resolve() / ".codex/hooks.json"
+        original_text = json.dumps(self.older_hooks())
+        target.write_text(original_text)
+        result = self.install("--remove")
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("cannot carry over Codex hook trust", result.stderr)
+        self.assertEqual(original_text, target.read_text())
+
+        # When PSE is after the user hook (no shift), removal without Codex still succeeds.
+        pse_stop = '[ ! -f "$HOME/.local/share/pse/hooks/pse-test-gate.py" ] || python3 "$HOME/.local/share/pse/hooks/pse-test-gate.py" Stop'
+        target.write_text(json.dumps({"hooks": {"Stop": [
+            {"hooks": [{"type": "command", "command": "other hook"}]},
+            {"hooks": [{"type": "command", "command": pse_stop}]},
+        ]}}))
+        unshifted = self.install("--remove")
+        self.assertEqual(0, unshifted.returncode, unshifted.stderr)
+        self.assertEqual({"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "other hook"}]}]}},
+                         json.loads(target.read_text()))
 
 
 if __name__ == "__main__":

@@ -39,6 +39,13 @@ ADOPTION_POINTER = "Use the source/data adoption recorded in `docs/scientific/CO
 LEGACY_POINTER_RE = re.compile(
     r"use (?:the installed )?pse(?: skills?)? and read docs/scientific/(?:readme|context)\.md(?: before [^.]+)?\."
 )
+RETIRED_ORCHESTRATION_PATTERNS = (
+    re.compile(r"(?im)^[ \t]*pse execution mode:[ \t]*[a-z-]+\.?[ \t]*(?:\n[ \t]*\n|\n|\Z)"),
+    re.compile(
+        r"(?im)(?:\A|(?<=\n\n))[ \t]*use\s+native\s+host\s+delegation\s+for\s+bounded\s+independent\s+work\s+when\s+useful\.\s+"
+        r"the\s+current\s+task\s+remains\s+accountable\s+for\s+the\s+result\.?[ \t]*(?:\n[ \t]*\n|\n?\Z)"
+    ),
+)
 GLOSSARY_LINK = "Project vocabulary: [GLOSSARY.md](../../GLOSSARY.md)."
 MANDATORY = ("README.md", "CONTEXT.md")
 OPTIONAL = {
@@ -151,6 +158,17 @@ def managed_block(text: str) -> tuple[str | None, str]:
     return text[begin.start():end.end()], "present"
 
 
+def strip_retired_orchestration(text: str) -> str:
+    """Remove retired execution-mode and native-delegation boilerplate from AGENTS.md."""
+    cleaned = text
+    for pattern in RETIRED_ORCHESTRATION_PATTERNS:
+        cleaned = pattern.sub("", cleaned)
+    if cleaned == text:
+        return text
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+    return cleaned.rstrip() + "\n" if cleaned.strip() else ""
+
+
 def insert_block(before: str, block: str) -> str:
     """Insert the managed block after the title, removing any legacy PSE pointer paragraph."""
     paragraphs = [p for p in before.rstrip().split("\n\n") if p.strip()] if before.strip() else []
@@ -166,7 +184,7 @@ def insert_block(before: str, block: str) -> str:
         paragraphs.insert(1, block)
     else:
         paragraphs.insert(0, block)
-    return "\n\n".join(paragraphs) + "\n"
+    return strip_retired_orchestration("\n\n".join(paragraphs) + "\n")
 
 
 def routing_report(repo: Path, role: str | None = None, agent_role_value: str | None = None,
@@ -211,9 +229,11 @@ def routing_report(repo: Path, role: str | None = None, agent_role_value: str | 
     elif status == "missing":
         action = "create" if not before else "insert"
         after = insert_block(before or (ASSETS / "AGENTS.md").read_text(encoding="utf-8"), rendered)
-    elif existing != rendered:
-        action = "regenerate"
-        after = before.replace(existing, rendered)
+    else:
+        proposed = strip_retired_orchestration(before.replace(existing, rendered))
+        if proposed != before:
+            action = "regenerate"
+            after = proposed
     if status == "present":
         lines = [line.strip() for line in existing.splitlines()[1:-1] if line.strip()]
         if not (len(lines) >= 2 and lines[0].startswith("## ") and lines[1].startswith("**Agent role:**")):

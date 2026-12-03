@@ -606,8 +606,10 @@ class ScriptBehaviorTests(unittest.TestCase):
             (project / "tests/test_left.py").write_text("earlier = 2\n")
             time.sleep(1.1)
             started = {"timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+            delete_call = {"type": "assistant", "cwd": str(project), "message": {"content": [
+                {"type": "tool_use", "name": "Bash", "input": {"command": "rm tests/test_deleted.py"}}]}}
             transcript = Path(directory) / "session.jsonl"
-            transcript.write_text(json.dumps(started) + "\n")
+            transcript.write_text(json.dumps(started) + "\n" + json.dumps(delete_call) + "\n")
             time.sleep(1.1)
             (project / "tests/test_edited.py").write_text("after = 3\n")
             (project / "tests/test_deleted.py").unlink()
@@ -617,6 +619,62 @@ class ScriptBehaviorTests(unittest.TestCase):
             self.assertEqual("PSE: tests changed tests/test_committed.py, tests/test_edited.py; "
                              "deleted tests/test_deleted.py.", first["systemMessage"])
             self.assertEqual({}, self.run_hook(project, "Stop", transcript_path=str(transcript)))
+
+    def test_first_stop_ignores_presession_deletion_when_unrelated_file_is_created_in_same_dir(self):
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory) / "main"
+            project.mkdir()
+            (project / "test_old.py").write_text("old = 1\n")
+            (project / "test_removed_now.py").write_text("now = 1\n")
+            self.hook_fixture(project, "tool")
+            # Tracked test deleted BEFORE session start.
+            (project / "test_old.py").unlink()
+            time.sleep(0.05)
+            from datetime import datetime, timezone
+            started = {"timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")}
+            transcript = Path(directory) / "session.jsonl"
+            write_readme = {"type": "assistant", "cwd": str(project), "message": {"content": [
+                {"type": "tool_use", "name": "Write", "input": {"file_path": str(project / "README.md"), "content": "notes\n"}}]}}
+            transcript.write_text(json.dumps(started) + "\n" + json.dumps(write_readme) + "\n")
+            time.sleep(0.05)
+            # Creating README.md bumps the directory mtime, but must not attribute test_old.py deletion.
+            (project / "README.md").write_text("notes\n")
+            first = self.run_hook(project, "Stop", session_id="pre-del-1", transcript_path=str(transcript))
+            self.assertEqual({}, first)
+
+            # Deleting a test during the session alongside README.md is still reported.
+            remove_call = {"type": "assistant", "cwd": str(project), "message": {"content": [
+                {"type": "tool_use", "name": "Bash", "input": {"command": "rm test_removed_now.py"}}]}}
+            transcript.write_text(json.dumps(started) + "\n" + json.dumps(write_readme) + "\n" + json.dumps(remove_call) + "\n")
+            (project / "test_removed_now.py").unlink()
+            second = self.run_hook(project, "Stop", session_id="pre-del-2", transcript_path=str(transcript))
+            self.assertEqual({"systemMessage": "PSE: tests deleted test_removed_now.py."}, second)
+
+    def test_first_stop_keeps_subsecond_timestamp_precision(self):
+        from datetime import datetime, timezone
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory) / "main"
+            (project / "tests").mkdir(parents=True)
+            self.hook_fixture(project, "tool")
+            before = project / "tests/test_before.py"
+            before.write_text("before = 1\n")
+            ctime = before.lstat().st_ctime
+            # Ensure ctime and start_ts fall inside the same integer second so int() truncation would misclassify.
+            if ctime - int(ctime) > 0.75:
+                time.sleep(1.05 - (ctime - int(ctime)))
+                before.write_text("before = 2\n")
+                ctime = before.lstat().st_ctime
+            start_ts = ctime + 0.05
+            self.assertEqual(int(ctime), int(start_ts))
+            started = {"timestamp": datetime.fromtimestamp(start_ts, timezone.utc).isoformat().replace("+00:00", "Z")}
+            transcript = Path(directory) / "session.jsonl"
+            transcript.write_text(json.dumps(started) + "\n")
+            self.assertEqual({}, self.run_hook(project, "Stop", session_id="subsec-1", transcript_path=str(transcript)))
+
+            time.sleep(0.08)
+            (project / "tests/test_after.py").write_text("after = 1\n")
+            self.assertEqual({"systemMessage": "PSE: tests added tests/test_after.py."},
+                             self.run_hook(project, "Stop", session_id="subsec-2", transcript_path=str(transcript)))
 
     def test_session_without_a_start_time_reports_only_later_test_changes(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -141,6 +141,23 @@ class AntigravityHookTests(unittest.TestCase):
         self.assertNotIn("schema", output["reason"])
         self.assertEqual({}, self.stop(transcriptPath=str(self.root / "missing.jsonl"))[0])
 
+    def test_tilde_transcript_path_expands_home_and_prefers_full_transcript(self):
+        paper = self.write_paper("tilde.md")
+        padding = "x" * 600
+        self.transcript({"name": "run_command",
+                         "args": {"CommandLine": f"cd {self.project}/analyses && echo {padding} > tilde.md"}}, full=True)
+        relative_transcript = "~/" + (self.logs / "transcript.jsonl").relative_to(self.root).as_posix()
+        payload = {"hookEventName": "Stop", "conversationId": "c-tilde", "cwd": str(self.project),
+                   "workspacePaths": [str(self.project)], "transcriptPath": relative_transcript,
+                   "executionNum": 0, "terminationReason": "NO_TOOL_CALL", "fullyIdle": True}
+        result = subprocess.run([sys.executable, str(GATE), "Stop"], input=json.dumps(payload), cwd=self.root,
+                                env={**os.environ, "HOME": str(self.root)}, text=True, capture_output=True, check=False)
+        self.assertEqual(0, result.returncode, result.stderr)
+        output = json.loads(result.stdout)
+        self.assertEqual("continue", output.get("decision"))
+        self.assertIn("tilde.md", output["reason"])
+        self.assertNotIn("could not read this session's transcript", output["reason"])
+
     def test_project_is_found_from_any_workspace_and_other_folders_stay_silent(self):
         paper = self.write_paper()
         self.transcript({"name": "write_file", "args": {"Path": str(paper)}})
