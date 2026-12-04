@@ -66,7 +66,9 @@ gold-plating, any stop, gate, rerun, or claim that rests on an
 [immaterial difference](../../references/workflow/numerical-testing.md#fitness-for-purpose),
 such as "not converged" from an objective tolerance while the parameters are
 unchanged at their standard error; the correction is to delete it, move it to
-the record, or state it once.
+the record, or state it once. Manuscript findings meet the same bar: apply the
+[materiality of manuscript findings](../../references/workflow/manuscript-review.md#materiality-of-manuscript-findings),
+which keeps stylistic nitpicks and repeated scope qualifiers from blocking a supported manuscript.
 
 For manuscripts and decks, the Result lens owns scientific claim support,
 display and value accuracy against retained files, and

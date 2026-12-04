@@ -277,3 +277,328 @@ Coated & Higher than the reference \\
         self.assertTrue(any("claims.md:" in line for line in warnings))
         kinds = json.loads(self.run_checker("--claims", "--summary-json", paths=("claims.tex", "claims.md")))["kinds"]
         self.assertEqual(2, kinds.get("unanchored-claim"))
+
+    def health(self, output):
+        """Return the leading Editorial Health Summary as {group: detail}, or {} when it is absent."""
+        lines = output.splitlines()
+        if not lines[0].startswith("Editorial Health Summary"):
+            self.assertNotIn("Editorial Health Summary", output)
+            return {}
+        groups = {}
+        for line in lines[1:]:
+            if not line.startswith("- "):
+                break
+            title, _, detail = line[2:].partition(": ")
+            groups[title] = detail
+        return groups
+
+    def kinds(self, *options, paths=("paper.tex",)):
+        return json.loads(self.run_checker(*options, "--summary-json", paths=paths))["kinds"]
+
+    def test_repeated_qualifiers_are_grouped_across_sections(self):
+        text = r"""\begin{abstract}
+The coating doubled the uptake in the versions examined.
+\end{abstract}
+\section{Results}
+The coated membrane responded faster in the
+versions examined, and the profile stayed smooth.
+The sensitivity holds on a regular branch.
+\section{Discussion}
+The calculation converged on the regular branch.
+The estimate may depend on the solver build, as expected.
+\section{Conclusions}
+Coating raised uptake in the versions examined.
+Each solution lies on a regular branch.
+"""
+        (self.root / "paper.tex").write_text(text)
+        output = self.run_checker(paths=("paper.tex",))
+        self.assertEqual(6, output.count("warning: repeated qualifier"), output)
+        for line in (2, 5, 12):
+            self.assertIn(f"paper.tex:{line}: warning: repeated qualifier 'in the versions examined': 3 uses in 3 sections", output)
+        self.assertEqual("2 ('in the versions examined' ×3 in 3 sections; 'on a regular branch' ×3 in 3 sections)",
+                         self.health(output)["Repeated qualifiers"])
+        # Two uses, or any number in one section, are not an echo.
+        (self.root / "paper.tex").write_text(text.replace("uptake in the versions examined.\n\\end", "uptake.\n\\end"))
+        self.assertNotIn("'in the versions examined'", self.run_checker(paths=("paper.tex",)))
+        (self.root / "paper.tex").write_text("\\section{Scope}\n" + "The bound holds in the versions examined.\n" * 3)
+        self.assertNotIn("repeated qualifier", self.run_checker(paths=("paper.tex",)))
+
+    def test_repeated_qualifiers_join_chapters_but_not_the_supplement(self):
+        for name in ("one.tex", "two.tex", "supplement.tex"):
+            (self.root / name).write_text(f"\\section{{Part {name[:3]}}}\nThe rate holds under the conditions tested.\n")
+        paths = ("one.tex", "two.tex", "supplement.tex")
+        self.assertNotIn("repeated-qualifier", self.kinds(paths=paths))
+        (self.root / "three.tex").write_text("\\section{Third}\nThe yield holds under the conditions tested.\n")
+        self.assertEqual(3, self.kinds(paths=(*paths, "three.tex"))["repeated-qualifier"])
+
+    def test_health_summary_breaks_down_endings_and_unanchored_paragraphs_by_section(self):
+        unanchored = ("The transport mechanism couples boundary diffusion with surface sorption across polymer "
+                      "channels during steady operation. ") * 4
+        tex = (f"\\begin{{abstract}}\nUptake rose. The gain may vary.\n\\end{{abstract}}\n"
+               f"\\section{{Results}}\n{unanchored}\n\n{unanchored}\n\nUptake could fall.\n"
+               "\\begin{figure}\\caption{Uptake rose, except at the inlet.}\\end{figure}\n"
+               "\\section{Discussion}\nUptake rose with humidity.\n"
+               f"\\section{{Conclusions}}\n{unanchored}\n\nThe gain might shrink.\n"
+               "\\section{Declaration of competing interest}\nThe interests could only be financial.\n")
+        markdown = (f"# Abstract\n\nUptake rose. The gain may vary.\n\n# Results\n\n{unanchored}\n\n{unanchored}\n\n"
+                    f"Uptake could fall.\n\n# Discussion\n\nUptake rose with humidity.\n\n# Conclusions\n\n"
+                    f"{unanchored}\n\nThe gain might shrink.\n")
+        for name, text, count, caption in (("paper.tex", tex, 4, "Results caption 1"), ("paper.md", markdown, 3, None)):
+            with self.subTest(source=name):
+                (self.root / name).write_text(text)
+                health = self.health(self.run_checker("--claims", paths=(name,)))
+                endings = health["Caveat endings"]
+                # The abstract and Conclusions come first because they carry the headline.
+                self.assertTrue(endings.startswith(f"{count} (Abstract closing 1; Conclusions closing 1; "), endings)
+                self.assertIn("Results closing 1", endings)
+                self.assertNotIn("Discussion", endings)
+                self.assertNotIn("Declaration", endings)
+                if caption:
+                    self.assertIn(caption, endings)
+                self.assertEqual("3 (Conclusions 1; Results 2)", health["Unanchored paragraphs"])
+                self.assertNotIn("Unanchored paragraphs", self.health(self.run_checker(paths=(name,))))
+
+    def test_internal_residue_flags_slugs_meta_commentary_and_hand_set_formulas(self):
+        cases = {
+            "Packet packet-07-flash gave the fastest solve.": ("internal-slug", "packet-07-flash"),
+            r"The column used flash\_bench\_v2 inputs.": ("internal-slug", "flash_bench_v2"),
+            "Results for column-benchmark-20 follow.": ("internal-slug", "column-benchmark-20"),
+            "The reactive-flash-packet inputs follow.": ("internal-slug", "reactive-flash-packet"),
+            "To be fully transparent, the solver failed once.": ("meta-commentary", "To be fully transparent,"),
+            "We added this table in response to a referee.": ("meta-commentary", "in response to a referee"),
+            "This check was retained from a previous\nreview round.": ("meta-commentary", "review round"),
+            "Candidates are ranked by $1 + 0.45n + 0.15p$.": ("heuristic-formula", "1 + 0.45n + 0.15p"),
+            r"The trial fraction is proportional to $1+0.45\,i+0.15\,p$.": ("heuristic-formula", "0.45"),
+        }
+        for text, (kind, value) in cases.items():
+            with self.subTest(text=text):
+                (self.root / "paper.tex").write_text(text + "\n")
+                self.assertEqual({kind: 1}, self.kinds())
+                output = self.run_checker(paths=("paper.tex",))
+                self.assertIn("paper.tex:1: warning:", output)
+                self.assertIn(value, self.health(output)["Internal residue"])
+
+    def test_approved_slug_is_exempt(self):
+        (self.root / "main.md").write_text("The case-012-hot run follows.\n")
+        self.assertEqual({"internal-slug": 1}, self.kinds(paths=("main.md",)))
+        style = self.root / "docs/scientific/writing/STYLE.md"
+        style.write_text("## Paper\nSources: main.md\n| Scope | Standing owner decision | Authority |\n| --- | --- | --- |\n"
+                         "| main.md | Approved scientific labels: `case-012-hot` | Owner, dated |\n")
+        self.assertEqual({}, self.kinds(paths=("main.md",)))
+
+    def test_supplement_table_dump_counts_numeric_rows_in_supplements_only(self):
+        def table(rows, caption, body=r"{i} & {i}.25 & \num{{1.5e-3}} \\"):
+            lines = "\n".join(body.format(i=i) for i in range(1, rows + 1))
+            return ("\\section{Tables}\n\\begin{table}\n\\caption{" + caption + "}\n\\begin{tabular}{rrr}\n"
+                    "Run & Value & Error \\\\\n\\midrule\n" + lines + "\n\\end{tabular}\n\\end{table}\n")
+
+        words = r"Species {i} & hydrogen bonding donor & see the model section \\"
+        for name, text, rows in (
+            ("supplement.tex", table(40, "Flash grid."), 40),
+            ("supplement.tex", table(20, "Stencil error in ulps."), 20),
+            ("supplement.tex", table(39, "Flash grid."), None),
+            ("supplement.tex", table(19, "Stencil error in ulps."), None),
+            ("supplement.tex", table(60, "Species roles.", words), None),
+            ("paper.tex", table(60, "Flash grid."), None),
+        ):
+            with self.subTest(name=name, rows=rows, caption=text[40:80]):
+                (self.root / name).write_text(text)
+                output = self.run_checker(paths=(name,))
+                if rows is None:
+                    self.assertNotIn("table dump", output)
+                else:
+                    self.assertIn(f"{name}:2: warning: supplement table dump: {rows} rows", output)
+                    self.assertIn("scientific-writing.md#supplement", output)
+                    self.assertEqual(f"1 ({name}:2 ({rows} rows))", self.health(output)["Supplement table dumps"])
+
+    def test_clean_scientific_prose_has_no_health_signals(self):
+        body = r"""\begin{abstract}
+A cubic equation of state predicts the vapor--liquid equilibrium of the binary mixture.
+\end{abstract}
+\section{Methods}
+The equation of state gives the residual Helmholtz energy at constant temperature and pressure.
+Regular solution theory describes 1-butyl-3-methylimidazolium salts, 2-methyl-2-propanol, and n-hexane.
+The density follows $\rho = 0.95 + 0.12x + 0.03y$, where $x$ and $y$ are mass fractions \cite{bench-2024-01}.
+Solvents are scored by $s = 0.6a + 0.4b$, where $a$ is the capacity and $b$ is the selectivity.
+Equation~\eqref{eq:case-01-balance} closes the balance in the liquid phase.
+\begin{equation}\label{eq:packet-07}
+r = 1 + 0.45i + 0.15j
+\end{equation}
+\section{Results}
+The model was evaluated at constant temperature and pressure in the liquid phase.
+PC-SAFT and the cubic equation of state agree for the base-case column and a bench-scale absorber (Figure~\ref{fig:run-01}).
+The case-by-case comparison covers run-of-river flow, a two-phase region, and three-phase equilibrium.
+The membrane had to be transparent, and samples in the column were tested twice.
+\section{Discussion}
+The equation of state holds at constant temperature and pressure in the liquid phase.
+Wave propagation uses a packet-switched logger during the benchmark, as \citet{case-003} measured.
+\section{Conclusions}
+The equation of state predicts the mixture at constant temperature and pressure in the liquid phase.
+"""
+        (self.root / "paper.tex").write_text(body)
+        output = self.run_checker("--claims", paths=("paper.tex",))
+        self.assertEqual({}, self.health(output))
+        self.assertIn("Summary: 0 advisories", output)
+
+    def test_new_advisories_never_fail_the_check_or_enter_violations(self):
+        sys.path.insert(0, str(CHECKER.parent))
+        from check_prose import identifier_warnings, violations
+        paper = self.root / "paper.md"
+        paper.write_text("# One\n\nThe case-012-hot bound holds in the cases examined.\n\n# Two\n\nIt holds in the cases examined.\n\n"
+                         "# Three\n\nTo be honest, it holds in the cases examined.\n")
+        self.assertEqual({"internal-slug": 1, "meta-commentary": 1, "repeated-qualifier": 3}, self.kinds(paths=("paper.md",)))
+        self.assertEqual([], violations([paper], root=self.root))
+        self.assertTrue(any("internal slug" in line for line in identifier_warnings([paper], root=self.root)))
+
+    def test_distinct_limits_are_not_one_repeated_qualifier(self):
+        groups = {
+            "objects": ["We make no claim about electrolytes.", "We make no claim about polymers.", "We make no claim about solids."],
+            "list tails": ["We make no claim for water, ethanol.", "We make no claim for water, acetone.", "We make no claim for water, hexane."],
+            "quantifiers": ["It holds in all versions examined.", "It holds in some versions examined.", "It holds in most versions examined."],
+            "quantifier or none": ["It holds in every version examined.", "It holds in any version examined.", "It holds in the version examined."],
+            "polarity": ["It holds in the cases tested.", "It holds only in the cases tested.", "It fails, but not in the cases tested."],
+            "scope nouns": ["It holds over the tested mass fraction range.", "It holds over the tested mass flow range.", "It holds over the tested mass range."],
+            "scope objects": ["It holds in the tested range for methane.", "It holds in the tested range for ethane.",
+                              "It holds in the tested range for propane."],
+            "negated clauses": ["The bound holds on a regular branch.", "The bound does not hold on a regular branch.",
+                                "The bound does not, however, hold on a regular branch."],
+            "hedge subjects": ["The density should be interpreted with caution.", "The viscosity should be interpreted with caution.",
+                               "The enthalpy should be interpreted with caution."],
+            "hedge details": ["The fit may fail at high pressure (above 5 MPa).", "The fit may fail at high pressure (above 10 MPa).",
+                              "The fit may fail at high pressure (above 20 MPa)."],
+        }
+        for name, sentences in groups.items():
+            with self.subTest(distinct=name):
+                (self.root / "paper.tex").write_text("".join(f"\\section{{Part}}\n{text}\n" for text in sentences))
+                self.assertNotIn("repeated-qualifier", self.kinds())
+            with self.subTest(repeated=name):
+                (self.root / "paper.tex").write_text(f"\\section{{Part}}\n{sentences[0]}\n" * 3)
+                self.assertEqual(3, self.kinds().get("repeated-qualifier"))
+
+    def test_hand_set_formula_respects_earlier_definitions(self):
+        formula = "Solvents are ranked by $0.6n + 0.4p$.\n"
+        indexed = "The trial fraction is proportional to $1 + 0.45i + 0.15p$.\n"
+        for text in (
+            "The capacity $n$ and the selectivity $p$ are dimensionless.\n\\section{Ranking}\n" + formula,
+            "Here, $n$ and $p$ denote the capacity and selectivity.\n\n" + formula,
+            "\\begin{tabular}{ll}\n$n$ & Capacity \\\\\n$p$ & Selectivity \\\\\n\\end{tabular}\n\n" + formula,
+            "The index $p$ counts phases, and the $i$th species is a solute.\n\\section{Start}\n" + indexed,
+        ):
+            with self.subTest(defined=text):
+                (self.root / "paper.tex").write_text(text)
+                self.assertNotIn("heuristic-formula", self.kinds())
+        for text in (formula, indexed, "The capacity $n$ is dimensionless.\n\n" + formula,
+                     "Option $n$ is slower, and section $p$ compares the solvents with option $n$.\n\n" + formula,
+                     "Here we report $n$ and $p$ in the supplement.\n\n" + formula,
+                     "We chose capacity $n$ over price $p$.\n\n" + formula):
+            with self.subTest(undefined=text):
+                (self.root / "paper.tex").write_text(text)
+                self.assertEqual(1, self.kinds().get("heuristic-formula"))
+        (self.root / "paper.tex").write_text("The capacity $n$ is dimensionless.\n\n" + formula)
+        self.assertIn("no definition found for p:", self.run_checker(paths=("paper.tex",)))
+        pair = "Solvents are ranked by $0.6a + 0.4b$.\n"
+        for definition in ("We use the weights $a$ and $b$.", "$a$ and $b$ denote capacity and selectivity.",
+                           "The capacity $a$ and the selectivity $b$ are dimensionless.", "Let $a$ and $b$ be the two properties."):
+            with self.subTest(defined=definition):
+                (self.root / "paper.tex").write_text(definition + "\n\n" + pair)
+                self.assertNotIn("heuristic-formula", self.kinds())
+        (self.root / "paper.tex").write_text("We tested a solvent with a column, where a pump is used.\n\n" + pair)
+        self.assertIn("no definition found for a, b:", self.run_checker(paths=("paper.tex",)))
+
+    def test_negation_in_another_clause_keeps_a_qualifier_echo(self):
+        (self.root / "paper.tex").write_text("".join(f"\\section{{Part}}\n{text}\n" for text in (
+            "The bound holds on a regular branch.", "The search does not stop, and the bound holds on a regular branch.",
+            "The rate did not change but the bound holds on a regular branch.")))
+        self.assertEqual(3, self.kinds().get("repeated-qualifier"))
+
+    def test_administrative_back_matter_is_not_a_scientific_closing(self):
+        conclusion = "\\section{Conclusions}\nUptake rose with humidity.\n"
+        note = "The work was possible only with support that may continue."
+        titles = ("Funding", "Funding sources", "Acknowledgments", "Acknowledgements", "Acknowledgments and funding", "Competing Interests",
+                  "Conflicts of interest", "Declaration of competing interest", "Author Contributions", "CRediT authorship contribution statement",
+                  "Data Availability", "Data and code availability", "Availability of data and materials", "Disclaimer")
+        blocks = [f"\\section*{{{title}}}\n{note}\n" for title in titles] + [
+            f"\\begin{{acknowledgments}}\n{note}\n\\end{{acknowledgments}}\n", f"\\funding{{{note}}}\n",
+            f"\\dataavailability{{{note}}}\n", f"\n\\textbf{{Funding.}} {note}\n"]
+        for block in blocks:
+            with self.subTest(block=block):
+                (self.root / "paper.tex").write_text(conclusion + block)
+                self.assertNotIn("caveat-ending", self.kinds())
+                # The Conclusions still count when back matter follows them.
+                (self.root / "paper.tex").write_text(conclusion.replace("rose", "could rise") + block)
+                self.assertEqual("1 (Conclusions closing 1)", self.health(self.run_checker(paths=("paper.tex",)))["Caveat endings"])
+        (self.root / "paper.md").write_text(f"# Conclusions\n\nUptake rose.\n\n# Acknowledgments {{.unnumbered}}\n\n{note}\n\n**Funding:** {note}\n")
+        self.assertNotIn("caveat-ending", self.kinds(paths=("paper.md",)))
+        for label in (r"\textbf{Acknowledgments.}", r"\textbf{Funding:}"):
+            with self.subTest(run_in=label):
+                tail = f"\n{label} {note}\n\nThe authors could rely only on shared equipment.\n"
+                (self.root / "paper.tex").write_text(conclusion + tail)
+                self.assertNotIn("caveat-ending", self.kinds())
+                (self.root / "paper.tex").write_text(conclusion.replace("rose", "could rise") + tail + "\\section{Appendix}\nThe rate may fall.\n")
+                self.assertEqual("2 (Conclusions closing 1; Appendix closing 1)",
+                                 self.health(self.run_checker(paths=("paper.tex",)))["Caveat endings"])
+        for title in ("Public funding and capture cost", "Availability of waste heat", "Contributions to the pressure"):
+            with self.subTest(scientific=title):
+                (self.root / "paper.tex").write_text(f"\\section{{{title}}}\nThe cost could fall.\n")
+                self.assertEqual(1, self.kinds().get("caveat-ending"))
+
+    def test_supplement_table_dump_follows_included_rows(self):
+        project = self.root / "project"
+        (project / "tables").mkdir(parents=True)
+        rows = "\n".join(rf"{i} & {i}.25 & \num{{1.5e-3}} \\" for i in range(1, 42)) + "\n"
+        (project / "tables/rows.tex").write_text(rows)
+        supplement = project / "supplement.tex"
+
+        def write(body):
+            supplement.write_text("\\section{Tables}\n\\begin{table}\n\\caption{Stencil verification.}\n" + body + "\n\\end{table}\n")
+
+        def dumps():
+            output = self.run_checker("--root", str(project), paths=("project/supplement.tex",))
+            return [line for line in output.splitlines() if "warning: supplement table dump" in line]
+
+        write("\\begin{tabular}{rrr}\nRun & Value & Error \\\\\n\\input{tables/rows}\n\\end{tabular}")
+        self.assertEqual(1, len(dumps()))
+        self.assertIn("project/supplement.tex:2: warning: supplement table dump: 41 rows of verification output", dumps()[0])
+        # A fragment holding the whole tabular is counted once, at the table that prints it.
+        (project / "tables/whole.tex").write_text("\\begin{tabular}{rrr}\n\\input{tables/rows}\n\\end{tabular}\n")
+        write("\\input{tables/whole}")
+        self.assertEqual(1, len(dumps()))
+        self.assertIn("project/supplement.tex:2:", dumps()[0])
+        # Cycles end, and missing files or files outside the project add no rows.
+        (project / "tables/rows.tex").write_text(rows + "\\input{tables/rows}\n")
+        self.assertIn("41 rows", dumps()[0])
+        (self.root / "outside.tex").write_text(rows)
+        for target in ("tables/missing", "../outside"):
+            with self.subTest(target=target):
+                write(f"\\begin{{tabular}}{{rrr}}\n\\input{{{target}}}\n\\end{{tabular}}")
+                self.assertEqual([], dumps())
+        # A complete table outside the project is not scanned on its own either.
+        whole = "\\begin{table}\n\\begin{tabular}{rrr}\n" + rows + "\\end{tabular}\n\\end{table}\n"
+        for target, count in (("../outside", 0), ("tables/inside", 1)):
+            with self.subTest(complete=target):
+                (project / f"{target}.tex").write_text(whole)
+                supplement.write_text(f"\\section{{Tables}}\n\\input{{{target}}}\n")
+                self.assertEqual(count, len(dumps()))
+
+    def test_documented_commands_are_not_internal_slugs(self):
+        commands = {
+            "paper.tex": [r"Use \texttt{bench-run-v2} to repeat the timing.", r"Use \verb|bench-run-v2 --all| to repeat it.",
+                          r"Use \lstinline{bench-run-v2} here.", "\\newcommand{\\tool}{\\texttt{bench-run-v2}}\nUse \\tool{} here.",
+                          "The bench-run-v2 command repeats the timing.", "Run bench-run-v2 --help first.",
+                          "Type bench-run-v2 --help first."],
+            "paper.md": ["Use `bench-run-v2` to repeat the timing.", "Use ``bench-run-v2 --all`` here.", "Use `uv run\nbench-run-v2` here.",
+                         "Use <code>bench-run-v2</code> here.", "Invoke the script bench-run-v2 first.", "Run bench-run-v2 --help first.",
+                         "Use ```bench-run-v2``` here.", "```bench-run-v2``` repeats the timing.",
+                         "```\nbench-run-v2\n\nmore\n```"],
+        }
+        for name, texts in commands.items():
+            for text in texts:
+                with self.subTest(text=text):
+                    (self.root / name).write_text(text + "\n")
+                    self.assertNotIn("internal-slug", self.kinds(paths=(name,)))
+                    (self.root / name).write_text(text + "\n\nThe bench-run-v2 column converged.\n")
+                    self.assertEqual(1, self.kinds(paths=(name,)).get("internal-slug"))
+        for prose in ("The uptake in run packet-07-flash rose.\n", "After run packet-07-flash, the fit held.\n"):
+            with self.subTest(prose=prose):
+                (self.root / "paper.md").write_text(prose)
+                self.assertEqual(1, self.kinds(paths=("paper.md",)).get("internal-slug"))

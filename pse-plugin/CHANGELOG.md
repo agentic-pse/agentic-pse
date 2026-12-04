@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Keep repeated manuscript revision from drifting into an audit log: a
+  subtraction and emphasis pass, a materiality bar for manuscript findings, a
+  framing and currency check, and an Editorial Health Summary in
+  `check_prose.py`.
+
 - Support Antigravity natively: plugin manifest, host guide, and Stop hook.
 
 - Register only the Stop hook. Reinstalling or removing hooks drops the earlier
