@@ -338,7 +338,7 @@ domain vocabulary is [CONTEXT.md](CONTEXT.md). All Zotero sources remain
 discoverable; the current project pages are only initial views, while relevant
 papers can be connected to multiple projects, domains, and research threads.
 The reusable agent operating protocol is
-[.agent/skills/pse-zotero/SKILL.md](.agent/skills/pse-zotero/SKILL.md), with
+[.agents/skills/pse-zotero/SKILL.md](.agents/skills/pse-zotero/SKILL.md), with
 the answer-grounding rubric in [docs/agent-answer-rubric.md](docs/agent-answer-rubric.md).
 
 The retrieval and curation slices now build indexed Markdown evidence chunks,
@@ -426,7 +426,7 @@ python scripts/convert_with_mpx.py \
   --confirmed-no-companion
 ```
 
-Read [.agent/skills/mathpix/SKILL.md](.agent/skills/mathpix/SKILL.md) before
+Read [.agents/skills/mathpix/SKILL.md](.agents/skills/mathpix/SKILL.md) before
 converting another scientific PDF. First inspect the Zotero parent's children
 and reuse any existing `.md`/`.mmd` attachment; an existing companion is
 authoritative and is copied exactly. Routine PDF conversion is forbidden. The

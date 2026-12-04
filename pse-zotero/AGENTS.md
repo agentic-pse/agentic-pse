@@ -20,9 +20,9 @@ corpus is user-owned state outside this checkout.
 ## Using the runtime
 
 Before research that crosses Zotero evidence, equations, data, implementation,
-or validation, read the [runtime manual](.agent/skills/pse-zotero/SKILL.md). It
+or validation, read the [runtime manual](.agents/skills/pse-zotero/SKILL.md). It
 owns retrieval, evidence, curation, and maintenance. Before converting a PDF,
-read the [Mathpix gate](.agent/skills/mathpix/SKILL.md). Before external
+read the [Mathpix gate](.agents/skills/mathpix/SKILL.md). Before external
 discovery or acquisition, read
 [`ZOTERO_ACQUISITION.md`](ZOTERO_ACQUISITION.md).
 

@@ -7,7 +7,7 @@
 - Controlled package examples: `examples/`
 - Native Zotero add-on: `zotero-plugin/`
 - Build and validation entry points: `scripts/`
-- Source-use guidance: `.agent/skills/`; acquisition eligibility and
+- Source-use guidance: `.agents/skills/`; acquisition eligibility and
   publisher/browser boundaries: `ZOTERO_ACQUISITION.md` (the single owner of
   that protocol)
 
