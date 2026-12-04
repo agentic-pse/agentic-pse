@@ -489,6 +489,7 @@ The equation of state predicts the mixture at constant temperature and pressure 
                 self.assertNotIn("heuristic-formula", self.kinds())
         for text in (formula, indexed, "The capacity $n$ is dimensionless.\n\n" + formula,
                      "Option $n$ is slower, and section $p$ compares the solvents with option $n$.\n\n" + formula,
+                     "Here we report $n$ and $p$ in the supplement.\n\n" + formula,
                      "We chose capacity $n$ over price $p$.\n\n" + formula):
             with self.subTest(undefined=text):
                 (self.root / "paper.tex").write_text(text)
@@ -597,5 +598,7 @@ The equation of state predicts the mixture at constant temperature and pressure 
                     self.assertNotIn("internal-slug", self.kinds(paths=(name,)))
                     (self.root / name).write_text(text + "\n\nThe bench-run-v2 column converged.\n")
                     self.assertEqual(1, self.kinds(paths=(name,)).get("internal-slug"))
-        (self.root / "paper.md").write_text("The uptake in run packet-07-flash rose.\n")
-        self.assertEqual(1, self.kinds(paths=("paper.md",)).get("internal-slug"))
+        for prose in ("The uptake in run packet-07-flash rose.\n", "After run packet-07-flash, the fit held.\n"):
+            with self.subTest(prose=prose):
+                (self.root / "paper.md").write_text(prose)
+                self.assertEqual(1, self.kinds(paths=("paper.md",)).get("internal-slug"))
