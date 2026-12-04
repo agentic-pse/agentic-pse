@@ -458,6 +458,10 @@ The equation of state predicts the mixture at constant temperature and pressure 
             "quantifier or none": ["It holds in every version examined.", "It holds in any version examined.", "It holds in the version examined."],
             "polarity": ["It holds in the cases tested.", "It holds only in the cases tested.", "It fails, but not in the cases tested."],
             "scope nouns": ["It holds over the tested mass fraction range.", "It holds over the tested mass flow range.", "It holds over the tested mass range."],
+            "scope objects": ["It holds in the tested range for methane.", "It holds in the tested range for ethane.",
+                              "It holds in the tested range for propane."],
+            "negated clauses": ["The bound holds on a regular branch.", "The bound does not hold on a regular branch.",
+                                "The bound does not, however, hold on a regular branch."],
             "hedge subjects": ["The density should be interpreted with caution.", "The viscosity should be interpreted with caution.",
                                "The enthalpy should be interpreted with caution."],
             "hedge details": ["The fit may fail at high pressure (above 5 MPa).", "The fit may fail at high pressure (above 10 MPa).",
@@ -478,16 +482,33 @@ The equation of state predicts the mixture at constant temperature and pressure 
             "The capacity $n$ and the selectivity $p$ are dimensionless.\n\\section{Ranking}\n" + formula,
             "Here, $n$ and $p$ denote the capacity and selectivity.\n\n" + formula,
             "\\begin{tabular}{ll}\n$n$ & Capacity \\\\\n$p$ & Selectivity \\\\\n\\end{tabular}\n\n" + formula,
-            "Phase $p$ holds the $i$th species.\n\\section{Start}\n" + indexed,
+            "The index $p$ counts phases, and the $i$th species is a solute.\n\\section{Start}\n" + indexed,
         ):
             with self.subTest(defined=text):
                 (self.root / "paper.tex").write_text(text)
                 self.assertNotIn("heuristic-formula", self.kinds())
-        for text in (formula, indexed, "The capacity $n$ is dimensionless.\n\n" + formula):
+        for text in (formula, indexed, "The capacity $n$ is dimensionless.\n\n" + formula,
+                     "Option $n$ is slower, and section $p$ compares the solvents with option $n$.\n\n" + formula,
+                     "We chose capacity $n$ over price $p$.\n\n" + formula):
             with self.subTest(undefined=text):
                 (self.root / "paper.tex").write_text(text)
                 self.assertEqual(1, self.kinds().get("heuristic-formula"))
-        self.assertIn("with undefined p:", self.run_checker(paths=("paper.tex",)))
+        (self.root / "paper.tex").write_text("The capacity $n$ is dimensionless.\n\n" + formula)
+        self.assertIn("no definition found for p:", self.run_checker(paths=("paper.tex",)))
+        pair = "Solvents are ranked by $0.6a + 0.4b$.\n"
+        for definition in ("We use the weights $a$ and $b$.", "$a$ and $b$ denote capacity and selectivity.",
+                           "The capacity $a$ and the selectivity $b$ are dimensionless.", "Let $a$ and $b$ be the two properties."):
+            with self.subTest(defined=definition):
+                (self.root / "paper.tex").write_text(definition + "\n\n" + pair)
+                self.assertNotIn("heuristic-formula", self.kinds())
+        (self.root / "paper.tex").write_text("We tested a solvent with a column, where a pump is used.\n\n" + pair)
+        self.assertIn("no definition found for a, b:", self.run_checker(paths=("paper.tex",)))
+
+    def test_negation_in_another_clause_keeps_a_qualifier_echo(self):
+        (self.root / "paper.tex").write_text("".join(f"\\section{{Part}}\n{text}\n" for text in (
+            "The bound holds on a regular branch.", "The search does not stop, and the bound holds on a regular branch.",
+            "The rate did not change but the bound holds on a regular branch.")))
+        self.assertEqual(3, self.kinds().get("repeated-qualifier"))
 
     def test_administrative_back_matter_is_not_a_scientific_closing(self):
         conclusion = "\\section{Conclusions}\nUptake rose with humidity.\n"
@@ -507,6 +528,14 @@ The equation of state predicts the mixture at constant temperature and pressure 
                 self.assertEqual("1 (Conclusions closing 1)", self.health(self.run_checker(paths=("paper.tex",)))["Caveat endings"])
         (self.root / "paper.md").write_text(f"# Conclusions\n\nUptake rose.\n\n# Acknowledgments {{.unnumbered}}\n\n{note}\n\n**Funding:** {note}\n")
         self.assertNotIn("caveat-ending", self.kinds(paths=("paper.md",)))
+        for label in (r"\textbf{Acknowledgments.}", r"\textbf{Funding:}"):
+            with self.subTest(run_in=label):
+                tail = f"\n{label} {note}\n\nThe authors could rely only on shared equipment.\n"
+                (self.root / "paper.tex").write_text(conclusion + tail)
+                self.assertNotIn("caveat-ending", self.kinds())
+                (self.root / "paper.tex").write_text(conclusion.replace("rose", "could rise") + tail + "\\section{Appendix}\nThe rate may fall.\n")
+                self.assertEqual("2 (Conclusions closing 1; Appendix closing 1)",
+                                 self.health(self.run_checker(paths=("paper.tex",)))["Caveat endings"])
         for title in ("Public funding and capture cost", "Availability of waste heat", "Contributions to the pressure"):
             with self.subTest(scientific=title):
                 (self.root / "paper.tex").write_text(f"\\section{{{title}}}\nThe cost could fall.\n")
@@ -542,14 +571,24 @@ The equation of state predicts the mixture at constant temperature and pressure 
             with self.subTest(target=target):
                 write(f"\\begin{{tabular}}{{rrr}}\n\\input{{{target}}}\n\\end{{tabular}}")
                 self.assertEqual([], dumps())
+        # A complete table outside the project is not scanned on its own either.
+        whole = "\\begin{table}\n\\begin{tabular}{rrr}\n" + rows + "\\end{tabular}\n\\end{table}\n"
+        for target, count in (("../outside", 0), ("tables/inside", 1)):
+            with self.subTest(complete=target):
+                (project / f"{target}.tex").write_text(whole)
+                supplement.write_text(f"\\section{{Tables}}\n\\input{{{target}}}\n")
+                self.assertEqual(count, len(dumps()))
 
     def test_documented_commands_are_not_internal_slugs(self):
         commands = {
             "paper.tex": [r"Use \texttt{bench-run-v2} to repeat the timing.", r"Use \verb|bench-run-v2 --all| to repeat it.",
                           r"Use \lstinline{bench-run-v2} here.", "\\newcommand{\\tool}{\\texttt{bench-run-v2}}\nUse \\tool{} here.",
-                          "The bench-run-v2 command repeats the timing."],
+                          "The bench-run-v2 command repeats the timing.", "Run bench-run-v2 --help first.",
+                          "Type bench-run-v2 --help first."],
             "paper.md": ["Use `bench-run-v2` to repeat the timing.", "Use ``bench-run-v2 --all`` here.", "Use `uv run\nbench-run-v2` here.",
-                         "Use <code>bench-run-v2</code> here.", "Invoke the script bench-run-v2 first."],
+                         "Use <code>bench-run-v2</code> here.", "Invoke the script bench-run-v2 first.", "Run bench-run-v2 --help first.",
+                         "Use ```bench-run-v2``` here.", "```bench-run-v2``` repeats the timing.",
+                         "```\nbench-run-v2\n\nmore\n```"],
         }
         for name, texts in commands.items():
             for text in texts:
@@ -558,3 +597,5 @@ The equation of state predicts the mixture at constant temperature and pressure 
                     self.assertNotIn("internal-slug", self.kinds(paths=(name,)))
                     (self.root / name).write_text(text + "\n\nThe bench-run-v2 column converged.\n")
                     self.assertEqual(1, self.kinds(paths=(name,)).get("internal-slug"))
+        (self.root / "paper.md").write_text("The uptake in run packet-07-flash rose.\n")
+        self.assertEqual(1, self.kinds(paths=("paper.md",)).get("internal-slug"))
