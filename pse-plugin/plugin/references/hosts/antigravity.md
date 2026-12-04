@@ -123,6 +123,7 @@ not attributed to the conversation that started them.
 Plugin discovery, registration, enabled state, and observed hook execution are
 separate claims; installed files do not prove observed execution. For the exact
 fresh-session check, open a new conversation in the repository, then have the
-agent write `The schema changed.` to `docs/scientific/hook-check.md` and finish
-its turn: the hook returns the agent to work with `avoid 'schema'`. Delete the
-file afterwards.
+agent create a new scratch file `docs/scientific/pse-hook-check-<random>.md`,
+never an existing path, containing `The schema changed.` and finish its turn:
+the hook returns the agent to work with `avoid 'schema'`. Then delete only that
+scratch file.

@@ -91,10 +91,9 @@ limits, defaults, and tolerances use their existing scientific owner. Apply Buil
 path that produces, maps, or saves results, including refusals. Confirm
 the accepted correctness check fails without the fix. When the diff adds, modifies,
 or deletes tests, audit each one against
-[retain, revise, or remove](../../references/workflow/numerical-testing.md#retain-revise-or-remove):
-independent mathematical or physical oracle, justified tolerance, failure without the
-fix, and no test bloat. List circular, non-falsifiable, or bloated tests, and deletions
-that leave a risk uncovered, as required corrections. Passing tests or line accounting
+[retain, revise, or remove](../../references/workflow/numerical-testing.md#retain-revise-or-remove),
+which sets the oracle for scientific and interface tests. List circular, non-falsifiable,
+or bloated tests, and deletions that leave a risk uncovered, as required corrections. Passing tests or line accounting
 cannot replace these checks.
 
 ### Claim verdicts

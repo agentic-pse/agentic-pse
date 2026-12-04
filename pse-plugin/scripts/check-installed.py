@@ -84,8 +84,6 @@ def claude_copies(claude: str, refresh: bool) -> list[dict]:
         else:
             for profile in profiles:
                 report.append({"configDir": str(profile), "state": "pse marketplace not registered; skipped"})
-                if refresh:
-                    migrate_user_registration(Path.home(), "claude", profile / "settings.json")
             continue
 
         installed = {scope_key(entry): entry for entry in entries if entry.get("id") == PLUGIN_ID}
@@ -97,9 +95,6 @@ def claude_copies(claude: str, refresh: bool) -> list[dict]:
             if refresh:
                 run(home, "update", PLUGIN_ID, "--scope", scope, cwd=project)
             verify(entry, home)
-        if refresh:
-            for profile in profiles:
-                migrate_user_registration(Path.home(), "claude", profile / "settings.json")
         for profile in profiles:
             for (scope, project_path), entry in installed.items():
                 if Path(project_path or ROOT).is_dir():
@@ -156,6 +151,9 @@ def main() -> int:
                     raise RuntimeError(f"Codex did not preserve the enabled setting for {PLUGIN_ID}")
         claude_report = (claude_copies(claude, refresh) if shutil.which(claude)
                          else "Claude Code CLI absent; Claude copy not checked")
+        if refresh:  # hook registrations are plain settings, so they refresh without the Claude CLI too
+            for profile in claude_config_dirs():
+                migrate_user_registration(Path.home(), "claude", profile / "settings.json")
     except (OSError, RuntimeError, KeyError, StopIteration, subprocess.SubprocessError, ValueError) as exc:
         detail = f"{exc}: {exc.stderr.strip()}" if isinstance(exc, subprocess.CalledProcessError) and exc.stderr else exc
         print(f"PSE installed check failed: {detail}", file=sys.stderr)

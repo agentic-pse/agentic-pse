@@ -124,5 +124,7 @@ enabled state, active-session loading, trust, and observed hook execution are
 separate claims; installed files and registrations do not prove host trust or
 observed execution. For the exact fresh-session check, open a new Claude Code
 session in the repository, confirm `/hooks` lists the PSE Stop hook, then have
-the agent write `The schema changed.` to `docs/scientific/hook-check.md` and finish its turn: the hook returns the agent
-to work with `avoid 'schema'`. Delete the file afterwards.
+the agent create a new scratch file `docs/scientific/pse-hook-check-<random>.md`,
+never an existing path, containing `The schema changed.` and finish its turn:
+the hook returns the agent to work with `avoid 'schema'`. Then delete only that
+scratch file.

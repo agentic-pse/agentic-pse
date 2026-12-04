@@ -40,6 +40,9 @@ RUNTIME_DIRECTORY = Path(".local/share/pse/hooks")
 # Files earlier versions installed for the retired session-entry hooks.
 RETIRED_RUNTIME = ("setup_scientific_project.py", "assets/workflow/protocol.md", "assets/workflow/project/AGENTS.md",
                    "pse-scientific-stance.txt", "pse-skill-routing.txt", "pse-source-commit")
+# Codex descriptions earlier versions wrote; any other text is the user's and stays.
+RETIRED_DESCRIPTIONS = ("Check scientific prose and report test changes at Stop",
+                        "Refresh the scientific stance; review completion and report prose/test changes at Stop")
 CODEX_TIMEOUT = 30
 NO_HOOKS_LISTED = "Codex lists no PSE hooks for this repository (project not trusted in Codex, or hooks disabled)"
 SKIPPED_UNTRUSTED = "Codex will skip these hooks until they are trusted (run /hooks in the Codex TUI)"
@@ -251,7 +254,7 @@ def merged_configuration(target: Path, agent: str, add: bool = True) -> dict:
         return result
     for event, groups in desired["hooks"].items():
         hooks.setdefault(event, []).extend(groups)
-    if agent == "codex" and result.get("description") is None:
+    if agent == "codex" and result.get("description") in (None, *RETIRED_DESCRIPTIONS):
         result["description"] = desired["description"]
     return result
 
@@ -588,9 +591,10 @@ def diagnose(path: Path, home: Path, agent: str, *, respect_env: bool = True) ->
         "claude": "Fresh Claude Code check: open a new session in this repository, run /hooks, confirm the PSE Stop hook is listed",
         "antigravity": "Fresh Antigravity check: open a new conversation in this repository",
     }[agent]
-    fresh_session_check = (f"{opened}, then have the agent write `The schema changed.` to "
-                           "docs/scientific/hook-check.md and finish its turn. The Stop hook returns the agent to work "
-                           "with \"avoid 'schema'\"; delete the file afterwards.")
+    fresh_session_check = (f"{opened}, then have the agent create a new scratch file "
+                           "docs/scientific/pse-hook-check-<random>.md, never an existing path, containing `The schema "
+                           "changed.` and finish its turn. The Stop hook returns the agent to work with \"avoid "
+                           "'schema'\"; then delete only that scratch file.")
     trust = {"codex_hook_trust": codex_trust_report(root, home, user_dir=user_dir)} if agent == "codex" else {}
     return {**trust, "agent": agent, "project": str(root), "configuration": str(target),
             "configuration_current": current, "configuration_sources": sources,
@@ -639,6 +643,8 @@ def migrate_user_registration(home: Path, agent: str, target: Path) -> None:
         for handler in group["hooks"]:
             if is_owned(EVENT, handler):
                 handler.update(current)
+                if data.get("description") in RETIRED_DESCRIPTIONS:
+                    data["description"] = configuration(agent)["description"]
     if json.dumps(data) == before:
         return
     check_runtime_targets(home, replace=True)
