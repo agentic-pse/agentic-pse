@@ -786,7 +786,7 @@ class SetupReconciliationTests(unittest.TestCase):
         notes = (
             "## Investigator notes\n\n"
             "The retired `CSE execution mode: direct.` paragraph is explained here.\n\n"
-            "```python\nalpha = 1\n\n\nbeta = 2\n```\n"
+            "```markdown\nCSE execution mode: direct.\n\n\nbeta = 2\n```\n"
         )
         legacy_block = block.replace("PSE", "CSE").replace("pse:", "cse:")
         legacy = f"{intro}{legacy_block}\n\nCSE execution mode: baton.\n\n{notes}"

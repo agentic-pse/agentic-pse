@@ -159,11 +159,18 @@ def managed_block(text: str) -> tuple[str | None, str]:
     return text[markers[0].start():markers[1].end()], "present"
 
 
+FENCED_BLOCK_RE = re.compile(r"(?m)(^[ \t]*(?:`{3,}|~{3,})[^\n]*\n[\s\S]*?^[ \t]*(?:`{3,}|~{3,})[ \t]*(?:\n|\Z))")
+
+
 def strip_retired_orchestration(text: str) -> str:
     """Remove retired execution-mode and native-delegation boilerplate from AGENTS.md."""
-    cleaned = text
-    for pattern in RETIRED_ORCHESTRATION_PATTERNS:
-        cleaned = pattern.sub("", cleaned)
+    parts = FENCED_BLOCK_RE.split(text)
+    for index in range(0, len(parts), 2):
+        chunk = parts[index]
+        for pattern in RETIRED_ORCHESTRATION_PATTERNS:
+            chunk = pattern.sub("", chunk)
+        parts[index] = chunk
+    cleaned = "".join(parts)
     if cleaned == text:
         return text
     return cleaned.rstrip() + "\n" if cleaned.strip() else ""
