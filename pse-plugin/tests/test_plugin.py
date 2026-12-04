@@ -366,9 +366,12 @@ One | Two | Three | Four | Five
         manuscript_routes = {
             "write": ("scientific-writing.md#fixing-a-review-finding",
                       "scientific-writing.md#emphasis-in-proportion",
-                      "manuscript-review.md#story-spine-read"),
+                      "manuscript-review.md#story-spine-read",
+                      "manuscript-review.md#post-trim-guard"),
             "prose": ("scientific-writing.md#emphasis-in-proportion",
-                      "manuscript-review.md#story-spine-read"),
+                      "manuscript-review.md#story-spine-read",
+                      "manuscript-review.md#story-tightness-audit",
+                      "manuscript-review.md#supplement-page-budget-audit"),
             "review": ("manuscript-review.md#comparison-reconciliation",
                        "scientific-writing.md#shared-article-requirements"),
         }
