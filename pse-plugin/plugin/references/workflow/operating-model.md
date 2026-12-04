@@ -32,7 +32,7 @@ tools, not execution phases.
 
 Direct tool requests return to the stage that owns the question or claim.
 
-All 19 `pse:<skill>` skills are exposed by one plugin. Source skills supply
+All `pse:<skill>` skills are exposed by one plugin. Source skills supply
 evidence, rendering skills consume retained values or supported claims, and
 [Prose](../../skills/prose/SKILL.md) inspects scientific writing.
 Inspect the requested external capability; never infer Zotero, corpus,

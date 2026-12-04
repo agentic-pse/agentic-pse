@@ -26,7 +26,7 @@ It works with any simulator and any coding agent. Reviewers who did not produce
 a result check it, selected claims are recomputed independently from retained
 records, and the investigator approves the exact reviewed revision, its
 intended use, and its limits before the manuscript uses it. The plugin supplies
-19 skills as `pse:<skill>` for Claude Code, Codex, Antigravity, and any agent or IDE reading
+its skills as `pse:<skill>` for Claude Code, Codex, Antigravity, and any agent or IDE reading
 `SKILL.md` and `AGENTS.md`.
 
 ## Worked examples
@@ -134,7 +134,7 @@ independent work available.
 
 ## Your first five minutes
 
-You do not need to memorize 19 commands—describe your goal in plain English or
+You do not need to memorize commands—describe your goal in plain English or
 start with `/pse:setup` in Claude Code, `$pse:setup` in Codex, or
 `skills/setup/SKILL.md` in any other host.
 
@@ -170,16 +170,18 @@ Run these directly from the plugin root on any manuscript or BibTeX file:
 
 - `python3 scripts/sources/verify_citations.py references.bib --annotate` —
   zero-dependency verifier checking Crossref, DataCite, OpenAlex, and arXiv for
-  title, author, year, and retraction signals.
+  title, author, year, and retraction signals (`--json` for a structured report).
 - `python3 scripts/visualize/submission_preflight.py paper.tex [--double-blind]` —
   pre-upload audit for archive size, `.bbl` presence, missing or
   case-mismatched includes, stray editorial/aux files, private comments, and
   optional `--double-blind` leaks.
 - `python3 scripts/workflow/check_prose.py --claims paper.tex` — checks banned
   terminology, glossary rules, reader-facing internal identifiers, numeric
-  density, and unanchored prose paragraphs (`--claims`).
+  density, and, with `--claims`, paragraphs of at least 40 words that lack a
+  number, citation, or equation/figure/table/section reference.
 - `python3 scripts/visualize/latex_visual_qa.py paper.pdf --profile article --output-dir .qa` —
-  checks text overlaps, page margins, embedded raster DPI, and grayscale contrast.
+  checks text overlaps, page margins, embedded raster DPI, and grayscale contrast
+  for the `article`, `beamer`, and `standalone` profiles.
 
 The first session establishes the question and next action.
 [Workflow terminology](references/workflow/terminology.md)

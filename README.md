@@ -44,7 +44,7 @@ and comparing ideal VLE against PC-SAFT at 35 bar.*
 
 ## First 5 minutes
 
-You do not need to memorize 19 commands—install once and describe your task in
+You do not need to memorize commands—install once and describe your task in
 plain English. Your agent loads the matching `pse:<skill>` automatically, runs
 `pse:setup` with a one-question fast path on new repositories, and supports
 `pse:setup` refresh mode to upgrade existing repositories after plugin updates.
@@ -61,7 +61,7 @@ plain English. Your agent loads the matching `pse:<skill>` automatically, runs
 
 ### Install
 
-All hosts share the exact same 19 skills (`pse:<skill>`), references,
+All hosts share the exact same skills (`pse:<skill>`), references,
 templates, and Python checks. Choose the path for your agent:
 
 #### Claude Code

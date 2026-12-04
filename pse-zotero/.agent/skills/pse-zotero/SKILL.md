@@ -59,12 +59,20 @@ thermophysical-data-registry is optional, not a runtime requirement.
   validation record needs exact source locators and status/confidence.
 - Keep source-reported, normalized, inferred, and project-derived statements
   visibly separate. Preserve units, composition bases, assumptions, and limits.
+- Check the active engineering repository and its tests before promoting a
+  literature statement to implementation truth.
 
 ## Curation and writes
 
 Use `wiki-coverage`, `wiki-triage`, and the read-only templates to choose a
 bounded curation task. Update an existing page or record before creating a
-near-duplicate. Repository refreshes are explicit and never mutate Zotero.
+near-duplicate. Put paper-level interpretation in `wiki/papers/` or
+`wiki/graphs/` and reusable derived statements in `wiki/claims/`; record
+reviewed classifications with `wiki-classify`. Never hand-edit the generated
+layers: `wiki/sources/`, `wiki/evidence/`, `catalog.json`, `manifest.json`,
+`triage.json`, and `index.sqlite`. After a Zotero refresh, run `wiki-verify`,
+`wiki-stale`, and `wiki-coverage`, and append significant ingests and synthesis
+updates to `wiki/log.md` without rewriting old entries. Repository refreshes are explicit and never mutate Zotero.
 Zotero writes other than eligible `acquire` calls remain separate, dry-run by
 default, and require a later explicit user approval.
 

@@ -1,7 +1,7 @@
 # Antigravity host reference
 
 The PSE plugin is one shared payload for every host. Antigravity discovers the
-same 19 skills, shared `references/`, and scientific assets. This file records
+same skills, shared `references/`, and scientific assets. This file records
 only Antigravity invocation, native interaction, installation, and diagnostics.
 
 ## Invoke and ask

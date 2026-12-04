@@ -1,3 +1,5 @@
 wt-*/
 .idea/
 /downstream/
+# One Serena project covers the repository; per-folder state is local.
+/pse-*/.serena/

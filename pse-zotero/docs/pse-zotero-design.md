@@ -115,8 +115,8 @@ Adopted principles:
 The read-only Zotero materializer records normalized metadata, child
 attachments, item versions, collections, tags, and hashes. Generated source
 records remain separate from interpretation in the configured user-owned
-corpus. The package contract is described in the [repository
-instructions](../AGENTS.md); the active corpus contains its own `wiki/README.md`
+corpus. The package contract is described in the [runtime
+manual](../.agent/skills/pse-zotero/SKILL.md); the active corpus contains its own `wiki/README.md`
 artifact contract and `wiki/index.md` navigation index.
 
 ### 2. Evidence and staging layer
@@ -137,8 +137,9 @@ useful passages.
 
 PDF conversion is not a normal ingestion step. Agents must first inspect the
 Zotero parent's children and reuse a usable Markdown companion. If no
-companion exists, the strict [PDF/Mathpix policy in the repository
-instructions](../AGENTS.md#pdf-and-mathpix-workflow) applies.
+companion exists, the strict [Mathpix companion
+gate](../.agent/skills/mathpix/SKILL.md#non-negotiable-zotero-companion-gate)
+applies.
 
 ### 3. Curated wiki layer
 
@@ -185,7 +186,7 @@ mentions it or an agent summarizes it.
 ### 5. Schema, instructions, and compiled indexes
 
 The schema and operating contract live in [CONTEXT.md](../CONTEXT.md),
-[AGENTS.md](../AGENTS.md), and future explicit record schemas. Rebuildable
+[runtime manual](../.agent/skills/pse-zotero/SKILL.md), and future explicit record schemas. Rebuildable
 catalogs, SQLite indexes, manifests, and coverage reports accelerate access;
 they do not replace human-readable source and curated records.
 

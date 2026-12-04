@@ -22,21 +22,10 @@ outside this repository own live model-backed workflow and routing evaluation.
   [`plugin/references/`](plugin/references/)
 - Role-aware project templates (`CONTEXT.md` for `analysis`, `CONTEXT-tool.md`
   for `tool`) and Typst/LaTeX/Quarto/Matplotlib assets: [`plugin/assets/`](plugin/assets/)
-- Standalone deterministic checks:
-  - [`plugin/scripts/sources/verify_citations.py`](plugin/scripts/sources/verify_citations.py):
-    zero-dependency BibTeX verifier (Crossref, DataCite, OpenAlex, arXiv,
-    retraction detection, `--annotate`).
-  - [`plugin/scripts/visualize/submission_preflight.py`](plugin/scripts/visualize/submission_preflight.py):
-    LaTeX/arXiv pre-submission and `--double-blind` audit.
-  - [`plugin/scripts/visualize/latex_visual_qa.py`](plugin/scripts/visualize/latex_visual_qa.py):
-    PDF layout, margin, embedded raster DPI, and grayscale contrast QA.
-  - [`plugin/scripts/workflow/check_prose.py`](plugin/scripts/workflow/check_prose.py):
-    banned terminology, glossary rules, reader-facing identifiers, numeric
-    density, and `--claims` unanchored-prose advisories.
-  - [`plugin/scripts/workflow/check_readiness.py`](plugin/scripts/workflow/check_readiness.py):
-    read-only capability report across Core, Documents (Plain LaTeX / Quarto &
-    Beamer & ChemE), Visuals & QA, Sources, and opt-in Snakemake workflow
-    automation.
+- Standalone deterministic checks: [`plugin/scripts/`](plugin/scripts/). The
+  public README owns their use:
+  [publishing and QA checks](plugin/README.md#standalone-publishing-and-qa-checks-zero-zotero-required)
+  and the [readiness report](plugin/README.md#check-your-machine).
 - Worked examples: [`examples/`](examples/), including the `tool`-role
   [`eos-derivative-kernel/`](examples/eos-derivative-kernel/) alongside
   `hda-recycle-optimization/`, `heptane-vapor-pressure/`,
@@ -51,9 +40,14 @@ outside this repository own live model-backed workflow and routing evaluation.
   all unit, doctrine, example, and offline BM25 skill-trigger + 12 KB skill
   byte-cap tests (`tests/test_skill_triggers.py`), validates hook templates,
   enforces `check_prose.py` with zero terminology violations across `plugin/`,
-  scans for unresolved placeholders, and syntax-checks all shell scripts. This
+  scans for unresolved placeholders, and syntax-checks every tracked shell
+  script in the repository with `bash -n`. It uses `.venv/bin/python` when
+  present and `python3` otherwise; set `PSE_VALIDATION_PYTHON` to override. It
   does not invoke a host CLI, package resolver, renderer, or model.
-- **Isolated installation check:**
+- **Public hygiene check:** `../.github/check-public-hygiene.sh` rejects local
+  home paths and references to non-public repositories in tracked files.
+- **Isolated installation check** (needs `uv`; host CLI cases skip when the CLI
+  is absent):
   `python -m unittest discover -s tests/integration -p 'test_installation.py' -v`
 - **Selected rendering check:**
   `python -m unittest discover -s tests/integration -p 'test_rendering.py' -v`
@@ -76,11 +70,11 @@ Prepare source-validation dependencies once without changing host state:
 ```bash
 uv venv .venv --python 3.11
 uv pip install --python .venv/bin/python -r requirements-validation.txt
-PSE_VALIDATION_PYTHON=.venv/bin/python ./scripts/validate.sh
+./scripts/validate.sh
 ```
 
 Claude Code, Codex, Antigravity, and any agent supporting `SKILL.md` +
-`AGENTS.md` use the same 19 skills and scientific content. See the host-specific setup and
+`AGENTS.md` use the same skills and scientific content. See the host-specific setup and
 diagnostics in [`plugin/references/hosts/codex.md`](plugin/references/hosts/codex.md),
 [`plugin/references/hosts/claude.md`](plugin/references/hosts/claude.md),
 [`plugin/references/hosts/antigravity.md`](plugin/references/hosts/antigravity.md), and

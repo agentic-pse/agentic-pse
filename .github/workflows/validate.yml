@@ -28,10 +28,42 @@ jobs:
           fi
 
       - name: Install validation dependencies
-        run: python -m pip install --upgrade pip -r pse-plugin/requirements-validation.txt
+        run: python -m pip install --upgrade pip uv -r pse-plugin/requirements-validation.txt
+
+      - name: Check public hygiene
+        run: .github/check-public-hygiene.sh
 
       - name: Run PSE plugin validation
         working-directory: pse-plugin
         env:
           PSE_VALIDATION_PYTHON: python3
+        run: ./scripts/validate.sh
+
+      - name: Run isolated installation tests
+        working-directory: pse-plugin
+        run: python -m unittest discover -s tests/integration -p 'test_installation.py' -v
+
+  zotero:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install uv
+        run: python -m pip install uv
+
+      - name: Run offline PSE Zotero validation
+        working-directory: pse-zotero
+        env:
+          UV_LOCKED: "1"
         run: ./scripts/validate.sh

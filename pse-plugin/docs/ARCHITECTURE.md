@@ -24,7 +24,7 @@ pse-plugin/
     .antigravity-plugin/plugin.json  Antigravity plugin metadata
     BANNED.md                     Vague-language ban list enforced by check_prose.py
     README.md                     Standalone plugin user guide
-    skills/<skill>/SKILL.md       All 19 callable skills (pse:<skill>)
+    skills/<skill>/SKILL.md       Callable skills (pse:<skill>)
     references/
       workflow/                   Operating model, scientific method, numerical testing, domain standards, writing, Git/GitHub
       sources/                    Zotero and source-lineage boundaries
@@ -66,7 +66,7 @@ rendered outputs to the invoking stage rather than adding extra workflow phases.
 
 Public `SKILL.md` files stay short (enforced under 12 KB per skill in CI) and
 route into versioned Markdown references under `plugin/references/`. This
-avoids duplicating scientific rules across 19 skills and keeps each rule under
+avoids duplicating scientific rules across skills and keeps each rule under
 a single owner:
 
 - **Role-aware project scaffolding (`assets/workflow/project/CONTEXT.md`, `CONTEXT-tool.md`, `skills/setup/SKILL.md`):**
@@ -120,40 +120,16 @@ a single owner:
 Validation and safeguards run offline with standard Python (`PyYAML`, `NumPy`),
 Git, Bash, and `ripgrep`:
 
-- `pse-plugin/scripts/validate.sh`: verifies package inventory, runs all unit,
-  doctrine, example (including `eos-derivative-kernel`), and offline BM25
-  skill-trigger + 12 KB skill byte-cap tests (`tests/test_skill_triggers.py`
-  against `tests/skill_trigger_evals.json`), checks hook templates, enforces
-  `check_prose.py` with zero terminology violations across `plugin/`, scans for
-  unresolved `TODO` placeholders, and syntax-checks every shell script
-  (`bash -n`).
-- `plugin/scripts/workflow/check_readiness.py`: read-only capability check
-  reporting `Core`, `Documents (Plain LaTeX)`, `Documents (Quarto / Beamer /
-  ChemE)`, `Visuals & QA` (`matplotlib`, `cv2`, PDF visual QA tools, Typst +
-  Latin Modern OTF), `Workflow automation (optional)` (opt-in Snakemake), and
-  `Sources` (including zero-dependency `verify_citations.py` alongside optional
-  `pse-zotero`).
+- `pse-plugin/scripts/validate.sh`: the offline source check, described in the
+  [contributor guide](../README.md#validation-and-contributor-checks).
+- `check_readiness.py`, `check_prose.py`, `verify_citations.py`,
+  `submission_preflight.py`, and `latex_visual_qa.py` under `plugin/scripts/`:
+  user-facing checks, described in the
+  [plugin README](../plugin/README.md#standalone-publishing-and-qa-checks-zero-zotero-required).
 - `plugin/scripts/workflow/setup_scientific_project.py`: previews and writes
   `docs/scientific/README.md`, role-aware `docs/scientific/CONTEXT.md`
   (`CONTEXT.md` or `CONTEXT-tool.md`), and the managed
   `<!-- PSE:BEGIN PROTOCOL -->` section in root `AGENTS.md`.
-- `plugin/scripts/workflow/check_prose.py`: checks banned terminology, project
-  glossary rules, reader-facing internal identifiers, numeric density, academic
-  prose advisories, and optional `--claims` unanchored-prose paragraphs
-  (paragraphs of at least 40 words lacking numbers, citations, or
-  equation/figure/table/section references).
-- `plugin/scripts/sources/verify_citations.py`: zero-dependency standard-library
-  BibTeX verifier querying Crossref, DataCite, OpenAlex, and arXiv for title,
-  first-author surname, year, and retraction signals, with idempotent
-  `--annotate` comments and `--json` reporting.
-- `plugin/scripts/visualize/submission_preflight.py`: pre-upload auditor for
-  LaTeX manuscripts checking archive size, `.bbl` presence, missing or
-  case-mismatched includes, stray editorial/auxiliary files, private comments,
-  and optional `--double-blind` leaks.
-- `plugin/scripts/visualize/latex_visual_qa.py`: checks PDF text overlaps,
-  margin encroachments, embedded raster image DPI (`pdfimages -list`), and
-  rendered grayscale contrast (`pdftoppm` PGM) across `article`, `beamer`, and
-  `standalone` profiles.
 - `plugin/scripts/workflow/install_pse_hooks.py` and `pse-test-gate.py`:
   one optional, user-approved Stop hook for Claude Code, Codex, and Antigravity
   that blocks on banned terminology in session-written scientific prose and

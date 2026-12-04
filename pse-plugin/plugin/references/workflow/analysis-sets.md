@@ -58,5 +58,7 @@ state the reviewed result commit, use, and limitations. Follow the
 [investigator promotion procedure](operating-model.md#continuation-and-investigator-promotion)
 before manuscript use.
 
-In chat, state the interpreted result, evidence quality, limitations, and
-remaining scientific question, and link the retained evidence.
+In chat, lead with the authoritative figure when the result has one: show it
+inline if the host can display images, and give its caption and absolute path
+either way. Then state the interpreted result, evidence quality, limitations,
+and remaining scientific question, and link the retained evidence.

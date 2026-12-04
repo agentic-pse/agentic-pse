@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Offline trigger-routing evaluation set across all 19 PSE skills (realistic PSE positives and near-miss negatives).",
+  "description": "Offline trigger-routing evaluation set across all PSE skills (realistic PSE positives and near-miss negatives).",
   "skills": {
     "analyze": {
       "positives": [

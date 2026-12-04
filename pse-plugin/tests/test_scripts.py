@@ -27,6 +27,29 @@ def setUpModule() -> None:
 
 
 class ScriptBehaviorTests(unittest.TestCase):
+    def test_validation_prefers_the_prepared_venv_unless_overridden(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            script = root / "scripts/validate.sh"
+            script.parent.mkdir()
+            shutil.copy(ROOT / "scripts/validate.sh", script)
+            # Each stand-in fails the prerequisite probe and names itself.
+            for name in (".venv/bin/python", "bin/python3", "bin/override"):
+                python = root / name
+                python.parent.mkdir(parents=True, exist_ok=True)
+                python.write_text(f"#!/bin/sh\necho 'picked {name}'\nexit 1\n")
+                python.chmod(0o755)
+            env = {**os.environ, "PATH": f"{root / 'bin'}{os.pathsep}{os.environ['PATH']}"}
+            env.pop("PSE_VALIDATION_PYTHON", None)
+
+            def picked(**extra):
+                return subprocess.run(["bash", str(script)], env={**env, **extra}, text=True, capture_output=True).stderr
+
+            self.assertIn("picked .venv/bin/python", picked())
+            self.assertIn("picked bin/override", picked(PSE_VALIDATION_PYTHON="bin/override"))
+            (root / ".venv/bin/python").unlink()
+            self.assertIn("picked bin/python3", picked())
+
     def test_retired_events_are_silent_successes(self):
         # Registrations from earlier versions outlive an upgrade, and exit 2 at UserPromptSubmit blocks the prompt.
         with tempfile.TemporaryDirectory() as directory:

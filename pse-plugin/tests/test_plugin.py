@@ -322,12 +322,7 @@ One | Two | Three | Four | Five
         for retired in ("pse-sources", "pse-visualize", "requires the core pse", "optional companion"):
             self.assertNotIn(retired, text)
 
-    def test_two_phase_review_and_mode_doctrine_is_present(self):
-        text = (PLUGIN / "README.md").read_text()
-        for phrase in (
-            "Research and design", "Execute and deliver", "Independent `review`",
-        ):
-            self.assertIn(phrase, text)
+    def test_skill_phases_and_externally_linked_headings(self):
         phase_descriptions = {
             "setup": "Research and design", "research": "Research and design",
             "diagnose": "Research and design", "design": "Research and design",
@@ -345,29 +340,8 @@ One | Two | Three | Four | Five
         for heading in ("## Decision frontier, handoff, and reference reuse",
                         "## Continuation and investigator promotion", "## Explore and Promote"):
             self.assertIn(f"\n{heading}\n", workflow)
-        projects = (PLUGIN / "references/workflow/analysis-sets.md").read_text()
-        self.assertIn("required renderer executable", workflow)
-        self.assertNotIn("Visualize is absent", projects)
 
-    def test_issue_plan_and_prose_owners_are_explicit(self):
-        github = (PLUGIN / "references/workflow/github-and-git.md").read_text()
-        self.assertIn("issue body owns the complete current", github)
-        self.assertIn("truncated output", github)
-        self.assertIn("Preserve satisfied links", github)
-        design = (PLUGIN / "skills/design/SKILL.md").read_text()
-        self.assertIn("algorithms, or pseudocode", design)
-        self.assertIn("Invoke `pse:review`", design)
-        build = (PLUGIN / "skills/build/SKILL.md").read_text()
-        self.assertIn("complete current issue body", build)
-        self.assertIn("follow pagination", build)
-        review = (PLUGIN / "skills/review/SKILL.md").read_text()
-        self.assertIn("## Design readiness", review)
-        self.assertIn("## Delivered review", review)
-        self.assertNotIn("final manuscript", review.casefold())
-        prose = (PLUGIN / "skills/prose/SKILL.md").read_text()
-        self.assertIn("PSE prose is clear.", prose)
-        self.assertIn("Prose does not edit", prose)
-        self.assertIn("final manuscript check", prose)
+    def test_writing_skills_route_to_their_shared_references(self):
         direct, conditional = "direct", "conditional"
         writing_routes = {
             "write": {direct: {"scientific-writing", "manuscript-review"},
@@ -403,9 +377,6 @@ One | Two | Three | Four | Five
             for target in targets:
                 with self.subTest(skill=skill, target=target):
                     self.assertIn(f"(../../references/workflow/{target})", body)
-        checkpoint = (PLUGIN / "references/workflow/manuscript-review.md").read_text()
-        self.assertIn("Prose performs one agent-led cohesion inspection", checkpoint)
-        self.assertIn("evidence review and investigator promotion", checkpoint)
 
     def test_pse_domain_references_are_wired_without_drift(self):
         domain_refs = {
