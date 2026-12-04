@@ -151,7 +151,9 @@
         "Check revision meaning on this rejected draft and report-like manuscript before resubmission.",
         "Review the manuscript prose read-only for clarity, banned language, and story cohesion.",
         "Audit story tightness paragraph by paragraph in our mature manuscript and list the passages to protect.",
-        "Our supplement is 40 pages; find the bloat and give me a page-budget pruning plan."
+        "Our supplement is 40 pages; find the bloat and give me a page-budget pruning plan.",
+        "After several referee rounds our report-like manuscript reads like an audit log; inspect it for repeated hedges and buried headline results.",
+        "Inspect this mature manuscript's writing for clarity and final cohesion without inventing stylistic nitpicks or extra disclaimers."
       ],
       "near_miss_negatives": [
         {
@@ -190,7 +192,8 @@
       "positives": [
         "Is this result supported? Independently check our delivered numerical results and scientific code.",
         "Check scientific design readiness (Ready, Revise, Block) for the proposed flash solver rewrite.",
-        "Review the delivered EoS implementation and retained results to assign Supported or Not supported verdicts."
+        "Review the delivered EoS implementation and retained results to assign Supported or Not supported verdicts.",
+        "Independently check whether the delivered manuscript claims are supported, and block only on findings that change the science."
       ],
       "near_miss_negatives": [
         {

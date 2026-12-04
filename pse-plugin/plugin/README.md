@@ -179,6 +179,8 @@ Run these directly from the plugin root on any manuscript or BibTeX file:
   terminology, glossary rules, reader-facing internal identifiers, numeric
   density, and, with `--claims`, paragraphs of at least 40 words that lack a
   number, citation, or equation/figure/table/section reference.
+  An Editorial Health Summary opens the report when it finds repeated
+  qualifiers, caveat endings, internal residue, or long raw supplement tables.
 - `python3 scripts/visualize/latex_visual_qa.py paper.pdf --profile article --output-dir .qa` —
   checks text overlaps, page margins, embedded raster DPI, and grayscale contrast
   for the `article`, `beamer`, and `standalone` profiles.
