@@ -113,16 +113,24 @@ class AntigravityHookTests(unittest.TestCase):
                         {"name": "run_command", "args": {"CommandLine": f"cat {paper}"}})
         self.assertEqual(({}, ""), self.stop())
 
-    def test_test_changes_are_reported_once_and_held_until_they_can_be_delivered(self):
+    def test_test_file_changes_never_continue_the_agent(self):
+        test = self.project / "tests/test_balance.py"
+        test.parent.mkdir()
+        self.transcript({"name": "write_file", "args": {"Path": str(test), "Content": "x = 1\n"}},
+                        {"name": "run_command", "args": {"CommandLine": "rm tests/test_balance.py"}})
+        for change in (lambda: test.write_text("x = 1\n"), lambda: test.write_text("x = 2\n"), test.unlink):
+            change()
+            self.assertEqual(({}, ""), self.stop())
+
+    def test_role_notice_is_shown_once_and_held_until_it_can_be_delivered(self):
         self.transcript()
-        (self.project / "tests").mkdir()
-        (self.project / "tests/test_balance.py").write_text("x = 1\n")
+        (self.project / "docs/scientific/CONTEXT.md").write_text("# Scientific context\n\nrepository role: unclear\n")
         output, errors = self.stop(continuationActive=True)
         self.assertEqual({}, output)
-        self.assertIn("test_balance.py", errors)
+        self.assertIn("pse:setup", errors)
         output, _ = self.stop()
         self.assertEqual("continue", output["decision"])
-        self.assertIn("PSE: tests added tests/test_balance.py.", output["reason"])
+        self.assertIn("pse:setup", output["reason"])
         self.assertIn("final reply", output["reason"])
         self.assertEqual(({}, ""), self.stop())
 

@@ -53,7 +53,11 @@ make routine local coding choices but does not select new physics, inputs,
 methods, tolerances, or owners.
 
 Implement only accepted policy, remove superseded paths, and add only checks
-that protect a distinct risk. Report the changed surface and focused validation;
+that protect a distinct risk. Before handing off a change that adds, modifies, or
+deletes tests, run the focused suite and audit each of those tests against
+[retain, revise, or remove](../../references/workflow/numerical-testing.md#retain-revise-or-remove);
+revise or delete weak and bloated tests before review.
+Report the changed surface and focused validation;
 run `change_accounting.py` only when [code-surface-review](../../references/workflow/code-surface-review.md) is active (lifecycle replacement, path retirement, or an owner-set code budget). The stage
 performing a Git or tracker action owns its authority and records the resulting
 state in its handoff.

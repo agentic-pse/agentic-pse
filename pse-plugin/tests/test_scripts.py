@@ -275,95 +275,48 @@ class ScriptBehaviorTests(unittest.TestCase):
                 self.assertNotIn("other.md", json.dumps(fallback))
                 self.assertIn("could not read this session's transcript", fallback.get("systemMessage", ""))
 
-    def test_session_checks_follow_a_move_into_a_worktree_and_name_each_test_change_once(self):
+    def test_test_file_changes_produce_no_output(self):
+        git = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com"]
         with tempfile.TemporaryDirectory() as directory:
-            project, lane = Path(directory) / "main", Path(directory) / "lane"
-            project.mkdir()
+            project = Path(directory) / "main"
+            (project / "tests").mkdir(parents=True)
+            for name in ("edited", "renamed", "deleted"):
+                (project / f"tests/test_{name}.py").write_text(f"{name} = 1\n", encoding="utf-8")
             self.hook_fixture(project, "tool")
-            (project / "tests").mkdir()
-            (project / "tests/test_main.py").write_text("def test_main(): pass\n", encoding="utf-8")
-            subprocess.run(["git", "add", "tests"], cwd=project, check=True)
-            subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "test"],
-                           cwd=project, check=True, env=BEFORE_SESSION)
-            # A lane cut from an older commit lacks the newer test; that is not a deletion by this session.
-            subprocess.run(["git", "worktree", "add", "-q", "-b", "lane", str(lane), "HEAD~1"], cwd=project, check=True)
+            transcript = Path(directory) / "session.jsonl"
+            tests = project / "tests"
+            steps = {
+                "add": lambda: (tests / "test_added.py").write_text("x = 1\n", encoding="utf-8"),
+                "edit": lambda: (tests / "test_edited.py").write_text("x = 2\n", encoding="utf-8"),
+                "rename": lambda: subprocess.run(["git", "mv", "tests/test_renamed.py", "tests/test_moved.py"],
+                                                 cwd=project, check=True),
+                "delete": lambda: (tests / "test_deleted.py").unlink(),
+                "commit": lambda: (subprocess.run(["git", "add", "-A"], cwd=project, check=True),
+                                   subprocess.run([*git, "commit", "-qm", "tests"], cwd=project, check=True)),
+            }
+            self.write_claude_transcript(transcript, project, [tests / "test_added.py", tests / "test_edited.py"])
+            with transcript.open("a", encoding="utf-8") as stream:
+                for command in ("git mv tests/test_renamed.py tests/test_moved.py", "rm tests/test_deleted.py"):
+                    stream.write(json.dumps({"type": "assistant", "cwd": str(project), "message": {"content": [
+                        {"type": "tool_use", "name": "Bash", "input": {"command": command}}]}}) + "\n")
+            for step, change in steps.items():
+                change()
+                # A new session and a continuing one both stay silent.
+                for session in ("continuing", f"new-{step}"):
+                    with self.subTest(step=step, session=session):
+                        self.assertEqual({}, self.run_hook(project, "Stop", session_id=session,
+                                                           transcript_path=str(transcript)))
 
-            (lane / "tests").mkdir()
-            (lane / "tests/test_flash.py").write_text("def test_flash(): pass\n", encoding="utf-8")
-            (lane / "analyses").mkdir()
-            (lane / "analyses/notes.md").write_text("The schema changed.\n", encoding="utf-8")
-            # The transcript shows the prose write; tests are reported however they were written.
-            transcript = Path(directory) / "claude.jsonl"
-            transcript.write_text("\n".join(json.dumps(record) for record in (
-                SESSION_START,
-                {"type": "assistant", "cwd": str(lane), "message": {"content": [
-                    {"type": "tool_use", "name": "Write", "input": {"file_path": str(lane / "analyses/notes.md"), "content": ""}}]}},
-                {"type": "assistant", "cwd": str(lane), "message": {"content": [
-                    {"type": "tool_use", "name": "Bash", "input": {"command": "cat > tests/test_flash.py <<'EOF'\nEOF"}}]}},
-            )) + "\n", encoding="utf-8")
-            first = self.run_hook(lane, "Stop", stop_hook_active=True, last_assistant_message="Done.",
-                                  transcript_path=str(transcript))
-            self.assertIn("notes.md", first.get("reason", ""))
-            self.assertIn("PSE: tests added tests/test_flash.py.", first.get("systemMessage", ""))
-            self.assertNotIn("did not run", json.dumps(first))
-            self.assertNotIn("no session start time", json.dumps(first))
-            self.assertNotIn("deleted", first.get("systemMessage", ""))
-
-            # A reported change is not repeated; a later edit to the same test is.
-            (lane / "analyses/notes.md").unlink()
-            quiet = self.run_hook(lane, "Stop", stop_hook_active=True, last_assistant_message="Done.",
-                                  transcript_path=str(transcript))
-            self.assertNotIn("tests", quiet.get("systemMessage", ""))
-            (lane / "tests/test_flash.py").write_text("def test_flash(): assert True\n", encoding="utf-8")
-            again = self.run_hook(lane, "Stop", stop_hook_active=True, last_assistant_message="Done.",
-                                  transcript_path=str(transcript))
-            self.assertIn("PSE: tests changed tests/test_flash.py.", again.get("systemMessage", ""))
-            # Committing the already-reported content does not repeat it; a later committed edit is caught.
-            subprocess.run(["git", "add", "tests/test_flash.py"], cwd=lane, check=True)
-            subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "flash"],
-                           cwd=lane, check=True)
-            committed_same = self.run_hook(lane, "Stop", stop_hook_active=True, last_assistant_message="Done.",
-                                           transcript_path=str(transcript))
-            self.assertNotIn("tests", committed_same.get("systemMessage", ""))
-            (lane / "tests/test_flash.py").write_text("def test_flash(): assert 1 == 1\n", encoding="utf-8")
-            subprocess.run(["git", "add", "tests/test_flash.py"], cwd=lane, check=True)
-            subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "flash2"],
-                           cwd=lane, check=True)
-            committed_edit = self.run_hook(lane, "Stop", stop_hook_active=True, last_assistant_message="Done.",
-                                           transcript_path=str(transcript))
-            self.assertIn("PSE: tests changed tests/test_flash.py.", committed_edit.get("systemMessage", ""))
-            (lane / "tests/test_flash.py").unlink()
-            removed = self.run_hook(lane, "Stop", stop_hook_active=True, last_assistant_message="Done.",
-                                    transcript_path=str(transcript))
-            self.assertIn("PSE: tests deleted tests/test_flash.py.", removed.get("systemMessage", ""))
-            # Committed renames and moves out of tests/ still report the removed source test path.
-            (lane / "tests/test_move_src.py").write_text("def test_move():\n    x = 1\n    assert x == 1\n", encoding="utf-8")
-            subprocess.run(["git", "add", "tests/test_move_src.py"], cwd=lane, check=True)
-            subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "move_src"],
-                           cwd=lane, check=True)
-            self.run_hook(lane, "Stop", stop_hook_active=True, last_assistant_message="Done.",
-                          transcript_path=str(transcript))
-            subprocess.run(["git", "mv", "tests/test_move_src.py", "tests/test_move_dst.py"], cwd=lane, check=True)
-            subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "rename_test"],
-                           cwd=lane, check=True)
-            renamed = self.run_hook(lane, "Stop", stop_hook_active=True, last_assistant_message="Done.",
-                                    transcript_path=str(transcript))
-            self.assertIn("added tests/test_move_dst.py", renamed.get("systemMessage", ""))
-            self.assertIn("deleted tests/test_move_src.py", renamed.get("systemMessage", ""))
-            (lane / "src").mkdir(exist_ok=True)
-            subprocess.run(["git", "mv", "tests/test_move_dst.py", "src/helper.py"], cwd=lane, check=True)
-            subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "move_out"],
-                           cwd=lane, check=True)
-            moved_out = self.run_hook(lane, "Stop", stop_hook_active=True, last_assistant_message="Done.",
-                                      transcript_path=str(transcript))
-            self.assertIn("PSE: tests deleted tests/test_move_dst.py.", moved_out.get("systemMessage", ""))
-            # An untracked nested git repository under tests/ must not crash Stop with IsADirectoryError.
-            nested = lane / "tests/nested_repo"
-            nested.mkdir()
-            subprocess.run(["git", "init", "-q"], cwd=nested, check=True)
-            nested_out = self.run_hook(lane, "Stop", stop_hook_active=True, last_assistant_message="Done.",
-                                       transcript_path=str(transcript))
-            self.assertNotIn("did not run", json.dumps(nested_out))
+    def test_state_saved_by_the_test_reporting_version_is_kept_after_an_upgrade(self):
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory)
+            self.hook_fixture(project, "unclear")
+            transcript = str(self.write_claude_transcript(project / "session.jsonl", project, []))
+            self.run_hook(project, "Stop", transcript_path=transcript)
+            (state,) = (project / ".git/pse-test-advisory").glob("*.json")
+            state.write_text(json.dumps({"schema_version": 6, "since": NOW - 1800, "role_noted": True, "tests": {
+                str(project): {"head": None, "dirty": {"tests/test_old.py": "0" * 64}}}}), encoding="utf-8")
+            self.assertEqual({}, self.run_hook(project, "Stop", transcript_path=transcript))
 
     def test_prose_check_reads_glossary_terms_and_avoid_lists_with_scope(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -616,160 +569,22 @@ class ScriptBehaviorTests(unittest.TestCase):
             self.assertNotIn("decision", first)
             self.assertEqual({}, self.run_hook(project, "Stop", transcript_path=transcript))
 
-    def test_first_stop_reports_session_test_changes_but_not_earlier_edits(self):
-        git = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com"]
-        with tempfile.TemporaryDirectory() as directory:
-            project = Path(directory) / "main"
-            (project / "tests").mkdir(parents=True)
-            for name in ("edited", "deleted", "committed", "kept"):
-                (project / f"tests/test_{name}.py").write_text("before = 1\n")
-            self.hook_fixture(project, "tool")
-            # Uncommitted work left by someone else before this session starts.
-            (project / "tests/test_kept.py").write_text("earlier = 2\n")
-            (project / "tests/test_left.py").write_text("earlier = 2\n")
-            time.sleep(1.1)
-            started = {"timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
-            delete_call = {"type": "assistant", "cwd": str(project), "message": {"content": [
-                {"type": "tool_use", "name": "Bash", "input": {"command": "rm tests/test_deleted.py"}}]}}
-            transcript = Path(directory) / "session.jsonl"
-            transcript.write_text(json.dumps(started) + "\n" + json.dumps(delete_call) + "\n")
-            time.sleep(1.1)
-            (project / "tests/test_edited.py").write_text("after = 3\n")
-            (project / "tests/test_deleted.py").unlink()
-            (project / "tests/test_committed.py").write_text("after = 3\n")
-            subprocess.run([*git, "commit", "-qm", "session", "tests/test_committed.py"], cwd=project, check=True)
-            first = self.run_hook(project, "Stop", transcript_path=str(transcript))
-            self.assertEqual("PSE: tests changed tests/test_committed.py, tests/test_edited.py; "
-                             "deleted tests/test_deleted.py.", first["systemMessage"])
-            self.assertEqual({}, self.run_hook(project, "Stop", transcript_path=str(transcript)))
-
-    def test_first_stop_ignores_presession_deletion_when_unrelated_file_is_created_in_same_dir(self):
-        with tempfile.TemporaryDirectory() as directory:
-            project = Path(directory) / "main"
-            project.mkdir()
-            (project / "test_old.py").write_text("old = 1\n")
-            (project / "test_removed_now.py").write_text("now = 1\n")
-            self.hook_fixture(project, "tool")
-            # Tracked test deleted BEFORE session start.
-            (project / "test_old.py").unlink()
-            time.sleep(0.05)
-            from datetime import datetime, timezone
-            started = {"timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")}
-            transcript = Path(directory) / "session.jsonl"
-            write_readme = {"type": "assistant", "cwd": str(project), "message": {"content": [
-                {"type": "tool_use", "name": "Write", "input": {"file_path": str(project / "README.md"), "content": "notes\n"}}]}}
-            transcript.write_text(json.dumps(started) + "\n" + json.dumps(write_readme) + "\n")
-            time.sleep(0.05)
-            # Creating README.md bumps the directory mtime, but must not attribute test_old.py deletion.
-            (project / "README.md").write_text("notes\n")
-            first = self.run_hook(project, "Stop", session_id="pre-del-1", transcript_path=str(transcript))
-            self.assertEqual({}, first)
-
-            # Deleting a test during the session alongside README.md is still reported.
-            remove_call = {"type": "assistant", "cwd": str(project), "message": {"content": [
-                {"type": "tool_use", "name": "Bash", "input": {"command": "rm test_removed_now.py"}}]}}
-            transcript.write_text(json.dumps(started) + "\n" + json.dumps(write_readme) + "\n" + json.dumps(remove_call) + "\n")
-            (project / "test_removed_now.py").unlink()
-            second = self.run_hook(project, "Stop", session_id="pre-del-2", transcript_path=str(transcript))
-            self.assertEqual({"systemMessage": "PSE: tests deleted test_removed_now.py."}, second)
-
-    def test_first_stop_ignores_unrelated_rm_build_but_catches_moved_tests_directory(self):
-        from datetime import datetime, timezone
-        with tempfile.TemporaryDirectory() as directory:
-            project = Path(directory) / "main"
-            (project / "tests").mkdir(parents=True)
-            (project / "test_old.py").write_text("old = 1\n")
-            (project / "tests/test_alpha.py").write_text("alpha = 1\n")
-            self.hook_fixture(project, "tool")
-            # Tracked root test deleted BEFORE session start.
-            (project / "test_old.py").unlink()
-            time.sleep(0.05)
-            started = {"timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")}
-            transcript = Path(directory) / "session.jsonl"
-            write_readme = {"type": "assistant", "cwd": str(project), "message": {"content": [
-                {"type": "tool_use", "name": "Write", "input": {"file_path": str(project / "README.md"), "content": "notes\n"}}]}}
-            rm_build = {"type": "assistant", "cwd": str(project), "message": {"content": [
-                {"type": "tool_use", "name": "Bash", "input": {"command": "rm -rf build"}}]}}
-            transcript.write_text("\n".join(json.dumps(r) for r in (started, write_readme, rm_build)) + "\n")
-            time.sleep(0.05)
-            (project / "README.md").write_text("notes\n")
-            unrelated = self.run_hook(project, "Stop", session_id="rm-build", transcript_path=str(transcript))
-            self.assertEqual({}, unrelated)
-
-            # Moving the whole tests directory during the session must report the deleted test path.
-            for mode, command in (("mv", "mv tests tests_new"), ("git-mv", "git mv tests tests_new")):
-                with self.subTest(mode=mode):
-                    move_repo = Path(directory) / f"repo-{mode}"
-                    (move_repo / "tests").mkdir(parents=True)
-                    (move_repo / "tests/test_alpha.py").write_text("alpha = 1\n")
-                    self.hook_fixture(move_repo, "tool")
-                    time.sleep(0.05)
-                    move_started = {"timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")}
-                    move_call = {"type": "assistant", "cwd": str(move_repo), "message": {"content": [
-                        {"type": "tool_use", "name": "Bash", "input": {"command": command}}]}}
-                    move_transcript = Path(directory) / f"session-{mode}.jsonl"
-                    move_transcript.write_text(json.dumps(move_started) + "\n" + json.dumps(move_call) + "\n")
-                    time.sleep(0.05)
-                    if mode == "mv":
-                        (move_repo / "tests").rename(move_repo / "tests_new")
-                    else:
-                        subprocess.run(["git", "mv", "tests", "tests_new"], cwd=move_repo, check=True)
-                    moved = self.run_hook(move_repo, "Stop", session_id=f"move-{mode}", transcript_path=str(move_transcript))
-                    self.assertIn("deleted tests/test_alpha.py", moved.get("systemMessage", ""))
-
-    def test_first_stop_keeps_subsecond_timestamp_precision(self):
-        from datetime import datetime, timezone
-        with tempfile.TemporaryDirectory() as directory:
-            project = Path(directory) / "main"
-            (project / "tests").mkdir(parents=True)
-            self.hook_fixture(project, "tool")
-            before = project / "tests/test_before.py"
-            before.write_text("before = 1\n")
-            ctime = before.lstat().st_ctime
-            # Ensure ctime and start_ts fall inside the same integer second so int() truncation would misclassify.
-            if ctime - int(ctime) > 0.75:
-                time.sleep(1.05 - (ctime - int(ctime)))
-                before.write_text("before = 2\n")
-                ctime = before.lstat().st_ctime
-            start_ts = ctime + 0.05
-            self.assertEqual(int(ctime), int(start_ts))
-            started = {"timestamp": datetime.fromtimestamp(start_ts, timezone.utc).isoformat().replace("+00:00", "Z")}
-            transcript = Path(directory) / "session.jsonl"
-            transcript.write_text(json.dumps(started) + "\n")
-            self.assertEqual({}, self.run_hook(project, "Stop", session_id="subsec-1", transcript_path=str(transcript)))
-
-            time.sleep(0.08)
-            (project / "tests/test_after.py").write_text("after = 1\n")
-            self.assertEqual({"systemMessage": "PSE: tests added tests/test_after.py."},
-                             self.run_hook(project, "Stop", session_id="subsec-2", transcript_path=str(transcript)))
-
-    def test_session_without_a_start_time_reports_only_later_test_changes(self):
-        with tempfile.TemporaryDirectory() as directory:
-            project = Path(directory)
-            self.hook_fixture(project, "tool")
-            (project / "tests").mkdir()
-            (project / "tests/test_left.py").write_text("earlier = 1\n")
-            first = self.run_hook(project, "Stop")["systemMessage"]
-            self.assertIn("no session start time", first)
-            self.assertIn("could not read this session's transcript", first)
-            self.assertNotIn("test_left", first)
-            (project / "tests/test_new.py").write_text("later = 1\n")
-            self.assertEqual("PSE: tests added tests/test_new.py.", self.run_hook(project, "Stop")["systemMessage"])
-
     def test_nested_pse_and_non_pse_paths_keep_project_discovery(self):
         with tempfile.TemporaryDirectory() as directory:
             repository = Path(directory)
             nested = repository / "nested"
             self.hook_fixture(nested, "analysis")
-            subprocess.run(["git", "init", "-q", "-b", "main"], cwd=repository, check=True)
             shutil.rmtree(nested / ".git")
-            transcript = str(self.write_claude_transcript(repository / "session.jsonl", nested, []))
+            self.git_fixture(repository)
             other = repository / "other"
             for folder in (nested, other):
-                (folder / "tests").mkdir(parents=True)
-                (folder / "tests/test_balance.py").write_text("x = 1\n")
-            self.assertEqual({"systemMessage": "PSE: tests added nested/tests/test_balance.py."},
-                             self.run_hook(nested, "Stop", transcript_path=transcript))
+                (folder / "analyses").mkdir(parents=True)
+                (folder / "analyses/notes.md").write_text("The schema changed.\n")
+            transcript = str(self.write_claude_transcript(
+                repository / "session.jsonl", nested, [folder / "analyses/notes.md" for folder in (nested, other)]))
+            blocked = self.run_hook(nested, "Stop", transcript_path=transcript)
+            self.assertEqual("block", blocked.get("decision"))
+            self.assertIn("analyses/notes.md", blocked["reason"])
             self.assertEqual({}, self.run_hook(other, "Stop", transcript_path=transcript))
 
     def test_hook_diagnose_reports_managed_protocol_and_unverified_host_execution(self):

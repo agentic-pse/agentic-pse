@@ -101,18 +101,19 @@ Antigravity documents no separate trust step for hooks. A changed installed runt
 requires the explicit `--replace-runtime` guard.
 
 The hook registers only `Stop`. It checks terminology on scientific prose this
-conversation wrote and reports test-file changes. It reads the conversation's
-transcript for the start time and the files the agent wrote, and takes the
-starting content from Git. Antigravity's Stop result can only let the agent stop
-or continue it with a reason, so:
+conversation wrote, gives advisories on other prose and reader-facing
+identifiers, and notes an unconfirmed repository role once. It reads the
+conversation's transcript for the start time and the files the agent wrote, and
+takes the starting content from Git. Antigravity's Stop result can only let the
+agent stop or continue it with a reason, so:
 
 - prose that must be fixed continues the agent with the findings;
-- a test-file change, an unreadable transcript, or an unconfirmed repository
-  role continues it once to state the report in its final reply;
+- an unreadable transcript or an unconfirmed repository role continues it once
+  per conversation to state the notice in its final reply;
 - other advisories accompany those messages and otherwise go to the hook's
   standard error; and
 - the hook continues a turn at most once, and never after a cancelled or failed
-  run. A test-file report held back for that reason appears at the next turn.
+  run. A notice held back for that reason appears at the next turn.
 
 The CLI keeps a complete `transcript_full.jsonl` beside the shortened
 `transcript.jsonl` that it names to hooks; the hook prefers the complete one.
@@ -121,6 +122,7 @@ not attributed to the conversation that started them.
 
 Plugin discovery, registration, enabled state, and observed hook execution are
 separate claims; installed files do not prove observed execution. For the exact
-fresh-session check, open a new conversation in the repository, have the agent
-add a harmless test file, and finish the turn: the final reply includes
-`PSE: tests added <path>.`
+fresh-session check, open a new conversation in the repository, then have the
+agent write `The schema changed.` to `docs/scientific/hook-check.md` and finish
+its turn: the hook returns the agent to work with `avoid 'schema'`. Delete the
+file afterwards.

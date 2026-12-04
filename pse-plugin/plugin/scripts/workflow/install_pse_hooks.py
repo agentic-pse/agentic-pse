@@ -588,8 +588,9 @@ def diagnose(path: Path, home: Path, agent: str, *, respect_env: bool = True) ->
         "claude": "Fresh Claude Code check: open a new session in this repository, run /hooks, confirm the PSE Stop hook is listed",
         "antigravity": "Fresh Antigravity check: open a new conversation in this repository",
     }[agent]
-    fresh_session_check = (f"{opened}, then have the agent add a harmless test file and finish its turn. The Stop hook "
-                           "reports `PSE: tests added <path>.`")
+    fresh_session_check = (f"{opened}, then have the agent write `The schema changed.` to "
+                           "docs/scientific/hook-check.md and finish its turn. The Stop hook returns the agent to work "
+                           "with \"avoid 'schema'\"; delete the file afterwards.")
     trust = {"codex_hook_trust": codex_trust_report(root, home, user_dir=user_dir)} if agent == "codex" else {}
     return {**trust, "agent": agent, "project": str(root), "configuration": str(target),
             "configuration_current": current, "configuration_sources": sources,

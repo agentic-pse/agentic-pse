@@ -116,13 +116,13 @@ recognized PSE registrations, keeps each handler's `statusMessage`, remains
 safe to repeat, and registers only `Stop`. Installing or removing also drops the
 `SessionStart`, `SubagentStart`, and `UserPromptSubmit` entries of earlier
 versions. At Stop, the hook checks terminology on
-scientific prose this session wrote, reports advisories on other prose edits,
-and reports test-file changes. It dates the session from its transcript and
-compares against what Git held then, so no session-start hook is needed. A changed installed runtime requires
+scientific prose this session wrote, reports advisories on other prose edits and
+reader-facing identifiers, and notes an unconfirmed repository role once. It
+dates the session from its transcript and compares against what Git held then, so no session-start hook is needed. A changed installed runtime requires
 the explicit `--replace-runtime` guard. Plugin discovery, native registration,
 enabled state, active-session loading, trust, and observed hook execution are
 separate claims; installed files and registrations do not prove host trust or
 observed execution. For the exact fresh-session check, open a new Claude Code
 session in the repository, confirm `/hooks` lists the PSE Stop hook, then have
-the agent add a harmless test file and finish its turn: the hook reports
-`PSE: tests added <path>.`
+the agent write `The schema changed.` to `docs/scientific/hook-check.md` and finish its turn: the hook returns the agent
+to work with `avoid 'schema'`. Delete the file afterwards.

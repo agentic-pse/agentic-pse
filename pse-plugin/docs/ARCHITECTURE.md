@@ -132,8 +132,10 @@ Git, Bash, and `ripgrep`:
   `<!-- PSE:BEGIN PROTOCOL -->` section in root `AGENTS.md`.
 - `plugin/scripts/workflow/install_pse_hooks.py` and `pse-test-gate.py`:
   one optional, user-approved Stop hook for Claude Code, Codex, and Antigravity
-  that blocks on banned terminology in session-written scientific prose and
-  reports test-file edits. It dates the session from the host's transcript and
+  that blocks on banned terminology in session-written scientific prose, gives
+  advisories on other prose and reader-facing identifiers, and notes an
+  unconfirmed repository role once. Test changes are audited in Build and
+  Review, not by the hook. It dates the session from the host's transcript and
   reads the starting state from Git, so nothing runs at session entry. The hook
   stays silent outside repositories containing `docs/scientific/CONTEXT.md`.
 
