@@ -774,6 +774,45 @@ class SetupReconciliationTests(unittest.TestCase):
         self.assertEqual(current_agents + fenced_notes, refreshed)
         self.assertIn("alpha = 1\n\n\nbeta = 2\n", refreshed)
 
+    def test_legacy_cse_block_is_replaced_in_place_by_refresh_and_reconcile(self):
+        self._init_git_repo()
+        self.assertEqual(
+            0,
+            self.approve("--agent-role", ROLE, "--responsibilities", DUTIES, "--source-data-adoption", "zotero").returncode,
+        )
+        block = self.block(self.agents())
+        self.assertIn(ADOPTION_POINTER, block)
+        intro = "# My project\n\nRead the build notes first.\n\n"
+        notes = (
+            "## Investigator notes\n\n"
+            "The retired `CSE execution mode: direct.` paragraph is explained here.\n\n"
+            "```python\nalpha = 1\n\n\nbeta = 2\n```\n"
+        )
+        legacy_block = block.replace("PSE", "CSE").replace("pse:", "cse:")
+        legacy = f"{intro}{legacy_block}\n\nCSE execution mode: baton.\n\n{notes}"
+        path = self.repo / "AGENTS.md"
+        path.write_text(legacy, encoding="utf-8")
+        self._git_commit_all("seed legacy CSE block")
+        self.assertIn("Managed PSE Protocol block: stale", self.check().stdout)
+
+        for mode in (("--refresh",), ("--reconcile", "--role", "analysis")):
+            with self.subTest(mode=mode[0]):
+                path.write_text(legacy, encoding="utf-8")
+                preview = run("--repo", str(self.repo), *mode, cwd=self.repo)
+                self.assertEqual(0, preview.returncode, preview.stderr)
+                self.assertEqual(legacy, self.agents())
+                applied = run("--repo", str(self.repo), *mode, "--approve", cwd=self.repo)
+                self.assertEqual(0, applied.returncode, applied.stderr)
+                self.assertEqual(f"{intro}{block}\n\n{notes}", self.agents())
+                self.assertEqual(0, self.check().returncode)
+
+        for broken in (f"{legacy}\n{block}\n", legacy.replace("CSE:END", "PSE:END")):
+            path.write_text(broken, encoding="utf-8")
+            refused = self.approve()
+            self.assertEqual(1, refused.returncode)
+            self.assertIn("duplicate or unmatched", refused.stderr)
+            self.assertEqual(broken, self.agents())
+
 
 if __name__ == "__main__":
     unittest.main()

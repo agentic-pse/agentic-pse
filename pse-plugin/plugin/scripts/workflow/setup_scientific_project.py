@@ -31,6 +31,8 @@ ASSETS = ROOT / "assets" / "workflow" / "project"
 PROTOCOL_TEMPLATE = ROOT / "assets" / "workflow" / "protocol.md"
 SKILL_ROUTING = ROOT / "assets" / "workflow" / "skill-routing.txt"
 BLOCK_BEGIN, BLOCK_END = "<!-- PSE:BEGIN PROTOCOL -->", "<!-- PSE:END PROTOCOL -->"
+# CSE is the plugin's former name; its blocks are replaced in place.
+BLOCK_MARKER = re.compile(r"<!-- (PSE|CSE):(BEGIN|END) PROTOCOL -->")
 AGENT_ROLE_SECTION = re.compile(r"(?ms)^## Agent role[ \t]*\n.*?(?=^#{1,2}[ \t]|\Z)")
 ADOPTION_SECTION = re.compile(r"(?ms)^## Source/data adoption[ \t]*\n.*?(?=^#{1,2}[ \t]|\Z)")
 ADOPTION_DECL = re.compile(r"(?mi)^source/data adoption:[ \t]*(none|zotero|project-data)[ \t]*$")
@@ -41,8 +43,8 @@ LEGACY_POINTER_RE = re.compile(
 )
 RETIRED_ORCHESTRATION_PATTERNS = (
     re.compile(
-        r"(?im)(?:(?:\A|(?<=\n\n))[ \t]*pse execution mode:[ \t]*[a-z-]+\.?[ \t]*(?:\n[ \t]*\n|\n|\Z)"
-        r"|^[ \t]*pse execution mode:[ \t]*[a-z-]+\.?[ \t]*(?:\n|\Z))"
+        r"(?im)(?:(?:\A|(?<=\n\n))[ \t]*[pc]se execution mode:[ \t]*[a-z-]+\.?[ \t]*(?:\n[ \t]*\n|\n|\Z)"
+        r"|^[ \t]*[pc]se execution mode:[ \t]*[a-z-]+\.?[ \t]*(?:\n|\Z))"
     ),
     re.compile(
         r"(?im)(?:\A|(?<=\n\n))[ \t]*use\s+native\s+host\s+delegation\s+for\s+bounded\s+independent\s+work\s+when\s+useful\.\s+"
@@ -148,17 +150,13 @@ def render_protocol(repository_role_value: str, agent_role_value: str, responsib
 
 
 def managed_block(text: str) -> tuple[str | None, str]:
-    """Return (existing block or None, status) where status is missing|present|malformed."""
-    begins = list(re.finditer(re.escape(BLOCK_BEGIN), text))
-    ends = list(re.finditer(re.escape(BLOCK_END), text))
-    if not begins and not ends:
+    """Return (existing PSE or legacy CSE block or None, status) where status is missing|present|malformed."""
+    markers = list(BLOCK_MARKER.finditer(text))
+    if not markers:
         return None, "missing"
-    if len(begins) != 1 or len(ends) != 1:
+    if [m.groups() for m in markers] not in ([(name, "BEGIN"), (name, "END")] for name in ("PSE", "CSE")):
         return None, "malformed"
-    begin, end = begins[0], ends[0]
-    if end.start() < begin.end():
-        return None, "malformed"
-    return text[begin.start():end.end()], "present"
+    return text[markers[0].start():markers[1].end()], "present"
 
 
 def strip_retired_orchestration(text: str) -> str:
