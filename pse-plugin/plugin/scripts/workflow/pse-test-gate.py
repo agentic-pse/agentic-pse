@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Check scientific prose and report test changes when an agent stops."""
+"""Check scientific prose when an agent stops.
+
+The file name predates this scope; installed registrations and Codex trust entries refer to it.
+"""
 
 from __future__ import annotations
 
 from datetime import datetime
-import fnmatch
 import hashlib
 import json
 import os
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 import re
 import subprocess
 import sys
@@ -21,7 +23,6 @@ from check_prose import IDENTIFIER_SUFFIXES, identifier_warnings, violations
 # Registrations from earlier versions may still name these events. They must stay silent successes:
 # a nonzero exit at UserPromptSubmit would block the user's prompt.
 RETIRED_EVENTS = {"SessionStart", "SubagentStart", "UserPromptSubmit"}
-TEST_PARTS = {"test", "tests", "testing"}
 MAX_INPUT_BYTES = 1024 * 1024
 SCHEMA_VERSION = 6
 ROLE_CORRECTION = ("Repository role is not confirmed in docs/scientific/CONTEXT.md; ask the investigator to run "
@@ -30,12 +31,6 @@ CLAUDE_WRITE_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 ANTIGRAVITY_WRITE_TOOLS = {"write_file", "edit_file", "write_to_file", "replace_file_content",
                            "multi_replace_file_content"}
 PATCH_TARGET = re.compile(r"\*\*\* (?:Add File|Update File|Move to): (.+?)(?:\\n|\n|$)")
-PATCH_DELETE = re.compile(r"\*\*\* Delete File: (.+?)(?:\\n|\n|$)")
-PATCH_MOVE_FROM = re.compile(r"\*\*\* Update File: (.+?)(?:\\n|\n)\*\*\* Move to: ")
-DELETE_COMMAND = re.compile(r"\b(?:rm|unlink|mv|rmdir|git\s+(?:rm|mv|clean|checkout|restore|reset)|rmtree|remove)\b")
-DIR_DELETE_COMMAND = re.compile(
-    r"(?:^|\s)-[a-zA-Z]*[rR]|--recursive|[*?\[]|\b(?:mv|rmdir|rmtree|git\s+(?:mv|clean|checkout|restore|reset))\b"
-)
 PROSE_PATH = r"([^\s'\"\\<>|;&()]+\.(?:md|qmd|tex|py|pptx))\b"
 SHELL_TARGET = re.compile(r"(?:>>?|\btee(?:\s+-a)?)\s*['\"]?" + PROSE_PATH)
 IN_PLACE = re.compile(r"\b(?:sed|perl)\s+(?:-\S+\s+)*-\w*i")
@@ -125,14 +120,6 @@ def state_path(event: dict[str, object], repository: Path, project: Path) -> Pat
     return Path(common.decode(errors="surrogateescape").strip()) / "pse-test-advisory" / name
 
 
-def is_test_path(path: str) -> bool:
-    item = PurePosixPath(path)
-    parts = {part.casefold() for part in item.parts[:-1]}
-    name = item.name.casefold()
-    suffix = item.suffix.casefold()
-    return bool(parts & TEST_PARTS or name.startswith("test_") or name.endswith(f"_test{suffix}"))
-
-
 def is_scientific_prose(path: Path, project: Path) -> bool:
     """Return True for scientific/manuscript prose (.tex, .qmd, docs/scientific/**/*.md, analyses/**/*.md)."""
     suffix = path.suffix.lower()
@@ -145,80 +132,6 @@ def is_scientific_prose(path: Path, project: Path) -> bool:
             return False
         return relative.startswith(("docs/scientific/", "analyses/"))
     return False
-
-
-def file_record(path: Path) -> str:
-    raw = os.readlink(path).encode(errors="surrogateescape") if path.is_symlink() else path.read_bytes()
-    return hashlib.sha256(raw).hexdigest()
-
-
-def blob_sha256(repository: Path, reference: str | None, relative: str) -> str | None:
-    if not reference:
-        return None
-    try:
-        raw = git(repository, "cat-file", "blob", f"{reference}:{relative}")
-    except HookError:
-        return None
-    return hashlib.sha256(raw).hexdigest()
-
-
-def dirty_tests(repository: Path, project: Path) -> dict[str, str | None]:
-    """Hash only changed or untracked test files reported by git status."""
-    scope = project.relative_to(repository).as_posix() or "."
-    raw = git(repository, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--", scope)
-    tokens = raw.split(b"\0")
-    candidates: set[str] = set()
-    index = 0
-    while index < len(tokens):
-        entry = tokens[index]
-        index += 1
-        if len(entry) < 4:
-            continue
-        xy = entry[:2].decode("ascii", errors="replace")
-        candidates.add(entry[3:].decode(errors="surrogateescape"))
-        if ("R" in xy or "C" in xy) and index < len(tokens):
-            if tokens[index]:
-                candidates.add(tokens[index].decode(errors="surrogateescape"))
-            index += 1
-    records: dict[str, str | None] = {}
-    for repository_relative in sorted(candidates):
-        path = repository / repository_relative
-        try:
-            project_relative = path.relative_to(project).as_posix()
-        except ValueError:
-            continue
-        if is_test_path(project_relative):
-            records[repository_relative] = file_record(path) if (path.is_symlink() or path.is_file()) else None
-    return records
-
-
-def test_paths_between(repository: Path, project: Path, old_head: str | None, new_head: str | None) -> set[str]:
-    if old_head == new_head:
-        return set()
-    scope = project.relative_to(repository).as_posix() or "."
-    raw_items: list[bytes] = []
-    if old_head and new_head:
-        try:
-            raw_items = git(repository, "diff", "--no-renames", "--name-only", "-z", old_head, new_head, "--", scope).split(b"\0")
-        except HookError:
-            raw_items = git(repository, "ls-tree", "-r", "--name-only", "-z", new_head, "--", scope).split(b"\0")
-    elif active := (new_head or old_head):
-        try:
-            raw_items = git(repository, "ls-tree", "-r", "--name-only", "-z", active, "--", scope).split(b"\0")
-        except HookError:
-            raw_items = []
-    found: set[str] = set()
-    for item in raw_items:
-        if not item:
-            continue
-        repository_relative = item.decode(errors="surrogateescape")
-        try:
-            project_relative = (repository / repository_relative).relative_to(project).as_posix()
-        except ValueError:
-            continue
-        if is_test_path(project_relative):
-            found.add(repository_relative)
-    return found
 
 
 def checkouts(repository: Path) -> list[tuple[Path, str | None]]:
@@ -343,10 +256,9 @@ def session_started(transcript: Path | None) -> float | None:
     return None
 
 
-def antigravity_calls(calls: list, cwd: str) -> tuple[set[Path], list[str]]:
-    """Files written and shell commands run by one Antigravity record's `tool_calls`."""
+def antigravity_writes(calls: list, cwd: str) -> set[Path]:
+    """Files written by one Antigravity record's `tool_calls`."""
     written: set[Path] = set()
-    commands: list[str] = []
     for call in calls:
         if not isinstance(call, dict) or not isinstance(call.get("args"), dict):
             continue
@@ -364,23 +276,19 @@ def antigravity_calls(calls: list, cwd: str) -> tuple[set[Path], list[str]]:
                 written.add(Path(base, target).resolve())
         elif call.get("name") == "run_command" and "CommandLine" in arguments:
             written |= shell_writes(arguments["CommandLine"], base)
-            commands.append(arguments["CommandLine"])
-    return written, commands
+    return written
 
 
-def session_activity(event: dict[str, object], main: Path) -> tuple[set[Path], set[Path], list[str]] | None:
-    """Files written, paths explicitly deleted/moved, and shell commands from this session's transcript.
+def session_writes(event: dict[str, object], main: Path) -> set[Path] | None:
+    """Files this session's transcript shows it wrote, or None when the transcript is unreadable.
 
-    Returns None when the transcript is unreadable. Claude Code records Edit, Write, MultiEdit,
-    NotebookEdit, and Bash inputs (subagent transcripts sit beside the session's); Codex records
-    apply_patch headers and shell calls in tool-call inputs; Antigravity records write, edit, and
-    run_command calls under `tool_calls`. Relative paths resolve against the call's workdir or the
-    turn's cwd, after one leading `cd`.
+    Claude Code records Edit, Write, MultiEdit, NotebookEdit, and Bash inputs (subagent transcripts
+    sit beside the session's); Codex records apply_patch headers and shell calls in tool-call inputs;
+    Antigravity records write, edit, and run_command calls under `tool_calls`. Relative paths resolve
+    against the call's workdir or the turn's cwd, after one leading `cd`.
     """
     # ponytail: prose written by scripts, cp, or mv, or through a relative path after a later cd, escapes the check.
     written: set[Path] = set()
-    deleted: set[Path] = set()
-    commands: list[str] = []
     cwd = str(event.get("cwd") or "")
     try:
         for source in (main, *sorted(main.with_suffix("").glob("subagents/*.jsonl"))):
@@ -397,9 +305,7 @@ def session_activity(event: dict[str, object], main: Path) -> tuple[set[Path], s
                         continue
                     message, payload = record.get("message"), record.get("payload")
                     if isinstance(record.get("tool_calls"), list):
-                        ag_written, ag_commands = antigravity_calls(record["tool_calls"], cwd)
-                        written |= ag_written
-                        commands += ag_commands
+                        written |= antigravity_writes(record["tool_calls"], cwd)
                     elif record.get("type") == "assistant" and isinstance(message, dict) and isinstance(message.get("content"), list):
                         for item in message["content"]:
                             if not isinstance(item, dict) or item.get("type") != "tool_use":
@@ -412,7 +318,6 @@ def session_activity(event: dict[str, object], main: Path) -> tuple[set[Path], s
                                         written.add(Path(base, tool_input[key]).resolve())
                             elif item.get("name") == "Bash" and isinstance(tool_input.get("command"), str):
                                 written |= shell_writes(tool_input["command"], base)
-                                commands.append(tool_input["command"])
                     elif not isinstance(payload, dict):
                         continue
                     elif record.get("type") in {"session_meta", "turn_context"}:
@@ -422,56 +327,10 @@ def session_activity(event: dict[str, object], main: Path) -> tuple[set[Path], s
                         workdir = match[1] if (match := WORKDIR.search(call)) else cwd
                         for target in PATCH_TARGET.findall(call):
                             written.add(Path(workdir, target.strip().rstrip("\\\"'")).resolve())
-                        for pattern in (PATCH_DELETE, PATCH_MOVE_FROM):
-                            for target in pattern.findall(call):
-                                deleted.add(Path(workdir, target.strip().rstrip("\\\"'")).resolve())
                         written |= shell_writes(call, workdir)
-                        if "*** Begin Patch" not in call and payload.get("name") not in {"apply_patch", "read_file", "view_image"}:
-                            commands.append(call)
     except OSError:
         return None
-    return written, deleted, commands
-
-
-def deleted_by_session(path: Path, relative: str, deleted_paths: set[Path], shell_commands: list[str]) -> bool:
-    """Whether transcript tool calls give evidence that this session deleted or moved `path`."""
-    if path.resolve() in deleted_paths:
-        return True
-    name = path.name
-    parents = PurePosixPath(relative).parts[:-1]
-    name_patterns = tuple(re.compile(rf"(?<![\w.-]){re.escape(token)}(?![\w.-])") for token in {relative, name})
-    parent_patterns = tuple(
-        re.compile(rf"(?<![\w.-]){re.escape(part)}(?:/(?:[*?\[]|(?![\w.-]))|(?![\w./-]))")
-        for part in parents
-    )
-    for command in shell_commands:
-        if not DELETE_COMMAND.search(command):
-            continue
-        if any(pattern.search(command) for pattern in name_patterns):
-            return True
-        if parent_patterns and DIR_DELETE_COMMAND.search(command) and any(
-            pattern.search(command) for pattern in parent_patterns
-        ):
-            return True
-        for token in re.findall(r"[^\s'\"\\<>|;&()]+", command):
-            cleaned = token[2:] if token.startswith("./") else token
-            if any(ch in cleaned for ch in "*?[") and (
-                fnmatch.fnmatch(relative, cleaned) or (not parents and fnmatch.fnmatch(name, cleaned))
-            ):
-                return True
-    return False
-
-
-def staged_deletion_before(repository: Path, relative: str, since: float) -> bool:
-    """True when `relative` is absent from the Git index and the index predates `since`."""
-    try:
-        index_path = Path(git(repository, "rev-parse", "--path-format=absolute", "--git-path", "index")
-                          .decode(errors="surrogateescape").strip())
-        if not index_path.is_file() or index_path.lstat().st_ctime >= since:
-            return False
-        return not git(repository, "ls-files", "--", relative)
-    except (HookError, OSError):
-        return False
+    return written
 
 
 def save(path: Path, value: dict[str, object]) -> None:
@@ -481,80 +340,23 @@ def save(path: Path, value: dict[str, object]) -> None:
     temporary.replace(path)
 
 
-def load_state(path: Path, transcript: Path | None) -> tuple[dict, bool]:
-    """The session's state, and whether its start time is known."""
+def load_state(path: Path, transcript: Path | None) -> dict:
+    """The session's start time and the notices it has already shown."""
     try:
         state = json.loads(path.read_text(encoding="utf-8"))
         since_value = state.get("since") if isinstance(state, dict) else None
         if (isinstance(state, dict) and state.get("schema_version") == SCHEMA_VERSION
-                and isinstance(since_value, (int, float)) and not isinstance(since_value, bool)
-                and isinstance(state.get("tests"), dict)):
-            return state, True
+                and isinstance(since_value, (int, float)) and not isinstance(since_value, bool)):
+            return state
     except (OSError, ValueError):
         pass
     since = session_started(transcript)
-    # Without a start time, everything already on disk predates the checks.
-    return {"schema_version": SCHEMA_VERSION, "since": since if since is not None else time.time() + 1.0, "tests": {}}, since is not None
-
-
-def test_baseline(
-    repository: Path,
-    project: Path,
-    since: float,
-    deletions: tuple[set[Path], list[str]] | None = None,
-) -> dict[str, object]:
-    """This checkout's tests as the session found them: its commit then, and edits older than the session."""
-    dirty = {}
-    deleted_paths, shell_commands = deletions or (set(), [])
-    for relative, record in dirty_tests(repository, project).items():
-        path = repository / relative
-        if os.path.lexists(path):
-            if path.lstat().st_ctime < since:
-                dirty[relative] = record
-            continue
-        # A missing test has no inode of its own: directory mtime alone is bumped by unrelated file writes,
-        # so require both a post-start directory change and session deletion evidence to attribute it.
-        existing = next(item for item in (path, *path.parents) if os.path.lexists(item))
-        if (existing.lstat().st_ctime < since
-                or staged_deletion_before(repository, relative, since)
-                or not deleted_by_session(path, relative, deleted_paths, shell_commands)):
-            dirty[relative] = record
-    return {"head": head_at(repository, since), "dirty": dirty}
-
-
-def test_changes(
-    state: dict,
-    repository: Path,
-    project: Path,
-    deletions: tuple[set[Path], list[str]] | None = None,
-) -> str:
-    """Test files changed in this checkout since the last report, named once; the snapshot then advances."""
-    # ponytail: another session's test edits in the same checkout are reported here too.
-    baseline = state["tests"].get(str(repository)) or test_baseline(repository, project, state["since"], deletions)
-    current = {"head": commit(repository, "HEAD"), "dirty": dirty_tests(repository, project)}
-    state["tests"][str(repository)] = current
-    old_head, old_dirty = baseline.get("head"), baseline["dirty"]
-    new_head, new_dirty = current["head"], current["dirty"]
-    candidates = set(old_dirty) | set(new_dirty) | test_paths_between(repository, project, old_head, new_head)
-    if not candidates:
-        return ""
-    added, changed, deleted = [], [], []
-    for path in sorted(candidates):
-        before = old_dirty[path] if path in old_dirty else blob_sha256(repository, old_head, path)
-        after = new_dirty[path] if path in new_dirty else blob_sha256(repository, new_head, path)
-        if before is None and after is not None:
-            added.append(path)
-        elif before is not None and after is None:
-            deleted.append(path)
-        elif before != after:
-            changed.append(path)
-    groups = {"added": added, "changed": changed, "deleted": deleted}
-    parts = [f"{kind} {', '.join(paths)}" for kind, paths in groups.items() if paths]
-    return f"PSE: tests {'; '.join(parts)}." if parts else ""
+    # Without a start time, everything already committed predates the check.
+    return {"schema_version": SCHEMA_VERSION, "since": since if since is not None else time.time() + 1.0}
 
 
 def check(event: dict[str, object]) -> tuple[list[str], list[str], list[str]]:
-    """Prose that must be fixed, reports the reader must see, and advisories."""
+    """Prose that must be fixed, one-time notices the reader must see, and advisories."""
     failures: list[str] = []
     reports: list[str] = []
     advisories: list[str] = []
@@ -564,18 +366,12 @@ def check(event: dict[str, object]) -> tuple[list[str], list[str], list[str]]:
     repository, project, scientific_context = found
     transcript = transcript_file(event)
     path = state_path(event, repository, project)
-    state, dated = load_state(path, transcript)
-    if not dated:
-        advisories.append("PSE found no session start time, so it reports test changes from now on.")
+    state = load_state(path, transcript)
     if repository_role(scientific_context) is None and not state.get("role_noted"):
         reports.append(ROLE_CORRECTION)
         state["role_noted"] = True
-    deletions: tuple[set[Path], list[str]] | None = None
     try:
-        activity = session_activity(event, transcript) if transcript else None
-        written = activity[0] if activity is not None else None
-        if activity is not None:
-            deletions = (activity[1], activity[2])
+        written = session_writes(event, transcript) if transcript else None
         if written is None and not state.get("transcript_noted"):
             reports.append("PSE could not read this session's transcript, so it skips the prose check until it can, "
                            "to avoid attributing other sessions' edits.")
@@ -600,13 +396,11 @@ def check(event: dict[str, object]) -> tuple[list[str], list[str], list[str]]:
     except (OSError, UnicodeError, ValueError, HookError, subprocess.TimeoutExpired) as exc:
         failures = []
         advisories.append(f"PSE prose check did not run: {exc}")
-    try:
-        if report := test_changes(state, repository, project, deletions):
-            reports.append(report)
-        if event.get("can_continue", True):  # otherwise nothing is delivered now; the next turn reports it
+    if event.get("can_continue", True):  # otherwise no notice is delivered now; the next turn shows it
+        try:
             save(path, state)
-    except (OSError, UnicodeError, HookError, subprocess.TimeoutExpired) as exc:
-        advisories.append(f"PSE test check did not run: {exc}")
+        except OSError as exc:
+            advisories.append(f"PSE could not save its session state: {exc}")
     return failures, reports, advisories
 
 

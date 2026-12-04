@@ -20,10 +20,10 @@ FAKE_CODEX = '''#!/usr/bin/env python3
 import hashlib, json, os, sys
 state = os.environ["FAKE_CODEX_STATE"]
 trusted = json.load(open(state)) if os.path.exists(state) else {}
-def entry(path, event, group, handler, command):
+def entry(path, event, group, handler, command, status=""):
     key = f"{path}:{event}:{group}:{handler}"
     saved = trusted.get(key, {})
-    current = "sha256:" + hashlib.sha256(command.encode()).hexdigest()
+    current = "sha256:" + hashlib.sha256((command + status).encode()).hexdigest()
     return {"key": key, "sourcePath": path, "command": command, "enabled": saved.get("enabled", True),
             "trustStatus": "trusted" if saved.get("trusted_hash") == current else "untrusted", "currentHash": current}
 for line in sys.stdin:
@@ -39,7 +39,7 @@ for line in sys.stdin:
         if not os.environ.get("FAKE_CODEX_EMPTY_LIST"):
             for path in (os.path.join(cwd, ".codex/hooks.json"), os.environ["FAKE_CODEX_USER_HOOKS"]):
                 for event, groups in (json.load(open(path))["hooks"] if os.path.exists(path) else {}).items():
-                    hooks += [entry(path, event.lower(), i, j, h["command"])
+                    hooks += [entry(path, event.lower(), i, j, h["command"], h.get("statusMessage", ""))
                               for i, g in enumerate(groups) for j, h in enumerate(g["hooks"])]
         result = {"data": [{"cwd": cwd, "hooks": hooks}]}
     elif message["method"] == "config/value/write":
@@ -106,11 +106,12 @@ class CodexHookTrustTests(unittest.TestCase):
 
     def trust_all(self, target: Path) -> None:
         self.state.write_text(json.dumps({
-            f"{target}:{event.lower()}:{index}:0": {"trusted_hash": self.digest(group["hooks"][0]["command"])}
+            f"{target}:{event.lower()}:{index}:0": {"trusted_hash": self.digest(**group["hooks"][0])}
             for event, groups in json.loads(target.read_text())["hooks"].items() for index, group in enumerate(groups)}))
 
-    def digest(self, command: str) -> str:
-        return "sha256:" + hashlib.sha256(command.encode()).hexdigest()
+    def digest(self, command: str, statusMessage: str = "", **_: object) -> str:
+        """Codex hashes the whole handler, so a new status message alone also makes it untrusted."""
+        return "sha256:" + hashlib.sha256((command + statusMessage).encode()).hexdigest()
 
     def test_migration_keeps_only_stop_and_the_trust_of_every_remaining_hook(self):
         self.install_fake_codex()
@@ -132,16 +133,53 @@ class CodexHookTrustTests(unittest.TestCase):
                 self.assertEqual({"SessionStart", "Stop"}, set(updated["hooks"]))
                 self.assertEqual([{"matcher": "startup", "hooks": [{"type": "command", "command": "user start"}]}],
                                  updated["hooks"]["SessionStart"])
-                stop = updated["hooks"]["Stop"][0]["hooks"][0]["command"]
-                self.assertTrue(stop.startswith('[ ! -f "$HOME/.local/share/pse/hooks/pse-test-gate.py" ] || '))
+                stop = updated["hooks"]["Stop"][0]["hooks"][0]
+                self.assertTrue(stop["command"].startswith('[ ! -f "$HOME/.local/share/pse/hooks/pse-test-gate.py" ] || '))
                 self.assertTrue((home / ".local/share/pse/hooks/pse-test-gate.py").is_file())
                 self.assertFalse(retired.exists())
                 if agent == "codex":
                     saved = json.loads(self.state.read_text())
                     self.assertEqual(self.digest("user start"), saved[f"{target}:sessionstart:0:0"]["trusted_hash"])
-                    self.assertEqual(self.digest(stop), saved[f"{target}:stop:0:0"]["trusted_hash"])
+                    self.assertEqual(self.digest(**stop), saved[f"{target}:stop:0:0"]["trusted_hash"])
                 self.assertEqual(self.invoke("--agent", agent, "--migrate-user").returncode, 0)
                 self.assertEqual(json.loads(target.read_text()), updated)
+
+    def test_migration_and_reinstall_refresh_retired_status_and_description_and_keep_trust(self):
+        self.install_fake_codex()
+        current = json.loads((ROOT / "plugin/assets/workflow/codex/hooks.json").read_text())
+        handler = current["hooks"]["Stop"][0]["hooks"][0]
+        old = {**handler, "statusMessage": "Checking scientific prose and test changes..."}
+        user = (self.root / "home").resolve() / ".codex/hooks.json"
+        user.parent.mkdir(parents=True)
+        for arguments, target in ((("--migrate-user",), user),
+                                  (("--repo", str(self.repo)), self.repo.resolve() / ".codex/hooks.json")):
+            for before, after in (
+                ("Check scientific prose and report test changes at Stop", current["description"]),
+                ("Refresh the scientific stance; review completion and report prose/test changes at Stop",
+                 current["description"]),
+                ("My hook notes", "My hook notes"),
+            ):
+                with self.subTest(arguments=arguments[0], before=before):
+                    target.write_text(json.dumps({"description": before, "hooks": {"Stop": [{"hooks": [old]}]}}))
+                    self.trust_all(target)
+                    result = self.invoke(*arguments)
+                    self.assertEqual(0, result.returncode, result.stderr)
+                    updated = json.loads(target.read_text())
+                    self.assertEqual(after, updated["description"])
+                    self.assertEqual([{"hooks": [handler]}], updated["hooks"]["Stop"])
+                    self.assertEqual(self.digest(**handler),
+                                     json.loads(self.state.read_text())[f"{target}:stop:0:0"]["trusted_hash"])
+
+    def test_claude_migration_refreshes_the_handler_and_leaves_a_codex_description_alone(self):
+        target = self.root / "home/.claude/settings.json"
+        target.parent.mkdir(parents=True)
+        description = "Check scientific prose and report test changes at Stop"
+        target.write_text(json.dumps({**self.older_hooks(), "description": description}))
+        result = self.invoke("--agent", "claude", "--migrate-user")
+        self.assertEqual(0, result.returncode, result.stderr)
+        updated = json.loads(target.read_text())
+        self.assertEqual(description, updated["description"])
+        self.assertEqual("Checking scientific prose...", updated["hooks"]["Stop"][0]["hooks"][0]["statusMessage"])
 
     def test_migration_does_not_trust_a_stop_hook_the_user_never_trusted(self):
         self.install_fake_codex()
@@ -175,8 +213,7 @@ class CodexHookTrustTests(unittest.TestCase):
         registered = json.loads((self.repo / ".codex/hooks.json").read_text())["hooks"]
         path = str((self.repo / ".codex/hooks.json").resolve())
         expected = {
-            f"{path}:{event.lower()}:{index}:0": {"trusted_hash": "sha256:" + hashlib.sha256(
-                group["hooks"][0]["command"].encode()).hexdigest()}
+            f"{path}:{event.lower()}:{index}:0": {"trusted_hash": self.digest(**group["hooks"][0])}
             for event, groups in registered.items() for index, group in enumerate(groups)
             if "pse-test-gate.py" in group["hooks"][0]["command"]
         }

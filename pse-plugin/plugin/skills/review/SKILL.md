@@ -89,7 +89,11 @@ has a named meaning, producer, unit or basis, and availability rule; distinct fi
 limits, defaults, and tolerances use their existing scientific owner. Apply Build's
 [result retention rule](../build/SKILL.md#result-retention) to every changed
 path that produces, maps, or saves results, including refusals. Confirm
-the accepted correctness check fails without the fix. Passing tests or line accounting
+the accepted correctness check fails without the fix. When the diff adds, modifies,
+or deletes tests, audit each one against
+[retain, revise, or remove](../../references/workflow/numerical-testing.md#retain-revise-or-remove),
+which sets the oracle for scientific and interface tests. List circular, non-falsifiable,
+or bloated tests, and deletions that leave a risk uncovered, as required corrections. Passing tests or line accounting
 cannot replace these checks.
 
 ### Claim verdicts

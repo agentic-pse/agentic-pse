@@ -232,7 +232,8 @@ class InstallationBehaviorTests(unittest.TestCase):
             run("claude", "plugin", "disable", "pse@pse", "--scope", "local", "--json")
 
             older_hooks = {
-                event: [{"hooks": [{"type": "command", "command": f'python3 "$HOME/.local/share/pse/hooks/pse-test-gate.py" {event}'}]}]
+                event: [{"hooks": [{"type": "command", "command": f'python3 "$HOME/.local/share/pse/hooks/pse-test-gate.py" {event}',
+                                   "statusMessage": "Checking scientific prose and test changes..."}]}]
                 for event in ("SessionStart", "SubagentStart", "UserPromptSubmit", "Stop")
             }
             settings_path = claude_home / "settings.json"
@@ -262,8 +263,16 @@ class InstallationBehaviorTests(unittest.TestCase):
                 for groups in settings["hooks"].values():
                     command = groups[0]["hooks"][0]["command"]
                     self.assertTrue(command.startswith('[ ! -f "$HOME/.local/share/pse/hooks/pse-test-gate.py" ] || '), command)
+                    self.assertEqual("Checking scientific prose...", groups[0]["hooks"][0]["statusMessage"])
                 self.assertEqual(enabled, next(item["enabled"] for item in checked["claude"]
                                               if item["configDir"] == str(profile) and item["scope"] == "user"))
+            # The registration is a settings file, so it refreshes even where the Claude CLI is missing.
+            refreshed = settings_path.read_text()
+            stale = json.loads(refreshed)
+            stale["hooks"]["Stop"] = older_hooks["Stop"]
+            settings_path.write_text(json.dumps(stale))
+            run("env", "PSE_CLAUDE_BIN=/nonexistent/claude", *verifier, "--refresh-claude")
+            self.assertEqual(json.loads(refreshed), json.loads(settings_path.read_text()))
             run(*verifier, "--refresh-claude")
 
     @unittest.skipUnless(shutil.which("agy"), "the Antigravity CLI is required")
