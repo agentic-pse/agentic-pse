@@ -170,6 +170,17 @@ class CodexHookTrustTests(unittest.TestCase):
                     self.assertEqual(self.digest(**handler),
                                      json.loads(self.state.read_text())[f"{target}:stop:0:0"]["trusted_hash"])
 
+    def test_claude_migration_refreshes_the_handler_and_leaves_a_codex_description_alone(self):
+        target = self.root / "home/.claude/settings.json"
+        target.parent.mkdir(parents=True)
+        description = "Check scientific prose and report test changes at Stop"
+        target.write_text(json.dumps({**self.older_hooks(), "description": description}))
+        result = self.invoke("--agent", "claude", "--migrate-user")
+        self.assertEqual(0, result.returncode, result.stderr)
+        updated = json.loads(target.read_text())
+        self.assertEqual(description, updated["description"])
+        self.assertEqual("Checking scientific prose...", updated["hooks"]["Stop"][0]["hooks"][0]["statusMessage"])
+
     def test_migration_does_not_trust_a_stop_hook_the_user_never_trusted(self):
         self.install_fake_codex()
         target = self.root / "home/.codex/hooks.json"

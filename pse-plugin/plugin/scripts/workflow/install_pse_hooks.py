@@ -643,7 +643,7 @@ def migrate_user_registration(home: Path, agent: str, target: Path) -> None:
         for handler in group["hooks"]:
             if is_owned(EVENT, handler):
                 handler.update(current)
-                if data.get("description") in RETIRED_DESCRIPTIONS:
+                if agent == "codex" and data.get("description") in RETIRED_DESCRIPTIONS:
                     data["description"] = configuration(agent)["description"]
     if json.dumps(data) == before:
         return
