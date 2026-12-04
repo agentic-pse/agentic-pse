@@ -3,7 +3,7 @@
 Agentic PSE uses plain Markdown skills (`SKILL.md`), shared references
 (`references/`), project records (`AGENTS.md` and `docs/scientific/`), and
 standard Python scripts. Any coding agent or IDE that reads Markdown files and
-runs shell commands can use the full 19-skill surface without a specific
+runs shell commands can use the full skill surface without a specific
 provider, model, or plugin marketplace.
 
 This guide covers hosts such as Cursor, OpenCode, Windsurf, GitHub Copilot, and
