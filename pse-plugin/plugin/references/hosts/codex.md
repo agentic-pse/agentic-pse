@@ -151,7 +151,7 @@ agent to work with `avoid 'schema'`. Then delete only that scratch file.
 
 A trusted user-level (`--user`) registration also runs in headless
 `codex exec --json` sessions and resumed turns, including in newly created Git
-worktrees whose paths Codex does not trust as projects. A repository
-`.codex/hooks.json` is skipped in such a worktree because project trust is keyed
-to its absolute path, so headless agents that create worktrees need the
-user-level registration.
+worktrees. A repository `.codex/hooks.json` is skipped in such a worktree even
+when the worktree inherits project trust, because hook trust is keyed to the
+absolute path of that `hooks.json` file, so headless agents that create
+worktrees need the user-level registration.
