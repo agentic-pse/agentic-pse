@@ -128,3 +128,8 @@ the agent create a new scratch file `docs/scientific/pse-hook-check-<random>.md`
 never an existing path, containing `The schema changed.` and finish its turn:
 the hook returns the agent to work with `avoid 'schema'`. Then delete only that
 scratch file.
+
+A user-level (`--user`) registration also runs in headless
+`claude --print --output-format json` sessions and in newly created Git
+worktrees: the Stop hook returns the agent to revise flagged scientific prose,
+keeps checking on resumed sessions, and leaves the JSON output intact.

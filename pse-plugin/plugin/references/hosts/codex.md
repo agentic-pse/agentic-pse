@@ -148,3 +148,10 @@ exact fresh-session check, open a new Codex session in the repository, confirm
 scratch file `docs/scientific/pse-hook-check-<random>.md`, never an existing
 path, containing `The schema changed.` and finish its turn: the hook returns the
 agent to work with `avoid 'schema'`. Then delete only that scratch file.
+
+A trusted user-level (`--user`) registration also runs in headless
+`codex exec --json` sessions and resumed turns, including in newly created Git
+worktrees. A repository `.codex/hooks.json` is skipped in such a worktree even
+when the worktree inherits project trust, because hook trust is keyed to the
+absolute path of that `hooks.json` file, so headless agents that create
+worktrees need the user-level registration.
