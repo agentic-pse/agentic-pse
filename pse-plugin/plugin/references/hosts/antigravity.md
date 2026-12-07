@@ -127,3 +127,9 @@ agent create a new scratch file `docs/scientific/pse-hook-check-<random>.md`,
 never an existing path, containing `The schema changed.` and finish its turn:
 the hook returns the agent to work with `avoid 'schema'`. Then delete only that
 scratch file.
+
+A user-level (`--user`) registration also runs in headless
+`agy --print --output-format json` sessions, in newly created Git worktrees, and
+in resumed `--conversation` turns, continuing the agent on flagged scientific
+prose. When the hook continues a headless JSON turn, the `response` field joins
+the assistant text from before and after the continuation.
