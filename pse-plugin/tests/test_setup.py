@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -30,6 +31,16 @@ def load_module(name: str, path: Path):
 
 
 setup = load_module("setup_scientific_project", SCRIPT)
+HOME = tempfile.TemporaryDirectory()  # Setup seeds ~/.agents/role-profiles; keep it off the real home.
+PROFILE = Path(HOME.name) / ".agents/role-profiles/pse.json"
+
+
+def setUpModule() -> None:
+    os.environ["HOME"] = HOME.name
+
+
+def tearDownModule() -> None:
+    HOME.cleanup()
 
 ADOPTION_POINTER = "Use the source/data adoption recorded in `docs/scientific/CONTEXT.md`."
 ROUTES = "\n".join(
@@ -513,7 +524,7 @@ class SetupReconciliationTests(unittest.TestCase):
             encoding="utf-8",
         )
         (self.repo / ".claude").mkdir(parents=True, exist_ok=True)
-        (self.repo / ".agents").mkdir()
+        (self.repo / ".agents").mkdir(exist_ok=True)
         (self.repo / ".agents/hooks.json").write_text("{}\n", encoding="utf-8")
         claude_settings = json.dumps({"hooks": {}, "permissions": {"allow": ["Bash(pytest)"]}}, indent=2) + "\n"
         (self.repo / ".claude/settings.json").write_text(claude_settings, encoding="utf-8")
@@ -631,7 +642,8 @@ class SetupReconciliationTests(unittest.TestCase):
         self.assertEqual([], payload["pruned_hook_shells"])
         self.assertEqual(0, self.check().returncode)
         self.assertIn("Keep custom investigator notes.", self.agents())
-        self.assertEqual("# local notes\nscratch/local.tmp\n", (self.repo / ".git/info/exclude").read_text(encoding="utf-8"))
+        self.assertEqual("# local notes\nscratch/local.tmp\n/.agents/role-models.json\n",
+                         (self.repo / ".git/info/exclude").read_text(encoding="utf-8"))
         self.assertTrue((self.repo / ".codex/hooks.json").is_file())
         self.assertEqual(claude_settings_before, (self.repo / ".claude/settings.json").read_text(encoding="utf-8"))
         self.assertEqual(context_before, self.context())
@@ -812,6 +824,78 @@ class SetupReconciliationTests(unittest.TestCase):
             self.assertEqual(1, refused.returncode)
             self.assertIn("duplicate or unmatched", refused.stderr)
             self.assertEqual(broken, self.agents())
+
+
+class RoleModelsLinkTests(unittest.TestCase):
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.repo = Path(tmp.name).resolve()
+        self.link = self.repo / ".agents/role-models.json"
+        if PROFILE.exists() or PROFILE.is_symlink():
+            PROFILE.unlink()
+        subprocess.run(["git", "init", "-q"], cwd=self.repo, check=True)
+
+    def reconcile(self, *extra: str) -> subprocess.CompletedProcess[str]:
+        return run("--repo", str(self.repo), "--reconcile", "--role", "analysis", *extra, cwd=self.repo)
+
+    def exclude_lines(self) -> list[str]:
+        return (self.repo / ".git/info/exclude").read_text(encoding="utf-8").splitlines()
+
+    def test_fresh_setup_seeds_profile_links_and_excludes_once(self):
+        preview = self.reconcile()
+        self.assertIn("Role models (.agents/role-models.json): missing", preview.stdout)
+        self.assertIn("PSE role profile missing", preview.stdout)
+        self.assertFalse(PROFILE.exists())
+
+        applied = self.reconcile("--approve", "--agent-role", ROLE)
+        self.assertEqual(0, applied.returncode, applied.stderr)
+        self.assertEqual((setup.ROLE_MODELS_TEMPLATE).read_text(), PROFILE.read_text())
+        self.assertTrue(self.link.is_symlink())
+        self.assertEqual(PROFILE.resolve(), self.link.resolve())
+        self.assertEqual(1, self.exclude_lines().count("/.agents/role-models.json"))
+        status = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all"],
+                                cwd=self.repo, text=True, capture_output=True)
+        self.assertNotIn("role-models", status.stdout)
+
+        again = run("--repo", str(self.repo), "--refresh", "--approve", "--allow-dirty", cwd=self.repo)
+        self.assertEqual(0, again.returncode, again.stderr)
+        self.assertEqual(1, self.exclude_lines().count("/.agents/role-models.json"))
+        self.assertIn("6. Role models (.agents/role-models.json): linked", again.stdout)
+        self.assertFalse(setup.role_models_state(self.repo)["drift"])
+
+    def test_customized_profile_and_standalone_file_are_never_overwritten(self):
+        PROFILE.parent.mkdir(parents=True, exist_ok=True)
+        PROFILE.write_text('{"custom": true}\n', encoding="utf-8")
+        self.link.parent.mkdir()
+        self.link.write_text('{"repo": true}\n', encoding="utf-8")
+
+        check = self.reconcile("--check-routing")
+        self.assertIn("standalone file preserved", check.stdout)
+        applied = self.reconcile("--approve", "--agent-role", ROLE)
+        self.assertEqual(0, applied.returncode, applied.stderr)
+        self.assertEqual('{"custom": true}\n', PROFILE.read_text(encoding="utf-8"))
+        self.assertFalse(self.link.is_symlink())
+        self.assertEqual('{"repo": true}\n', self.link.read_text(encoding="utf-8"))
+
+    def test_broken_or_foreign_link_is_reported_then_repaired_on_refresh(self):
+        self.assertEqual(0, self.reconcile("--approve", "--agent-role", ROLE).returncode)
+        other = self.repo / "elsewhere.json"
+        other.write_text("{}\n", encoding="utf-8")
+        for target, status in ((self.repo / "missing.json", "broken"), (other, "foreign")):
+            with self.subTest(status=status):
+                self.link.unlink()
+                self.link.symlink_to(target)
+                preview = run("--repo", str(self.repo), "--refresh", "--json", cwd=self.repo)
+                report = json.loads(preview.stdout)
+                self.assertEqual(status, report["role_models"]["status"])
+                self.assertTrue(report["has_drift"])
+                self.assertTrue(self.link.is_symlink() and Path(os.readlink(self.link)) == target)
+
+                fixed = run("--repo", str(self.repo), "--refresh", "--approve", "--allow-dirty", cwd=self.repo)
+                self.assertEqual(0, fixed.returncode, fixed.stderr)
+                self.assertEqual(PROFILE.resolve(), self.link.resolve())
+        self.assertEqual("{}\n", other.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

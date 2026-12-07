@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import difflib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -30,6 +31,9 @@ ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "assets" / "workflow" / "project"
 PROTOCOL_TEMPLATE = ROOT / "assets" / "workflow" / "protocol.md"
 SKILL_ROUTING = ROOT / "assets" / "workflow" / "skill-routing.txt"
+ROLE_MODELS_TEMPLATE = ROOT / "assets" / "workflow" / "role-models.json"
+ROLE_MODELS_LINK = ".agents/role-models.json"
+ROLE_PROFILE = Path(".agents/role-profiles/pse.json")  # relative to the user's home
 BLOCK_BEGIN, BLOCK_END = "<!-- PSE:BEGIN PROTOCOL -->", "<!-- PSE:END PROTOCOL -->"
 # CSE is the plugin's former name; its blocks are replaced in place.
 BLOCK_MARKER = re.compile(r"<!-- (PSE|CSE):(BEGIN|END) PROTOCOL -->")
@@ -60,7 +64,7 @@ OPTIONAL = {
 CLAUDE_IMPORT_RE = re.compile(r"(?m)^[ \t]*@(?:\./)?AGENTS\.md[ \t]*$")
 MANAGED_EXCLUDE_PATHS = frozenset({
     "AGENTS.md", "CLAUDE.md", "docs/scientific", ".codex/hooks.json", ".claude/settings.json",
-    ".agents/hooks.json",
+    ".agents/hooks.json", ROLE_MODELS_LINK,
 })
 HOOK_CONFIG_PATHS = (".codex/hooks.json", ".claude/settings.json", ".agents/hooks.json")
 CONTEXT_PLACEHOLDER_PATTERNS = (
@@ -341,6 +345,7 @@ def plan_reconciliation(repo: Path, role: str | None = None, source_data_adoptio
         "sourceless_terms": list(dict.fromkeys(entry["term"] for entry in entries if not has_source(entry))),
         "optional": selected_optional,
         "creates": creates,
+        "role_models": role_models_state(repo),
         "merged_context": merged,
     }
 
@@ -358,6 +363,9 @@ def plan_text(plan: dict) -> str:
     if plan["sourceless_terms"]:
         lines += ["", "Sourceless glossary terms:", *[f"- {term}" for term in plan["sourceless_terms"]]]
     lines += ["", "Records to create:", *([f"- `{path}`" for path in plan["creates"]] or ["- none"])]
+    lines += ["", *role_models_text(plan["role_models"])]
+    if plan.get("role_models_actions"):
+        lines += [f"- {action}" for action in plan["role_models_actions"]]
     lines += ["", "No files were written by this preview."]
     return "\n".join(lines) + "\n"
 
@@ -401,7 +409,9 @@ def apply_reconciliation(repo: Path, plan: dict, role: str, agent_role_value: st
         raise SetupError("root guidance or its scientific targets failed verification: " + "; ".join(final_routing["missing"]))
     if repository_role(target_context) != role:
         raise SetupError("reconciliation did not produce the confirmed repository role")
-    applied = {**plan, "repository_role": role, "agent_role": resolved_agent_role}
+    actions = ensure_role_models_link(repo)
+    applied = {**plan, "repository_role": role, "agent_role": resolved_agent_role,
+               "role_models": role_models_state(repo), "role_models_actions": actions}
     return {
         "applied": True,
         "repository": str(repo),
@@ -450,6 +460,83 @@ def normalize_exclude_entry(line: str) -> str:
     while entry.startswith("./"):
         entry = entry[2:]
     return entry.lstrip("/").rstrip("/")
+
+
+def role_models_state(repo: Path, home: Path | None = None) -> dict:
+    """Report the repo's `.agents/role-models.json` link to the user's PSE role profile."""
+    profile = (Path.home() if home is None else home) / ROLE_PROFILE
+    link = repo / ROLE_MODELS_LINK
+    profile_state = ("present" if profile.is_file() else "missing"
+                     if not (profile.exists() or profile.is_symlink()) else "unusable")
+    target = None
+    if link.parent.is_symlink() or (link.parent.exists() and not link.parent.is_dir()):
+        status = "blocked"
+    elif link.is_symlink():
+        target = os.readlink(link)
+        ours = os.path.realpath(link.parent / target) == os.path.realpath(profile)
+        status = "broken" if not link.exists() else "linked" if ours else "foreign"
+    else:
+        status = "standalone" if link.exists() else "missing"
+    top = _git(repo, "rev-parse", "--show-toplevel")
+    excluded = tracked = None
+    if top.returncode == 0 and top.stdout.strip():
+        tracked = is_git_tracked(repo, ROLE_MODELS_LINK)
+        excluded = _git(repo, "check-ignore", "-q", "--no-index", "--", ROLE_MODELS_LINK).returncode == 0
+    return {
+        "status": status, "target": target, "profile": str(profile), "profile_state": profile_state,
+        "excluded": excluded, "tracked": tracked,
+        "drift": status in ("missing", "broken", "foreign") or profile_state == "missing"
+                 or (excluded is False and not tracked),
+    }
+
+
+def role_models_text(state: dict) -> list[str]:
+    notes = {
+        "linked": "linked to the PSE role profile",
+        "missing": "missing; `--approve` links it to the PSE role profile",
+        "broken": "broken symlink; `--approve` repairs it",
+        "foreign": f"links to {state['target']}, not the PSE role profile; `--approve` relinks it",
+        "standalone": "standalone file preserved; Setup leaves it unlinked",
+        "blocked": ".agents is a symlink or not a directory; link it manually",
+    }
+    lines = [f"Role models ({ROLE_MODELS_LINK}): {state['status']} ({notes[state['status']]})"]
+    if state["profile_state"] == "missing":
+        lines.append(f"- PSE role profile missing: {state['profile']}; `--approve` seeds the bundled default")
+    elif state["profile_state"] == "unusable":
+        lines.append(f"- PSE role profile is not a readable file: {state['profile']}; fix it manually")
+    if state["excluded"] is False and not state["tracked"]:
+        lines.append(f"- {ROLE_MODELS_LINK} is not Git-ignored; `--approve` adds it to .git/info/exclude")
+    return lines
+
+
+def ensure_role_models_link(repo: Path, home: Path | None = None) -> list[str]:
+    """Seed the user's PSE role profile if absent, link the repo to it, and keep the link untracked."""
+    state = role_models_state(repo, home)
+    profile, link, actions = Path(state["profile"]), repo / ROLE_MODELS_LINK, []
+    if state["profile_state"] == "missing":
+        profile.parent.mkdir(parents=True, exist_ok=True)
+        with profile.open("xb") as stream:  # never overwrite a user profile
+            stream.write(ROLE_MODELS_TEMPLATE.read_bytes())
+        actions.append(f"seeded PSE role profile {profile} from the bundled default")
+    if state["status"] in ("missing", "broken", "foreign"):
+        if state["status"] != "missing":
+            link.unlink()
+        link.parent.mkdir(exist_ok=True)
+        link.symlink_to(profile)
+        actions.append(f"linked {ROLE_MODELS_LINK} -> {profile} ({state['status']})")
+    if state["excluded"] is False and not state["tracked"]:
+        exclude = git_exclude_path(repo)
+        top = Path(_git(repo, "rev-parse", "--show-toplevel").stdout.strip()).resolve()
+        entry = "/" + (repo / ROLE_MODELS_LINK).relative_to(top).as_posix()
+        if exclude is None or exclude.is_symlink():
+            actions.append(f"skipped Git exclude for {ROLE_MODELS_LINK}: exclude file is missing or a symlink")
+        else:
+            exclude.parent.mkdir(parents=True, exist_ok=True)
+            text = exclude.read_text(encoding="utf-8") if exclude.is_file() else ""
+            exclude.write_text(text + ("\n" if text and not text.endswith("\n") else "") + entry + "\n",
+                               encoding="utf-8")
+            actions.append(f"added {entry} to .git/info/exclude")
+    return actions
 
 
 def _has_legacy_pointer(text: str) -> bool:
@@ -627,6 +714,8 @@ def _refresh_next_steps(report: dict, *, applied: bool = False) -> list[str]:
                 "Scaffold missing core scientific record(s) via `--reconcile --approve --role <analysis|tool>`: "
                 + ", ".join(missing_targets)
             )
+    if report["role_models"]["drift"] and not applied:
+        steps.append(f"Run with `--refresh --approve` to seed the PSE role profile and link {ROLE_MODELS_LINK} to it.")
     if report["git_exclude"]["drift"] and not applied:
         steps.append("Run with `--refresh --approve` to remove redundant or duplicate managed entries from .git/info/exclude.")
     if report["hook_shells"]["empty_hook_shells"]:
@@ -674,6 +763,7 @@ def refresh_report(repo: Path) -> dict:
     context_stubs = _audit_context_stubs(context_text)
     hook_shells = _audit_hook_shells(repo)
     obsolete_snakemake = _audit_obsolete_snakemake(repo, context_text)
+    role_models = role_models_state(repo)
     report = {
         "mode": "refresh",
         "applied": False,
@@ -687,6 +777,7 @@ def refresh_report(repo: Path) -> dict:
             context_stubs["drift"],
             hook_shells["drift"],
             obsolete_snakemake["drift"],
+            role_models["drift"],
         )),
         "agents_protocol": agents_protocol,
         "claude_md": claude_md,
@@ -694,6 +785,7 @@ def refresh_report(repo: Path) -> dict:
         "context_stubs": context_stubs,
         "hook_shells": hook_shells,
         "obsolete_snakemake": obsolete_snakemake,
+        "role_models": role_models,
     }
     report["next_steps"] = _refresh_next_steps(report, applied=False)
     return report
@@ -762,6 +854,7 @@ def apply_refresh(repo: Path, *, allow_dirty: bool = False, prune_empty_hooks: b
             target.unlink()
             pruned_hook_shells.append(rel)
             applied_actions.append(f"removed empty repo-local hook shell: {rel}")
+    applied_actions += ensure_role_models_link(repo)
 
     after = refresh_report(repo)
     next_steps = _refresh_next_steps(after, applied=True)
@@ -831,6 +924,8 @@ def refresh_text(result: dict) -> str:
         lines.append(f"   - preserved config with empty hooks and other user settings: {rel}")
     for item in snake["matches"]:
         lines.append(f"   - obsolete Snakemake boilerplate (no Snakefile present; review item): {item}")
+    role_lines = role_models_text(report["role_models"])
+    lines += [f"6. {role_lines[0]}", *(f"   {line}" for line in role_lines[1:])]
     if proto["diff"] and not applied:
         lines += ["", "Proposed AGENTS.md diff:", proto["diff"].rstrip("\n")]
     lines += ["", "Next steps:", *[f"- {step}" for step in result["next_steps"]]]
@@ -911,6 +1006,7 @@ def main() -> int:
                 print(f"missing: {item}")
             for path, present in report["targets"].items():
                 print(f"{path}: {'readable' if present else 'missing'}")
+            print("\n".join(role_models_text(role_models_state(args.repo.resolve()))))
             if report["diff"]:
                 print(report["diff"], end="")
             return 0 if report["satisfied"] and all(report["targets"].values()) else 1
