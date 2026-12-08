@@ -4,7 +4,6 @@ dist/
 __pycache__/
 .pytest_cache/
 .ruff_cache/
-*.egg-info/
 *.py[cod]
 
 # Local credentials and generated reports

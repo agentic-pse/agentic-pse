@@ -31,7 +31,8 @@ the converter:
 The child filename need not match the PDF filename, and Zotero may store the
 child in a different storage directory. Therefore, a same-stem check beside
 the PDF is useful but is not a substitute for inspecting Zotero children. The
-command inspects children only, so make the same-stem check yourself.
+command checks both: Zotero children and same-stem `.md`/`.mmd` files beside
+the source PDF.
 Never convert a PDF merely because the PDF is present or because a repository
 copy is desired.
 
@@ -55,6 +56,8 @@ The command refuses to convert when:
   the investigator's choice, so never grant it yourself;
 - the parent carries a denied tag or sits in a denied collection;
 - the parent already has a `.md`/`.mmd` child (there is no override);
+- a same-stem `.md`/`.mmd` file (any letter case) sits beside the source PDF
+  (there is no override; use that file);
 - `PDF_KEY` is not a PDF child of the parent;
 - the destination, or a manifest in the default bundle, already exists.
 
@@ -62,10 +65,11 @@ It accepts only a PDF child of a Zotero item, not images or loose files.
 
 With `--apply` it also refuses when `MATHPIX_OCR_API_KEY` is configured,
 because that can route the conversion through OCR API-key billing. It requires
-the Snip-token configuration established by `mpx login`:
+both parts of the Snip-token configuration established by `mpx login`, read
+from the environment or `~/.mpx/config`:
 
-- `MATHPIX_SNIP_AUTH_TOKEN` (checked by the command)
-- `MATHPIX_SNIP_PRICING_AGREE` (not checked by the command)
+- `MATHPIX_SNIP_AUTH_TOKEN`
+- `MATHPIX_SNIP_PRICING_AGREE`
 
 Do not edit Mathpix auth files manually or print their values. If auth is
 missing, run `mpx login` in a real terminal.

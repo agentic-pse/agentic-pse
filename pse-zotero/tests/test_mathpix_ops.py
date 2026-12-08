@@ -123,3 +123,54 @@ def test_pending_bundle_repair_and_verification(tmp_path):
     assert _offline_corpus(config)['pending_attachments'] == []
     (bundle / 'manifest.json').unlink()
     assert _offline_corpus(config)['ready'] is False
+
+
+@pytest.mark.parametrize("name", ["paper.md", "Paper.MMD"])
+def test_mathpix_refuses_markdown_beside_source_pdf(tmp_path, name):
+    pdf = tmp_path / "paper.pdf"
+    pdf.write_bytes(b"%PDF-science")
+    (tmp_path / name).write_text("# existing\n", encoding="utf-8")
+    calls = []
+    for apply in (False, True):
+        with pytest.raises(MathpixOperationError, match="beside the source PDF"):
+            mathpix_conversion(
+                "PARENT1", "PDF123", _config(tmp_path), apply=apply, api=FakeAPI(pdf),
+                converter=lambda *args: calls.append(args),
+            )
+    assert calls == []
+
+
+@pytest.mark.parametrize("acknowledged_in", ["environment", "mpx-config"])
+def test_mathpix_requires_snip_pricing_agreement(tmp_path, monkeypatch, acknowledged_in):
+    pdf = tmp_path / "paper.pdf"
+    pdf.write_bytes(b"%PDF-science")
+    (tmp_path / "notes.md").write_text("unrelated stem\n", encoding="utf-8")
+    home = tmp_path / "home"
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.delenv("MATHPIX_OCR_API_KEY", raising=False)
+    monkeypatch.delenv("MATHPIX_SNIP_PRICING_AGREE", raising=False)
+    monkeypatch.setenv("MATHPIX_SNIP_AUTH_TOKEN", "test-token")
+    calls = []
+
+    def fake_mpx(_source, output):
+        calls.append(output)
+        output.write_text("# extracted\n", encoding="utf-8")
+
+    monkeypatch.setattr("zotero_companion.mathpix_ops._run_mpx", fake_mpx)
+
+    def convert(apply):
+        return mathpix_conversion("PARENT1", "PDF123", _config(tmp_path), apply=apply, api=FakeAPI(pdf))
+
+    assert convert(apply=False)["mode"] == "dry-run"
+    with pytest.raises(MathpixOperationError, match="MATHPIX_SNIP_PRICING_AGREE"):
+        convert(apply=True)
+    assert calls == []
+    assert not (tmp_path / "corpus/wiki/evidence/PARENT1").exists()
+
+    if acknowledged_in == "environment":
+        monkeypatch.setenv("MATHPIX_SNIP_PRICING_AGREE", "true")
+    else:
+        (home / ".mpx").mkdir(parents=True)
+        (home / ".mpx/config").write_text("MATHPIX_SNIP_PRICING_AGREE=true\n", encoding="utf-8")
+    assert convert(apply=True)["written"] is True
+    assert len(calls) == 1
