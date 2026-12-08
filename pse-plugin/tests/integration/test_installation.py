@@ -311,6 +311,24 @@ class InstallationBehaviorTests(unittest.TestCase):
             self.assertIn("(../../../pse-prose/SKILL.md)", model)
             self.assertTrue((target / "pse-prose/SKILL.md").is_file())
 
+    def test_flat_core_install_omits_process_symbols_and_still_reports_readiness(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "skills"
+            env = {**os.environ, "HOME": directory, "USERPROFILE": directory}
+            installed = subprocess.run(
+                [sys.executable, str(ROOT.parent / "install.py"), "--layout", "flat", "--packs", "core",
+                 "--target", str(target)], env=env, text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(0, installed.returncode, installed.stderr)
+            self.assertFalse((target / "pse-shared/assets/visualize/process-symbols").exists())
+            readiness = subprocess.run(
+                [sys.executable, str(target / "pse-shared/scripts/workflow/check_readiness.py"), "--json"],
+                cwd=directory, env=env, text=True, capture_output=True, check=False, timeout=120,
+            )
+            self.assertEqual(0, readiness.returncode, readiness.stderr)
+            visuals = next(item for item in json.loads(readiness.stdout)["sections"] if item["name"] == "Visuals & QA")
+            self.assertIn("process-symbols (not installed)", "\n".join(visuals["details"]))
+
     def test_sync_check_probes_the_installed_wheel(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

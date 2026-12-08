@@ -16,7 +16,8 @@ notes an unconfirmed repository role once. It also notes once per session,
 without editing files, a managed `AGENTS.md` block that needs a Setup refresh.
 It dates the session from its transcript and compares against what Git held
 then, so no session-start hook is needed. It stays silent outside a repository
-with `docs/scientific/CONTEXT.md`.
+with `docs/pse/CONTEXT.md` (or a legacy `docs/scientific/CONTEXT.md`). A block
+that Setup recorded as unwanted (`instruction targets: none`) is not drift.
 
 ## Install, move, and diagnose
 
@@ -55,7 +56,7 @@ execution.
 
 For the exact fresh-session check, open a new session in the repository and
 complete the host's listing step, if it has one. Then have the agent create a
-new scratch file `docs/scientific/pse-hook-check-<random>.md`, never an
+new scratch file `docs/pse/pse-hook-check-<random>.md`, never an
 existing path, containing `The schema changed.` and finish its turn: the hook
 returns the agent to work with `avoid 'schema'`. Then delete only that scratch
 file.

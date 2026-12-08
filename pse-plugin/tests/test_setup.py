@@ -1060,6 +1060,38 @@ class SetupReconciliationTests(unittest.TestCase):
         self.assertTrue((self.repo / "docs/pse/CONTEXT.md").is_file())
         self.assertEqual(1, self.approve("--instruction-targets", "none,claude").returncode)
 
+    def test_recorded_instruction_target_none_is_not_drift_until_retracted(self):
+        gate = load_module("pse_test_gate", ROOT / "plugin/scripts/workflow/pse-test-gate.py")
+        context = self.repo / "docs/pse/CONTEXT.md"
+        for footprint in ("committed", "local"):
+            with self.subTest(footprint=footprint):
+                shutil.rmtree(self.repo)
+                self.repo.mkdir()
+                subprocess.run(["git", "init", "-q"], cwd=self.repo, check=True)
+                applied = self.approve("--footprint", footprint, "--instruction-targets", "none")
+                self.assertEqual(0, applied.returncode, applied.stderr)
+                self.assertIn("## PSE settings", self.context())
+                self.assertIn("\ninstruction targets: none\n", self.context())
+                # A later pass that omits the choice keeps it.
+                self.assertEqual(0, self.approve("--footprint", footprint).returncode)
+                self.assertFalse((self.repo / "AGENTS.md").exists())
+                routed = self.check()
+                self.assertEqual(0, routed.returncode, routed.stdout + routed.stderr)
+                report = setup.refresh_report(self.repo)
+                self.assertEqual("opted-out", report["agents_protocol"]["block"])
+                self.assertFalse(report["agents_protocol"]["drift"])
+                self.assertFalse(report["claude_md"]["drift"])
+                setup.apply_refresh(self.repo, allow_dirty=True)
+                self.assertFalse((self.repo / "AGENTS.md").exists())
+                self.assertEqual([], gate.setup_drift(self.repo, context))
+
+        self.assertEqual(0, self.approve("--instruction-targets", "agents").returncode)
+        self.assertNotIn("instruction targets", self.context())
+        self.block(self.agents())
+        (self.repo / "AGENTS.md").unlink()
+        self.assertEqual(1, self.check().returncode)
+        self.assertTrue(gate.setup_drift(self.repo, context))
+
     def test_local_footprint_excludes_every_instruction_target_and_refuses_tracked_ones(self):
         self._init_git_repo()
         (self.repo / "README.md").write_text("# Upstream library\n", encoding="utf-8")

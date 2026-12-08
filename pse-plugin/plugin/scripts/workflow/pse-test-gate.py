@@ -17,8 +17,8 @@ import sys
 import time
 
 from pse_hook_common import (
-    CONTEXT_PATHS, agent_role_state, block_adoption, context_root, managed_block, nearest_context, project_settings,
-    render_protocol, repository_role, role_state,
+    CONTEXT_PATHS, agent_role_state, block_adoption, context_root, instruction_block_opted_out, managed_block,
+    nearest_context, project_settings, render_protocol, repository_role, role_state,
 )
 from check_prose import IDENTIFIER_SUFFIXES, identifier_warnings, violations
 
@@ -370,14 +370,15 @@ def setup_drift(project: Path, context: Path) -> list[str]:
     drift = []
     agents = project / "AGENTS.md"
     block, status = managed_block(agents.read_text(encoding="utf-8", errors="replace") if agents.is_file() else "")
+    text = context.read_text(encoding="utf-8", errors="replace")
     if status == "missing":
-        drift.append("root AGENTS.md has no managed PSE Protocol block")
+        if not instruction_block_opted_out(text):
+            drift.append("root AGENTS.md has no managed PSE Protocol block")
     elif status == "malformed":
         drift.append("root AGENTS.md has duplicate or unmatched PSE Protocol markers")
     elif block.startswith("<!-- CSE:"):
         drift.append("root AGENTS.md still has a legacy CSE Protocol block")
     else:
-        text = context.read_text(encoding="utf-8", errors="replace")
         role, declared = role_state(text)["role"], agent_role_state(text)
         if role:
             settings = project_settings(text)

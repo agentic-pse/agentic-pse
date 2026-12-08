@@ -1,7 +1,7 @@
 # Generic agent and IDE host reference
 
 Agentic PSE uses plain Markdown skills (`SKILL.md`), shared references
-(`references/`), project records (`AGENTS.md` and `docs/scientific/`), and
+(`references/`), project records (`AGENTS.md` and `docs/pse/`), and
 standard Python scripts. Any coding agent or IDE that reads Markdown files and
 runs shell commands can use the full skill surface without a specific
 provider, model, or plugin marketplace.
@@ -87,10 +87,12 @@ python3 scripts/workflow/setup_scientific_project.py --repo <project-root> --rec
 ```
 
 After reviewing the preview, run the setup command with `--approve` and the
-confirmed `--role` (`analysis` or `tool`), `--agent-role`, and
-`--responsibilities`. Setup writes `docs/scientific/README.md`,
-`docs/scientific/CONTEXT.md`, and the managed `<!-- PSE:BEGIN PROTOCOL -->`
-section in root `AGENTS.md`.
+confirmed `--role` (`analysis`, `tool`, or `hybrid`), `--agent-role`, and
+`--responsibilities`. Setup writes `docs/pse/README.md`,
+`docs/pse/CONTEXT.md`, and the managed `<!-- PSE:BEGIN PROTOCOL -->`
+section in root `AGENTS.md`. On shared or upstream repositories, prefer the
+`skills-only` [footprint](../workflow/setup-maintenance.md#footprints), which
+writes none of them.
 
 If your host reads a different root instruction file instead of `AGENTS.md`
 (such as `.cursorrules` or `.github/copilot-instructions.md`),

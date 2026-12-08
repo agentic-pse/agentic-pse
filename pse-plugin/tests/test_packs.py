@@ -18,8 +18,6 @@ from pse_hook_common import load_packs, render_protocol, resolve_pack_skills  # 
 
 PACKS = load_packs()["packs"]
 OPTIONAL = [name for name, pack in PACKS.items() if pack["default"] != "always"]
-# A pack that carries its own routing_line is not named by the shared skill-routing template.
-OWN_ROUTING = {skill for pack in PACKS.values() if "routing_line" in pack for skill in pack["skills"]}
 ARGUMENTS = ("analysis", "numerical scientist", "Own the evidence.", "zotero")
 
 
@@ -43,9 +41,21 @@ class PackTests(unittest.TestCase):
     def test_undeclared_and_full_pack_repositories_render_the_same_bytes(self):
         # A deliberate protocol or routing edit updates this fixture; pack work must not.
         golden = (ROOT / "tests/fixtures/packs/full-protocol.md").read_bytes()
-        for packs in (None, list(PACKS), OPTIONAL):
+        for packs in (None, [name for name in OPTIONAL if PACKS[name]["default"] != "auto"]):
             with self.subTest(packs=packs):
                 self.assertEqual(golden, render_protocol(*ARGUMENTS, packs=packs).encode())
+
+    def test_enabled_auto_packs_add_only_their_routing_line(self):
+        line = f"- {PACKS['idaes']['routing_line']}"
+        undeclared = render_protocol(*ARGUMENTS, packs=None)
+        self.assertNotIn(line, undeclared)
+        for kwargs in ({"packs": ["core", "idaes"]}, {"packs": ["core"], "include_skills": ["idaes"]},
+                       {"include_skills": ["idaes"]}):
+            with self.subTest(**kwargs):
+                self.assertIn(line, render_protocol(*ARGUMENTS, **kwargs).splitlines())
+        self.assertNotIn(line, render_protocol(*ARGUMENTS, packs=["core", "idaes"], exclude_skills=["idaes"]))
+        everything = render_protocol(*ARGUMENTS, packs=list(PACKS))
+        self.assertEqual(undeclared, everything.replace(f"\n{line}", ""))
 
     def test_every_pack_subset_names_exactly_its_enabled_skills(self):
         for size in range(len(OPTIONAL) + 1):
@@ -53,7 +63,7 @@ class PackTests(unittest.TestCase):
                 packs = ["core", *subset]
                 with self.subTest(packs=packs):
                     block = render_protocol(*ARGUMENTS, packs=packs)
-                    self.assertEqual(resolve_pack_skills(packs) - OWN_ROUTING, named_skills(block))
+                    self.assertEqual(resolve_pack_skills(packs), named_skills(block))
                     self.assertNotIn("\n\n\n", block)
                     self.assertEqual("writing" in packs, "PowerPoint" in block)
                     self.assertEqual(bool({"writing", "study"} & set(packs)), "retrospective.md" in block)

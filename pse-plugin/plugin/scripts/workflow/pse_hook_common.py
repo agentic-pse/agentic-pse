@@ -80,6 +80,11 @@ def declared_value(text: str, key: str) -> str | None:
     return values[-1].casefold() if values and values[-1] else None
 
 
+def instruction_block_opted_out(text: str) -> bool:
+    """Setup recorded `instruction targets: none`, so an absent AGENTS.md block is the investigator's choice."""
+    return declared_value(text, "instruction targets") == "none"
+
+
 def split_csv(value: str | None) -> list[str]:
     return [item.strip() for item in (value or "").split(",") if item.strip()]
 
@@ -205,7 +210,9 @@ def scope_lines(text: str, packs: list[str] | None, include: list[str] | tuple =
 def render_skill_routing(packs: list[str] | None = None, include: list[str] | tuple = (),
                          exclude: list[str] | tuple = ()) -> str:
     routing = workflow_asset("skill-routing.txt").read_text(encoding="utf-8")
-    routes = "\n".join(line.strip() for line in routing.splitlines() if line.strip())
+    # A pack outside the shared template carries its own line; scoping drops it while the pack is off.
+    own = [pack["routing_line"] for pack in load_packs()["packs"].values() if "routing_line" in pack]
+    routes = "\n".join(line.strip() for line in (*routing.splitlines(), *own) if line.strip())
     return "\n".join(f"- {line}" for line in scope_lines(routes, packs, include, exclude, route_orphans=True).split("\n"))
 
 

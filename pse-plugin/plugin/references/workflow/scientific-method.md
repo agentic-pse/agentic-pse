@@ -24,9 +24,9 @@ Give each durable equation or correlation a stable identifier. Record its source
 
 Separate three documents when the project needs them:
 
-- `docs/scientific/formulation.md` for governing equations, correlations, symbols, assumptions, and validity domains;
-- `docs/scientific/methods.md` for discretization, algorithms, initialization, iteration, stopping tests, failure modes, and outputs;
-- `docs/scientific/evidence.md` for code verification, solution verification, model validation, uncertainty, and comparisons.
+- `docs/pse/formulation.md` for governing equations, correlations, symbols, assumptions, and validity domains;
+- `docs/pse/methods.md` for discretization, algorithms, initialization, iteration, stopping tests, failure modes, and outputs;
+- `docs/pse/evidence.md` for code verification, solution verification, model validation, uncertainty, and comparisons.
 
 Create no empty documents to satisfy a shape.
 

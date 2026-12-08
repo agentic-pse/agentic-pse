@@ -13,7 +13,8 @@ both exist, PSE reads `docs/pse/` and the investigator merges the two by hand.
 
 **Settings are optional lines:** `CONTEXT.md` may record `pse packs: <csv>`,
 `pse include skills: <csv>`, `pse exclude skills: <csv>`, `workflow rigor:
-advisory | gated`, and `prose gate: off | advisory | block`. An undeclared
+advisory | gated`, `prose gate: off | advisory | block`, and `instruction
+targets: none` (Setup writes no instruction file). An undeclared
 setting keeps the behavior the repository had before settings existed: every
 pack except auto-suggested ones, [gated rigor](operating-model.md#workflow-rigor),
 and a blocking prose gate whenever writing skills are on (otherwise `off`).

@@ -46,8 +46,21 @@ and comparing ideal VLE against PC-SAFT at 35 bar.*
 
 You do not need to memorize commands—install once and describe your task in
 plain English. Your agent loads the matching `pse:<skill>` automatically, runs
-`pse:setup` with a one-question fast path on new repositories, and supports
+`pse:setup` with a short interview on new repositories, and supports
 `pse:setup` refresh mode to upgrade existing repositories after plugin updates.
+Setup keeps project records in `docs/pse/`; on shared or upstream repositories
+it recommends the `skills-only` footprint, which writes nothing.
+
+The 20 skills are grouped into six feature packs:
+
+| Pack | Skills |
+|---|---|
+| `core` (always on) | `setup`, `diagnose`, `build`, `review`, `research` |
+| `study` | `design`, `analyze`, `audit` |
+| `figures` | `plot`, `flowsheet` |
+| `sources` | `zotero`, `data`, `digitize` |
+| `writing` | `write`, `prose`, `latex`, `quarto`, `beamer`, `tikz` |
+| `idaes` (suggested when detected) | `idaes`: IDAES, PrOMMiS, WaterTAP, and PARETO conventions, with [`upstream_preflight.py`](pse-plugin/plugin/scripts/workflow/upstream_preflight.py) checking a branch against the upstream repository's own pull request gates |
 
 ### Start by task
 
@@ -96,19 +109,25 @@ for workspace installs, `AGENTS.md` rules, updates, and the optional hook.
 
 #### Any Agent / IDE (`SKILL.md` + `AGENTS.md`)
 
-Clone the repository and install the complete `pse-plugin/plugin/` directory
-(copy or symlink) into your agent's skill directory or a shared local folder:
+Clone the repository and run `install.py`. The default `plugin` layout copies
+or symlinks the complete `pse-plugin/plugin/` directory; the `flat` layout
+writes one `pse-<skill>/` folder per selected skill plus `pse-shared/`, for
+hosts that read skills one folder deep:
 
 ```bash
 git clone https://github.com/tannerpolley/agentic-pse.git
 cd agentic-pse
-./install.sh --target ~/.local/share/agentic-pse
+python3 install.py --target ~/.local/share/agentic-pse
 # Or symlink into a workspace (Cursor, OpenCode, Windsurf, Copilot):
-# ./install.sh --symlink --target /path/to/project/.cursor/skills/pse
+# python3 install.py --symlink --target /path/to/project/.cursor/skills/pse
+# Or install selected packs, adding or dropping single skills:
+# python3 install.py --layout flat --target ~/.claude/skills --packs core,idaes \
+#   --include-skills plot --exclude-skills research
 ```
 
-`install.sh` requires only standard Bash and `tar` (no `uv`, Python,
-`pse-zotero`, Snakemake, or host CLI required). See the
+`install.py` needs only Python 3.11 or newer and its standard library (no `uv`,
+`pse-zotero`, Snakemake, or host CLI) and runs natively on Windows
+(`py install.py`); `./install.sh` forwards to it. See the
 [generic agent and IDE guide](pse-plugin/plugin/references/hosts/generic.md)
 for wiring `AGENTS.md` and invoking skills in any host.
 
@@ -117,7 +136,7 @@ for wiring `AGENTS.md` and invoking skills in any host.
 Paste this prompt into Claude Code, Codex, Antigravity, Cursor, or any terminal agent:
 
 > Install Agentic PSE from `https://github.com/tannerpolley/agentic-pse.git`
-> using the method for this host (or `./install.sh --target ~/.local/share/agentic-pse`),
+> using the method for this host (or `python3 install.py --target ~/.local/share/agentic-pse`),
 > run `python3 <installed-plugin-root>/scripts/workflow/check_readiness.py`, and
 > tell me which capabilities are ready. Do not install extra system packages or
 > enable hooks without asking.
@@ -195,8 +214,10 @@ and Beamer (`pse:beamer`) skills with automated visual QA.
 
 - **Linux:** tested on every push and pull request in CI (`validate.yml`).
 - **macOS:** supported, including native Apple Silicon and Intel Typst
-  `v0.15.1` builds for process flowsheets and portable `install.sh`.
-- **Windows:** supported via WSL.
+  `v0.15.1` builds for process flowsheets.
+- **Windows:** `install.py`, the skills, readiness and setup detection, and the
+  `build.py` figure builder run natively, with a Windows CI job; the optional
+  Stop hooks are POSIX-only (use WSL for them).
 
 ## Documentation
 

@@ -9,13 +9,14 @@ the files Setup writes, and the architectural decisions. The
 
 ```text
 .claude-plugin/marketplace.json   Root marketplace catalog (points to ./pse-plugin/plugin)
-install.sh                        Copy or symlink installer for any SKILL.md + AGENTS.md host
+install.py                        Stdlib installer (Linux, macOS, Windows): plugin or flat pack layouts
+install.sh                        POSIX shim forwarding to install.py
 pse-plugin/
   plugin/                         Installable payload (staged by scripts/package_inventory.py)
     .claude-plugin/ .codex-plugin/ .antigravity-plugin/   Host plugin metadata
     BANNED.md                     Vague-language list enforced by check_prose.py
     README.md                     Plugin user guide
-    packs.json                    Feature-pack membership and partial routing lines
+    packs.json                    Feature-pack membership and pack or partial routing lines
     skills/<skill>/SKILL.md       Callable skills (pse:<skill>) and agents/openai.yaml
     references/
       workflow/                   Operating model, method, testing, domain standards, review, writing
@@ -35,7 +36,7 @@ Installed payloads are identified by source commit and SHA-256 tree hash
 
 ## Skills
 
-All 19 skills share one `pse:<skill>` namespace:
+All 20 skills share one `pse:<skill>` namespace:
 
 | Group | Skills | Role |
 |---|---|---|
@@ -44,10 +45,21 @@ All 19 skills share one `pse:<skill>` namespace:
 | Independent checks | `review`, `prose`, `audit` | Check scientific support, writing quality, and practice leanness |
 | Sources | `zotero`, `data`, `digitize` | Return source-linked evidence, data lineage, and digitized figure values |
 | Visualize | `plot`, `tikz`, `flowsheet`, `latex`, `quarto`, `beamer` | Render figures, diagrams, documents, and decks from retained values |
+| Ecosystem | `idaes` | Apply IDAES-family conventions and preflight upstream pull requests (`upstream_preflight.py`) |
 
 PSE does not divide, assign, or route work between agents; that belongs to the
 user and their host. Source and Visualize skills return outputs to the invoking
 stage rather than adding workflow phases.
+
+## Feature packs and install layouts
+
+`plugin/packs.json` owns membership of the six packs: `core` (always on),
+`study`, `figures`, `sources`, `writing`, and `idaes` (`auto`: on only where a
+repository or install names it). `install.py` reads it for the `flat` layout
+(`--packs`, `--include-skills`, `--exclude-skills`; one `pse-<skill>/` per
+skill plus `pse-shared/`, with the process-symbol library only when `flowsheet`
+is selected). The default `plugin` layout carries every skill. A repository's
+`pse packs:` settings scope the managed protocol's routing lines.
 
 ## Thin skills, single-owner references
 
@@ -66,11 +78,13 @@ resolve in `references/workflow/literature-sources.md`.
 template disclosure, Python stack, documents, records, OS, installed
 `prommis-*` skills) with a recommended footprint and packs. Footprint
 `skills-only` writes nothing; `local` lists every file it will write in
-`.git/info/exclude` first; `committed` writes tracked files. The last two write
+`.git/info/exclude` first; `committed` writes tracked files. `skills-only` is
+the recommendation for shared or upstream repositories. The last two write
 only `docs/pse/README.md`, a role-aware `docs/pse/CONTEXT.md` (from
 `CONTEXT.md` or `CONTEXT-tool.md`), the managed `<!-- PSE:BEGIN PROTOCOL -->`
 section in root `AGENTS.md`, thin host pointers chosen with
-`--instruction-targets`, and the optional records the investigator selects.
+`--instruction-targets` (`none` is recorded in `CONTEXT.md` so the absent block
+is not drift), and the optional records the investigator selects.
 `pse_hook_common.py` owns records discovery: `docs/pse/` first, then a legacy
 `docs/scientific/`. An approved `--refresh` also removes redundant managed
 `.git/info/exclude` entries and, when separately approved, empty repo-local
@@ -81,8 +95,10 @@ hook shells; `--refresh --migrate-records-dir` moves legacy records. Analysis se
 
 Validation runs offline with Python (`PyYAML`, `NumPy`, `SciPy`), Git, Bash, and
 `ripgrep`. User-facing checks (`check_readiness.py`, `check_prose.py`,
-`check_dataset.py`, `verify_citations.py`, `submission_preflight.py`, `latex_visual_qa.py`) live
-under `plugin/scripts/`. `install_pse_hooks.py` registers one optional Stop
+`check_dataset.py`, `verify_citations.py`, `submission_preflight.py`, `latex_visual_qa.py`,
+`upstream_preflight.py`) live under `plugin/scripts/`. Readiness accepts any
+common TeX engine, and the process-symbol builders (`build.py` on every OS,
+`build.sh` on Linux and macOS) accept Typst 0.15 or newer. `install_pse_hooks.py` registers one optional Stop
 hook for Claude Code, Codex, and Antigravity, described in
 `plugin/references/hosts/stop-hooks.md`.
 

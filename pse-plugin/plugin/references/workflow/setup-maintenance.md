@@ -47,7 +47,10 @@ written with any other target), `claude` (`CLAUDE.md` importing `@AGENTS.md`),
 `copilot` (`.github/copilot-instructions.md`), `cursor`
 (`.cursor/rules/pse.mdc`), `gemini` (`GEMINI.md`), or `none`. The non-`AGENTS.md`
 files are thin pointers to `AGENTS.md`; an existing file keeps its guidance and
-gains only the pointer.
+gains only the pointer. `none` is recorded as `instruction targets: none` under
+`## PSE settings`, so routing checks, refresh, and the Stop hook do not report
+the absent block or `CLAUDE.md` import as drift; naming any file on a later
+`--reconcile` removes the line.
 
 ## Footprints
 

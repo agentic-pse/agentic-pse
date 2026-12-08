@@ -17,15 +17,15 @@ try:
     from .pse_hook_common import (
         ADOPTION_DECL, AGENT_ROLE_DECLARATION, DECLARATION_LINE, HEADING, LEGACY_RECORDS, PROSE_GATE_VALUES,
         RECORDS, RIGOR_VALUES, ROLE_VALUES, agent_role_state, block_adoption, declaration_pattern,
-        find_records_dir, glossary_paths, has_source, managed_block, markdown_tables, project_settings,
-        read_glossaries, render_protocol, repository_role, resolve_pack_skills, role_state, split_csv,
+        find_records_dir, glossary_paths, has_source, instruction_block_opted_out, managed_block, markdown_tables,
+        project_settings, read_glossaries, render_protocol, repository_role, resolve_pack_skills, role_state, split_csv,
     )
 except ImportError:
     from pse_hook_common import (
         ADOPTION_DECL, AGENT_ROLE_DECLARATION, DECLARATION_LINE, HEADING, LEGACY_RECORDS, PROSE_GATE_VALUES,
         RECORDS, RIGOR_VALUES, ROLE_VALUES, agent_role_state, block_adoption, declaration_pattern,
-        find_records_dir, glossary_paths, has_source, managed_block, markdown_tables, project_settings,
-        read_glossaries, render_protocol, repository_role, resolve_pack_skills, role_state, split_csv,
+        find_records_dir, glossary_paths, has_source, instruction_block_opted_out, managed_block, markdown_tables,
+        project_settings, read_glossaries, render_protocol, repository_role, resolve_pack_skills, role_state, split_csv,
     )
 
 
@@ -204,6 +204,7 @@ def routing_report(repo: Path, role: str | None = None, agent_role_value: str | 
     persisted_adoption = stored_source_data_adoption(context_text)
     source_data_adoption = persisted_adoption if source_data_adoption is None else source_data_adoption
     existing, status = managed_block(before)
+    opted_out = status == "missing" and instruction_block_opted_out(context_text)
     missing = []
     if role is None:
         missing.append(f"repository role (confirm --role or `repository role:` in {records.as_posix()}/CONTEXT.md)")
@@ -222,6 +223,8 @@ def routing_report(repo: Path, role: str | None = None, agent_role_value: str | 
     if status == "malformed":
         missing.append("one managed PSE Protocol block (duplicate or unmatched markers need manual reconciliation)")
         action = "manual"
+    elif opted_out:
+        pass
     elif rendered is None:
         if status == "missing":
             missing.append("managed PSE Protocol block")
@@ -237,7 +240,7 @@ def routing_report(repo: Path, role: str | None = None, agent_role_value: str | 
         lines = [line.strip() for line in existing.splitlines()[1:-1] if line.strip()]
         if not (len(lines) >= 2 and lines[0].startswith("## ") and lines[1].startswith("**Agent role:**")):
             missing.append("agent role as the first instruction of the managed block")
-    block_state = status if status != "present" else (
+    block_state = "opted-out" if opted_out else status if status != "present" else (
         "unverified" if rendered is None else "current" if existing == rendered else "stale")
     targets = {f"{records.as_posix()}/{name}": readable_file(repo / records / name) for name in MANDATORY}
     return {
@@ -322,7 +325,8 @@ def validate_settings(settings: dict[str, str | None]) -> None:
 
 
 def plan_reconciliation(repo: Path, role: str | None = None, source_data_adoption: str | None = None,
-                        optional: Iterable[str] = (), settings: dict[str, str | None] | None = None) -> dict:
+                        optional: Iterable[str] = (), settings: dict[str, str | None] | None = None,
+                        instruction_targets: Iterable[str] | str | None = None) -> dict:
     repo = repo.resolve()
     if not repo.is_dir():
         raise SetupError(f"repository does not exist: {repo}")
@@ -341,6 +345,15 @@ def plan_reconciliation(repo: Path, role: str | None = None, source_data_adoptio
     existing_context = target.read_text(encoding="utf-8") if target.is_file() else ""
     if not target.is_file():
         settings.setdefault("workflow rigor", "advisory")  # new setups start light; existing ones keep their behavior
+    # An omitted choice keeps a recorded `none`; naming any file retracts it.
+    if instruction_targets is None:
+        wired = [] if instruction_block_opted_out(existing_context) else ["agents"]
+    else:
+        wired = parse_instruction_targets(instruction_targets)
+        if not wired:
+            settings["instruction targets"] = "none"
+        elif instruction_block_opted_out(existing_context):
+            settings["instruction targets"] = ""
     state = role_state(existing_context)
     selected_role = role or state["role"]
     persisted_adoption = stored_source_data_adoption(existing_context)
@@ -372,6 +385,7 @@ def plan_reconciliation(repo: Path, role: str | None = None, source_data_adoptio
         "optional": selected_optional,
         "records_dir": records.as_posix(),
         "settings": settings,
+        "instruction_targets": wired or ["none"],
         "creates": creates,
         "merged_context": merged,
     }
@@ -398,13 +412,14 @@ def plan_text(plan: dict) -> str:
 
 def apply_reconciliation(repo: Path, plan: dict, role: str, agent_role_value: str | None = None,
                          responsibilities: str | None = None, source_data_adoption: str | None = None,
-                         instruction_targets: Iterable[str] = ("agents",)) -> dict:
+                         instruction_targets: Iterable[str] | str | None = None) -> dict:
     repo = repo.resolve()
     if role not in ROLE_VALUES:
         raise SetupError("repository role must be one of: " + ", ".join(sorted(ROLE_VALUES)))
     if plan.get("repository") != str(repo):
         raise SetupError("reconciliation plan belongs to another repository")
-    targets = parse_instruction_targets(instruction_targets)
+    targets = parse_instruction_targets(plan["instruction_targets"] if instruction_targets is None
+                                        else instruction_targets)
     records = repo / plan.get("records_dir", RECORDS.as_posix())
     agents, target_context, target_readme = repo / "AGENTS.md", records / "CONTEXT.md", records / "README.md"
     optional_targets = [(ASSETS / OPTIONAL[n], records / OPTIONAL[n]) for n in plan.get("optional", ())]
@@ -770,7 +785,8 @@ def refresh_report(repo: Path) -> dict:
         "targets": routing["targets"],
         "diff": routing["diff"],
     }
-    claude_md = _audit_claude_md(repo)
+    claude_md = ({"drift": False, "status": "opted-out", "detail": ""} if instruction_block_opted_out(context_text)
+                 else _audit_claude_md(repo))
     git_exclude = _audit_git_exclude(repo)
     context_stubs = _audit_context_stubs(context_text)
     hook_shells = _audit_hook_shells(repo)
@@ -1117,8 +1133,9 @@ def main() -> int:
     parser.add_argument("--footprint", choices=FOOTPRINTS,
                         help="skills-only writes nothing; local keeps records out of Git; committed tracks them")
     parser.add_argument("--fork-local", action="store_true", help="the same as --footprint local")
-    parser.add_argument("--instruction-targets", default="agents",
-                        help="comma-separated: agents, claude, copilot, cursor, gemini, or none")
+    parser.add_argument("--instruction-targets",
+                        help="comma-separated: agents (default), claude, copilot, cursor, gemini, or none "
+                             "(recorded in CONTEXT.md)")
     parser.add_argument("--packs", help="comma-separated PSE packs recorded as `pse packs:` (empty removes the line)")
     parser.add_argument("--include-skills", help="comma-separated skills added beyond the packs")
     parser.add_argument("--exclude-skills", help="comma-separated skills removed from the packs")
@@ -1196,18 +1213,18 @@ def main() -> int:
         parser.error("--role is required with --approve/--apply")
     optional = [item for item in args.optional.split(",") if item]
     try:
-        parse_instruction_targets(args.instruction_targets)
-        plan = plan_reconciliation(args.repo, args.role, args.source_data_adoption, optional, settings)
+        plan = plan_reconciliation(args.repo, args.role, args.source_data_adoption, optional, settings,
+                                   args.instruction_targets)
         if args.footprint == "local":
             # Exclude before any record exists, so no PSE file ever appears in git status.
-            added, skipped = fork_local_exclude(args.repo, write=args.approve, instruction_targets=args.instruction_targets)
+            added, skipped = fork_local_exclude(args.repo, write=args.approve, instruction_targets=plan["instruction_targets"])
             verb = "Added" if args.approve else "Would add"
             print(f"Fork-local: {verb} to .git/info/exclude: {', '.join(added) or 'nothing (already excluded)'}")
             if skipped:
                 print(f"Fork-local: tracked upstream, left unchanged and not excluded: {', '.join(skipped)}")
         if args.approve:
             print(apply_reconciliation(args.repo, plan, args.role, args.agent_role, args.responsibilities,
-                                       args.source_data_adoption, args.instruction_targets)["plan"], end="")
+                                       args.source_data_adoption)["plan"], end="")
         else:
             print(plan_text(plan), end="")
         if args.check_routing:
