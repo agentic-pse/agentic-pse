@@ -274,6 +274,7 @@ One | Two | Three | Four | Five
             "The solver is robust.",
             "Its robustness is clear.",
             "Robust against failures.",
+            "The solver is robust against all failures.",
             "The model is robust with respect to everything.",
         ]
         with tempfile.TemporaryDirectory() as directory:
