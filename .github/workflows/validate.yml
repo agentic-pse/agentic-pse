@@ -57,6 +57,32 @@ jobs:
         working-directory: pse-plugin
         run: python -m unittest discover -s tests/integration -p 'test_rendering.py' -v
 
+  windows-validate:
+    runs-on: windows-latest
+    steps:
+      # Byte-for-byte fixtures and digests expect the committed LF line endings.
+      - name: Keep LF line endings
+        run: git config --global core.autocrlf false
+
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Report readiness
+        run: python pse-plugin/plugin/scripts/workflow/check_readiness.py --json
+
+      - name: Check the figure builder starts
+        run: python pse-plugin/plugin/assets/visualize/process-symbols/scripts/build.py --help
+
+      # Extend with install.py and setup_scientific_project.py --detect once they land (#99).
+      - name: Run cross-platform tests
+        working-directory: pse-plugin
+        run: python -m unittest tests/test_readiness.py tests/test_packs.py tests/test_verify_citations.py tests/test_check_dataset.py -v
+
   zotero:
     runs-on: ubuntu-latest
     steps:
