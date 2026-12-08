@@ -84,12 +84,15 @@ git -C "$repository_root/.." archive "$zotero_commit:pse-zotero" | tar -x -C "$r
 uv build --wheel --out-dir "$runtime_wheels" "$runtime_source" >/dev/null
 uv venv "$runtime_venv" >/dev/null
 uv pip install --python "$runtime_venv/bin/python" "$runtime_wheels"/*.whl >/dev/null
-schema_result="$(cd "$unrelated" && "$runtime_venv/bin/pse-zotero" schema-validate "$runtime_source/examples/core-records.yaml" --json)"
-python3 -c 'import json,sys; value=json.load(sys.stdin); raise SystemExit(0 if value.get("ok") is True else 1)' <<<"$schema_result"
-alias_result="$(cd "$unrelated" && "$runtime_venv/bin/zotero-companion" schema-validate "$runtime_source/examples/core-records.yaml" --json)"
-python3 -c 'import json,sys; value=json.load(sys.stdin); raise SystemExit(0 if value.get("ok") is True else 1)' <<<"$alias_result"
-explicit_result="$(cd "$unrelated" && "$runtime_venv/bin/pse-zotero" schema-validate "$runtime_source/examples/thermophysical-record.yaml" --schema "$runtime_source/src/zotero_companion/schemas/linkml/thermophysical.yaml" --class ThermophysicalRecord --json)"
-python3 -c 'import json,sys; value=json.load(sys.stdin); raise SystemExit(0 if value.get("ok") is True else 1)' <<<"$explicit_result"
+# Probe both entry points from an unrelated directory with a read-only command.
+probe_runtime() {
+  local command result
+  for command in pse-zotero zotero-companion; do
+    result="$(cd "$unrelated" && "$1/$command" wiki-record-template equation --json)"
+    python3 -c 'import json,sys; value=json.load(sys.stdin); raise SystemExit(0 if value.get("read_only") is True and value.get("record", {}).get("record_type") == "equation" else 1)' <<<"$result"
+  done
+}
+probe_runtime "$runtime_venv/bin"
 
 plugin_commit="$(git -C "$repository_root" rev-parse HEAD)"
 plugin_identity="$(python3 "$repository_root/scripts/package_inventory.py" stage pse "$transaction/pse" --commit "$plugin_commit")"
@@ -105,43 +108,7 @@ identity_json() {
   python3 -c 'import json,sys; print(json.dumps({"payloadSha256":sys.argv[1],"pluginCommit":sys.argv[2],"runtime":sys.argv[3],"zoteroCommit":sys.argv[4]}, sort_keys=True))' "$payload_sha256" "$plugin_commit" "$1" "$zotero_commit"
 }
 if [[ "$mode" == check ]]; then
-  registry_root="$transaction/data-registry/thermophysical/source/registry"
-  analysis_dir="$transaction/analysis"
-  mkdir -p "$registry_root"
-  registration_result="$("$runtime_venv/bin/pse-zotero" data-register "$runtime_source/examples/data-register/package" --registry-root "$registry_root" --apply --json)"
-  selection_result="$("$runtime_venv/bin/pse-zotero" data-select ds:registered-mea-density --resource observations.csv --analysis "$analysis_dir" --registry-root "$registry_root" --apply --json)"
-  query_result="$("$runtime_venv/bin/pse-zotero" data-query "$analysis_dir/inputs/observations.csv" --sql "SELECT value, value_unit FROM records" --json)"
-  python3 - "$registration_result" "$selection_result" "$query_result" "$analysis_dir" <<'PY'
-import hashlib
-import json
-from pathlib import Path
-import sys
-
-registration, selection, query = (json.loads(value) for value in sys.argv[1:4])
-analysis = Path(sys.argv[4])
-input_path = analysis / "inputs/observations.csv"
-lineage_path = analysis / "inputs/observations.csv.lineage.json"
-if registration.get("mode") != "apply" or registration.get("record_id") != "ds:registered-mea-density":
-    raise SystemExit("installed wheel did not register the repository fixture")
-if selection.get("ok") is not True or selection.get("record_id") != "ds:registered-mea-density":
-    raise SystemExit("installed wheel did not select the registered fixture")
-if selection.get("input_path") != str(input_path) or selection.get("lineage_path") != str(lineage_path):
-    raise SystemExit("installed wheel selected the fixture into an unexpected analysis path")
-if query.get("table") != str(input_path) or query.get("rows") != [{"value": 1010.2, "value_unit": "kg/m3"}]:
-    raise SystemExit("installed wheel query did not return the known fixture value")
-if not input_path.is_file() or not lineage_path.is_file():
-    raise SystemExit("installed wheel did not retain the selected input and lineage")
-lineage = json.loads(lineage_path.read_text(encoding="utf-8"))
-if lineage.get("record_id") != "ds:registered-mea-density":
-    raise SystemExit("selected lineage has the wrong registered record")
-if lineage.get("source", {}).get("locator") != {"kind": "table", "value": "Table 2, row 1"}:
-    raise SystemExit("selected lineage lost the source table locator")
-if lineage.get("composition_basis") != "pure component":
-    raise SystemExit("selected lineage lost the composition basis")
-if lineage.get("resource", {}).get("sha256") != hashlib.sha256(input_path.read_bytes()).hexdigest():
-    raise SystemExit("selected lineage hash does not match the analysis input")
-PY
-  identity_json "installed wheel schema and data-register/data-select/query lineage checks passed"
+  identity_json "installed wheel wiki-record-template checks passed"
   exit 0
 fi
 
@@ -263,10 +230,7 @@ for command in "${runtime_commands[@]}"; do
     exit 1
   }
 done
-installed_result="$(cd "$unrelated" && "$runtime_bin_dir/pse-zotero" schema-validate "$runtime_source/examples/core-records.yaml" --json)"
-python3 -c 'import json,sys; value=json.load(sys.stdin); raise SystemExit(0 if value.get("ok") is True else 1)' <<<"$installed_result"
-installed_alias_result="$(cd "$unrelated" && "$runtime_bin_dir/zotero-companion" schema-validate "$runtime_source/examples/core-records.yaml" --json)"
-python3 -c 'import json,sys; value=json.load(sys.stdin); raise SystemExit(0 if value.get("ok") is True else 1)' <<<"$installed_alias_result"
+probe_runtime "$runtime_bin_dir"
 
 # Codex reads this repository's marketplace; `plugin add` recopies the local
 # `./plugin` source into the Codex cache, so it both installs and refreshes.
@@ -284,5 +248,5 @@ fi
 python3 "$repository_root/scripts/check-installed.py" --refresh-claude --codex-enabled "$codex_enabled"
 committed=1
 refresh_installed_hooks || echo "Installed PSE hook refresh failed (exit $?); installation itself succeeded." >&2
-identity_json "installed wheel and schema checks passed"
+identity_json "installed wheel and wiki-record-template checks passed"
 echo "Installed pse@pse from the repository marketplace (Codex, and Claude Code where registered) and the Zotero runtime."

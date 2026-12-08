@@ -7,30 +7,34 @@ metadata:
   pse-tags: "source-pipeline, data"
   pse-routing:
     direct: [source-operations]
-    conditional: [zotero-companion]
+    conditional: [datasets]
 ---
 
 # Scientific data tool
 
 Read first: [source-operations](../../references/sources/source-operations.md).
 
-Inherit core scientific, project, and
-language decisions. Activate [zotero-companion](../../references/sources/zotero-companion.md) only for Companion authority.
+Inherit core scientific, project, and language decisions. Activate
+[datasets](../../references/sources/datasets.md) when a retained table needs
+its units, basis, sources, censoring, or hashes checked, or a `dataset.toml`
+written or reviewed.
 
-Use this tool only for a bounded data need. A repository-owned file with a
-matching retained snapshot and provenance hash needs no Companion probe.
-Search project records first; query or validate only the required table or
-record. Preserve source, transformation, parameter-set, uncertainty, unit, and
-basis identity, plus censoring status and limit to distinguish below-detection
-values from zero and missing values. Use `data-query`, `schema-validate`, `wiki-manifest`, and
-`wiki-lineage` only for the corresponding bounded authority or lineage need.
-Report rejected fields and missing evidence rather than repairing values
-silently, and never promote a review-stage record to a project conclusion.
+Use this tool only for a bounded data need: one table, one column question,
+or one lineage gap. Read the repository file and any `dataset.toml` beside it
+first; the repository file is the authority. Run `check_dataset.py` on the
+dataset, or on an explicitly named Tier 0 CSV, and report its findings with
+the file and line. Answer a query with the project's own reader (`csv`,
+`pandas`, or an existing per-analysis DuckDB or SQLite file), limited to the
+rows and columns the question needs.
 
-Read-only requests do not mutate datasets, manifests, registries, or generated
-source layers. Return approved configuration or migration to `pse:setup`, and
-use `pse:zotero` for Zotero records or acquisition.
+Preserve source, locator, transformation, unit, basis, uncertainty, and
+censoring identity, and keep a below-limit value distinct from zero and from a
+missing value. Report rejected fields and missing evidence rather than
+repairing values silently, and never promote a reviewed table to a project
+conclusion.
 
-For questions spanning projects, look in the catalog first: `pse-zotero data-catalog`
-rebuilds it; `pse-zotero data-query /path/to/catalog.duckdb --sql "SELECT * FROM datasets" --json`
-queries it read-only. The repository file remains the authority.
+Read-only requests change no data file or `dataset.toml`. Write a starter
+`dataset.toml` only on request, from `check_dataset.py --init` output with every
+`TODO` filled from evidence. Return configuration or migration to `pse:setup`,
+Zotero records, typed wiki records, or acquisition to `pse:zotero`, and figure
+values to `pse:digitize`.

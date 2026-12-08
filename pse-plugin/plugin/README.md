@@ -120,11 +120,11 @@ contacts no paid service. Readiness is reported across independent categories:
 
 | Category | External tools | What you can do |
 |---|---|---|
-| Core | Git and Python ≥ 3.11 | Setup, planning, Design, Build, Analyze, Review, `check_prose.py`, `verify_citations.py`, and `submission_preflight.py` |
+| Core | Git and Python ≥ 3.11 | Setup, planning, Design, Build, Analyze, Review, `check_prose.py`, `check_dataset.py`, `verify_citations.py`, and `submission_preflight.py` |
 | Documents (Plain LaTeX) | LuaLaTeX and `latexmk` | Compile LaTeX articles (`pse:latex`) and TikZ figures (`pse:tikz`) |
 | Documents (Quarto / Beamer / ChemE) | Quarto, `beamer.cls`, `mhchem.sty`, LaTeX toolchain check | Render Quarto manuscripts (`pse:quarto`) and slide decks (`pse:beamer`) |
 | Visuals & QA | `matplotlib`, `cv2`, PDF QA (`pdffonts`, `pdftotext`, `pdftoppm`, `mutool`), Typst + Latin Modern OTF | Publication plots (`pse:plot`), plot digitization (`pse:digitize`), `latex_visual_qa.py`, and process flowsheets (`pse:flowsheet`) |
-| Sources | `pse-zotero`; optional Mathpix credentials | Local Zotero source lineage and data curation; standalone `verify_citations.py` works without Zotero |
+| Sources | `pse-zotero`; optional Mathpix credentials | Local Zotero source lineage, evidence search, and bibliography export; standalone `verify_citations.py` and `check_dataset.py` work without Zotero |
 | Workflow automation (opt-in) | Snakemake | Optional step automation only when a repository uses a `Snakefile` or explicitly requests Snakemake |
 
 Running a project's model also requires that project's scientific software.
@@ -171,6 +171,10 @@ Run these directly from the plugin root on any manuscript or BibTeX file:
 - `python3 scripts/sources/verify_citations.py references.bib --annotate` —
   zero-dependency verifier checking Crossref, DataCite, OpenAlex, and arXiv for
   title, author, year, and retraction signals (`--json` for a structured report).
+- `python3 scripts/sources/check_dataset.py data/ [--strict]` — read-only,
+  standard-library check of `dataset.toml` manifests and self-describing CSVs:
+  units, basis, sources, censoring, and file hashes (`--init` prints a starter
+  `dataset.toml`).
 - `python3 scripts/visualize/submission_preflight.py paper.tex [--double-blind]` —
   pre-upload audit for archive size, `.bbl` presence, missing or
   case-mismatched includes, stray editorial/aux files, private comments,

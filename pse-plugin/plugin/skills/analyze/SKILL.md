@@ -8,7 +8,7 @@ metadata:
   pse-tags: "workflow"
   pse-routing:
     direct: [operating-model, scientific-method]
-    conditional: [numerical-testing, failure-triage, analysis-sets, flowsheets, thermodynamics-and-properties, estimation-and-surrogates, dynamics-and-tea, zotero-companion, snakemake]
+    conditional: [numerical-testing, failure-triage, analysis-sets, flowsheets, thermodynamics-and-properties, estimation-and-surrogates, dynamics-and-tea, datasets, snakemake]
 ---
 
 # Analyze results
@@ -35,9 +35,9 @@ Use
 `pse:data` after checking the data capability and retained-input authority, columns,
 lineage, or a bounded query is unresolved; an authoritative retained input
 needs no Data probe.
-For a registered source dataset moving into an analysis, follow the [Zotero
-source/data handoff](../../references/sources/zotero-companion.md#source-and-data-handoff-to-analyze)
-before running the calculation.
+For a source table moving into an analysis, retain it under the
+[dataset convention](../../references/sources/datasets.md) and run its check
+before the calculation.
 For an adopted analysis with a local Snakefile, use its optional `calculate`
 entry for declared study-level work and `present` for selected displays from
 retained results. Read the [Snakemake workflow reference](../../references/workflow/snakemake.md).

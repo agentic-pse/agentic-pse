@@ -34,8 +34,7 @@ class InstallationBehaviorTests(unittest.TestCase):
             validate.write_text("#!/usr/bin/env bash\nexit 0\n")
             validate.chmod(0o755)
             runtime = repository / "pse-zotero"
-            (runtime / "src/zotero_companion" / "schemas/linkml").mkdir(parents=True)
-            (runtime / "examples").mkdir()
+            (runtime / "src/zotero_companion").mkdir(parents=True)
             (runtime / "pyproject.toml").write_text(
                 "[build-system]\nrequires = [\"setuptools>=68\"]\nbuild-backend = \"setuptools.build_meta\"\n"
                 "[project]\nname = \"pse-zotero\"\nversion = \"1.0.0\"\nrequires-python = \">=3.11\"\n"
@@ -47,11 +46,8 @@ class InstallationBehaviorTests(unittest.TestCase):
             (runtime / "src/zotero_companion/cli.py").write_text(
                 "import json\nimport sys\n\n"
                 "def main():\n"
-                "    print(json.dumps({'ok': True, 'command': sys.argv[1] if len(sys.argv) > 1 else ''}))\n"
+                "    print(json.dumps({'read_only': True, 'record': {'record_type': sys.argv[2] if len(sys.argv) > 2 else ''}}))\n"
             )
-            (runtime / "src/zotero_companion/schemas/linkml/thermophysical.yaml").write_text("id: controlled\n")
-            (runtime / "examples/core-records.yaml").write_text("records: []\n")
-            (runtime / "examples/thermophysical-record.yaml").write_text("records: []\n")
             self.git_fixture(repository)
             home = root / "home"
             old_runtime = home / ".local/share/pse/zotero"
@@ -294,7 +290,7 @@ class InstallationBehaviorTests(unittest.TestCase):
             self.assertEqual({path.name for path in (ROOT / "plugin/skills").iterdir()}, set(listed["skills"]))
             self.assertTrue(listed["enabled"])
 
-    def test_sync_check_exercises_data_handoff_in_the_installed_wheel(self):
+    def test_sync_check_probes_the_installed_wheel(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             repository = root / "repository"
@@ -321,7 +317,7 @@ class InstallationBehaviorTests(unittest.TestCase):
             self.assertEqual(0, result.returncode, result.stderr)
             identity = json.loads(next(line for line in result.stdout.splitlines() if "pluginCommit" in line))
             self.assertEqual(identity["pluginCommit"], identity["zoteroCommit"])
-            self.assertIn("data-register/data-select/query lineage checks passed", identity["runtime"])
+            self.assertEqual("installed wheel wiki-record-template checks passed", identity["runtime"])
             self.assertFalse((home / ".codex/plugins/pse").exists())
             self.assertFalse((home / ".local/share/pse/zotero").exists())
 

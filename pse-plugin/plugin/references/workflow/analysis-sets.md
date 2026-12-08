@@ -29,9 +29,20 @@ analysis metadata is not a default.
 
 **Track sources, not bulk renderings:** Git tracks the scripts, notebook
 sources, inputs, and the retained values and figures behind results. Keep
-rendered HTML notebooks and multi-thousand-file parameter-sweep dumps ignored or
-stored outside Git, with the command that regenerates them or their location.
-Tracked bundles bloat history and bury the changes a reviewer must read.
+rendered HTML notebooks ignored or stored outside Git, with the command that
+regenerates them or their location. Tracked bundles bloat history and bury the
+changes a reviewer must read.
+
+**One table per sweep:** a parameter sweep writes one results table with one
+row per case: case id, swept parameters, solver status, residual, and outputs.
+Use CSV or JSON Lines up to about 100,000 rows and Parquet beyond; add a
+per-analysis DuckDB or SQLite file only when the analysis already queries its
+results with SQL. Write per-case files only for failures under diagnosis and
+keep them gitignored. The project, not the plugin, owns any Parquet, DuckDB, or
+SQLite dependency. Tens of thousands of per-case files hide the failed cases a
+reviewer must find and make every comparison a file-walking script; one table
+answers both with a filter. Retained inputs follow the
+[dataset convention](../sources/datasets.md).
 
 **Optional studies stay decoupled:** the core manuscript test suite does not
 depend on files from optional studies or preparation steps, so a missing or
