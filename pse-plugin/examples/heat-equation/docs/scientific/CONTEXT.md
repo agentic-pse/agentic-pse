@@ -51,10 +51,8 @@ observed orders plus propagated floating allowance.
 - [Formulation](formulation.tex)
 - [Methods](methods.tex)
 - [Verification and uncertainty](evidence.tex)
-- [Scientific decision records](adr/README.md)
 - [Retained analysis](../../analyses/heat_verification/README.md)
 - [Tutorial manuscript](latex/main.tex)
-- [Writing style](writing/STYLE.md) and [rules](writing/RULES.md)
 
 ## Evidence authority
 
@@ -77,9 +75,9 @@ The generated project bibliography contains the cited record under
 
 ## Data and uncertainty policy
 
-The repository owns no external dataset. Git tracks package source, tests,
-small CSV result tables, figure metadata, and curated SVG, PNG, and PDF
-figures. The scripts regenerate every numerical value and plot. Numerical
+The example owns no external dataset. Git tracks package source, small CSV
+result tables, figure metadata, and PDF figures; the PSE plugin test suite
+carries the regression tests. The scripts regenerate every numerical value and plot. Numerical
 uncertainty is represented by refinement, Richardson remaining-error
 estimates, a safety factor, floating-point allowance, and the maximum
 Crank-Nicolson linear residual.

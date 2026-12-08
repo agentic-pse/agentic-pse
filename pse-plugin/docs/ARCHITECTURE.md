@@ -71,7 +71,7 @@ approved, empty repo-local hook shells. Analysis sets live under
 
 ## Deterministic checks and the opt-in hook
 
-Validation runs offline with Python (`PyYAML`, `NumPy`), Git, Bash, and
+Validation runs offline with Python (`PyYAML`, `NumPy`, `SciPy`), Git, Bash, and
 `ripgrep`. User-facing checks (`check_readiness.py`, `check_prose.py`,
 `verify_citations.py`, `submission_preflight.py`, `latex_visual_qa.py`) live
 under `plugin/scripts/`. `install_pse_hooks.py` registers one optional Stop

@@ -207,5 +207,77 @@ class DigitizeMathTests(unittest.TestCase):
                 self.assertAlmostEqual(exp_y, float(row["y"]), delta=1.0)
 
 
+def run_digitizer(test: unittest.TestCase, script: str, image, config: dict, root: Path) -> list[dict[str, str]]:
+    """Run one digitizer CLI on a synthetic image and return its CSV rows."""
+    import cv2
+
+    image_path, config_path, out_csv = root / "synthetic.png", root / "config.json", root / "digitized.csv"
+    cv2.imwrite(str(image_path), image)
+    config_path.write_text(json.dumps(config), encoding="utf-8")
+    result = subprocess.run(
+        [sys.executable, str(SCRIPTS / script), "--image", str(image_path), "--config", str(config_path),
+         "--out", str(out_csv), "--overlay", str(root / "qa_overlay.png"), "--metadata-out", str(root / "meta.json")],
+        text=True, capture_output=True, check=False,
+    )
+    test.assertEqual(0, result.returncode, result.stdout + result.stderr)
+    test.assertTrue((root / "qa_overlay.png").is_file())
+    with out_csv.open(encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+    test.assertEqual(len(rows), json.loads((root / "meta.json").read_text(encoding="utf-8"))["row_count"])
+    return rows
+
+
+@unittest.skipUnless(HAS_CV2, "OpenCV (cv2) is unavailable")
+class DigitizeCliTests(unittest.TestCase):
+    def test_bar_chart_cli_reads_bar_ends_on_the_value_axis_and_names_categories(self):
+        import cv2
+
+        # Value axis: pixel y=110 is 0 and y=10 is 100, so one pixel is one unit.
+        image = np.full((120, 160, 3), 255, dtype=np.uint8)
+        expected = {"low": 30.0, "mid": 50.0, "high": 80.0}
+        for left, value in zip((20, 60, 100), expected.values()):
+            cv2.rectangle(image, (left, int(110 - value)), (left + 20, 110), (200, 80, 0), -1)
+        config = {
+            "bar": {"orientation": "vertical", "baseline_value": 0.0,
+                    "value_axis": {"v1_pixel": [10, 110], "v2_pixel": [10, 10], "v1_value": 0.0, "v2_value": 100.0}},
+            "categories": [{"name": name, "span": [left - 5, left + 25]}
+                           for name, left in zip(expected, (20, 60, 100))],
+            "series": [{"name": "duty", "bgr_lower": [150, 40, 0], "bgr_upper": [255, 120, 40], "min_area": 20}],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            rows = run_digitizer(self, "digitize_bar_chart.py", image, config, Path(directory))
+        self.assertEqual(list(expected), [row["category"] for row in rows])
+        for row in rows:
+            # A one-pixel allowance covers the filled rectangle's edge rasterization.
+            self.assertAlmostEqual(expected[row["category"]], float(row["value"]), delta=1.0)
+            self.assertEqual("duty", row["series"])
+
+    def test_ternary_cli_recovers_compositions_and_drops_marks_outside_the_triangle(self):
+        import cv2
+
+        vertices = {"water": np.array([20.0, 180.0]), "ethanol": np.array([220.0, 180.0]),
+                    "toluene": np.array([120.0, 6.8])}
+        expected = [(60.0, 20.0, 20.0), (20.0, 60.0, 20.0), (20.0, 20.0, 60.0), (40.0, 30.0, 30.0)]
+        image = np.full((200, 240, 3), 255, dtype=np.uint8)
+        marks = [sum(w / 100.0 * vertex for w, vertex in zip(weights, vertices.values())) for weights in expected]
+        for px, py in [*marks, (225.0, 20.0)]:  # the last mark lies outside the triangle
+            cv2.rectangle(image, (int(round(px)) - 2, int(round(py)) - 2), (int(round(px)) + 2, int(round(py)) + 2),
+                          (0, 0, 220), -1)
+        config = {
+            "ternary": {"a_name": "water", "b_name": "ethanol", "c_name": "toluene", "total": 100.0,
+                        **{f"{key}_pixel": vertex.tolist() for key, vertex in zip("abc", vertices.values())}},
+            "series": [{"name": "tie-line ends", "mode": "points", "bgr_lower": [0, 0, 180],
+                        "bgr_upper": [40, 40, 255], "min_area": 4}],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            rows = run_digitizer(self, "digitize_ternary_plot.py", image, config, Path(directory))
+        self.assertEqual(len(expected), len(rows))
+        found = [np.array([float(row["water"]), float(row["ethanol"]), float(row["toluene"])]) for row in rows]
+        for composition in expected:
+            recovered = min(found, key=lambda point: np.abs(point - composition).max())
+            self.assertAlmostEqual(100.0, recovered.sum(), places=9)
+            # Marker centers are rounded to whole pixels; one pixel is about 0.6 composition units here.
+            np.testing.assert_allclose(recovered, composition, atol=1.0)
+
 if __name__ == "__main__":
     unittest.main()

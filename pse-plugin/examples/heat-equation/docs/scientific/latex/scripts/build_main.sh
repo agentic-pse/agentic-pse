@@ -3,10 +3,7 @@ set -euo pipefail
 
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 latex_root="$(cd -- "$script_dir/.." && pwd)"
-repo_root="$(cd -- "$latex_root/../../.." && pwd)"
 
-bash "$repo_root/scripts/sync_bibliography.sh" --check
-bash "$script_dir/sync_figures.sh"
 mkdir -p -- "$latex_root/builds"
 cd "$latex_root"
 latexmk -pdf -interaction=nonstopmode -halt-on-error -file-line-error \

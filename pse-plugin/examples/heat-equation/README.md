@@ -1,8 +1,7 @@
 # PSE heat-equation example
 
-This repository is a complete PSE dogfood project for numerical
-verification of FTCS and Crank-Nicolson on a dimensionless one-dimensional heat
-equation.
+This example is a compact PSE project for numerical verification of FTCS
+and Crank-Nicolson on a dimensionless one-dimensional heat equation.
 
 ## Scientific question
 
@@ -20,19 +19,23 @@ on `0 < xi < 1`, with zero boundary values and
 
 ## Reproduce
 
+The regression test in the PSE plugin suite exercises the solvers, the
+amplification oracles, both refinement studies, and the retained refinement
+table:
+
 ```bash
-uv sync
-uv run python scripts/validate_project.py full
+python -m unittest pse-plugin/tests/test_heat_equation_example.py
 ```
 
-The full command runs package tests, regenerates and validates retained CSV
-results, renders all SVG, PNG, and PDF figures, checks the project-only Zotero
-bibliography, and builds the scientific records and tutorial manuscript.
-
-The shorter routine gate is:
+To regenerate the retained tables and figures and rebuild the tutorial
+manuscript, run from this folder with NumPy, SciPy, pandas, Matplotlib, and
+PyYAML installed:
 
 ```bash
-uv run python scripts/validate_project.py quick
+python analyses/heat_verification/scripts/generate_all.py
+python analyses/heat_verification/scripts/render_all.py
+python analyses/heat_verification/scripts/validate_results.py
+bash docs/scientific/latex/scripts/build_main.sh
 ```
 
 ## Project map
@@ -43,7 +46,6 @@ uv run python scripts/validate_project.py quick
 - [Verification and uncertainty](docs/scientific/evidence.tex)
 - [Retained analysis](analyses/heat_verification/README.md)
 - [Tutorial manuscript](docs/scientific/latex/main.tex)
-- [Behavioral evaluation](evaluation/README.md)
 
 ## Retained findings
 
@@ -67,16 +69,12 @@ Zotero is authoritative. The project cites the Crank and Nicolson record under
 equation (16), printed pages 54-55; the error-damping discussion is in Section
 7(b), printed page 59.
 
-`scripts/sync_bibliography.sh` generates the one-record, path-sanitized
-`docs/scientific/latex/references.bib` snapshot from the canonical Zotero Better BibTeX
-export. The snapshot is never edited by hand.
+`docs/scientific/latex/references.bib` is a one-record, path-sanitized
+snapshot of the canonical Zotero Better BibTeX export. Regenerate it from
+Zotero with `pse:zotero`; never edit it by hand.
 
 ## Claim boundary
 
 This project supports code and solution verification only. It makes no claim
 about material properties, experiments, dimensional prediction, physical
 model validation, physical input uncertainty, or model-form uncertainty.
-
-## License
-
-MIT. See [LICENSE](LICENSE).

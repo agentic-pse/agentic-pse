@@ -4,7 +4,7 @@
 \usepackage{placeins}
 \usepackage[hidelinks]{hyperref}
 \geometry{margin=1in}
-\graphicspath{{figures/}}
+\graphicspath{{../../../analyses/heat_verification/figures/solution_overlay/output/}{../../../analyses/heat_verification/figures/refinement/output/}{../../../analyses/heat_verification/figures/amplification/output/}}
 \title{Verifying FTCS and Crank--Nicolson for a Single Heat-Equation Mode}
 \author{Tanner Polley}
 \date{}
@@ -162,14 +162,17 @@ coefficients, and exact homogeneous boundaries. It does not cover nonsmooth
 fields, variable coefficients, nonlinear sources, multidimensional operators,
 or physical uncertainty.
 
-From a fresh checkout, run:
+From the example root, with NumPy, SciPy, pandas, Matplotlib, and PyYAML
+installed, run:
 \begin{quote}
 \small\ttfamily
-uv sync\\
-uv run python scripts/validate\_project.py full
+python analyses/heat\_verification/scripts/generate\_all.py\\
+python analyses/heat\_verification/scripts/render\_all.py\\
+python analyses/heat\_verification/scripts/validate\_results.py\\
+bash docs/scientific/latex/scripts/build\_main.sh
 \end{quote}
-The validation ladder regenerates tables and figures, checks the project-only
-Zotero bibliography, recomputes acceptance, runs tests, and rebuilds this
+These commands regenerate tables and figures, recompute acceptance, and
+rebuild this
 manuscript.
 
 \bibliographystyle{plainnat}

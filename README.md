@@ -162,9 +162,9 @@ P&IDs or DEXPI XML exports, or claim third-party standard certification.
 - **[Binary flash pressure selection](pse-plugin/examples/flash-pressure-selection/)**:
   shows how a mass-basis product specification changes the selection between
   two flash pressures.
-- **[Heat-equation verification](pse-plugin/examples/heat-equation/)** and
-  **[`quarto-chemical-engineering-showcase`](pse-plugin/examples/quarto-chemical-engineering-showcase/)**:
-  PDE numerical-verification and LaTeX/Quarto typesetting references.
+- **[Heat-equation verification](pse-plugin/examples/heat-equation/)**:
+  separates code verification, refinement order, stability, and monotonicity
+  for FTCS and Crank-Nicolson on a single heat-equation mode.
 
 ## Process diagrams & visualization
 

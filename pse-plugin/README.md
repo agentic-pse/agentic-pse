@@ -20,13 +20,20 @@ validation.
   scans for unresolved placeholders, and syntax-checks every tracked shell
   script in the repository with `bash -n`. It uses `.venv/bin/python` when
   present and `python3` otherwise; set `PSE_VALIDATION_PYTHON` to override. It
-  does not invoke a host CLI, package resolver, renderer, or model.
+  does not invoke a host CLI, package resolver, or model. Tests that need an
+  optional tool (OpenCV for digitizing CLIs; `pdflatex` and MuPDF for the
+  visual-QA fixtures) skip with the missing tool named.
 - **Public hygiene check:** `../.github/check-public-hygiene.sh` rejects local
   home paths and references to non-public repositories in tracked files.
 - **Isolated installation check** (needs `uv`; host CLI cases skip when the CLI
   is absent):
   `python -m unittest discover -s tests/integration -p 'test_installation.py' -v`
-- **Selected rendering check:**
+- **Selected rendering check:** builds the Beamer starter, the Typst
+  flowsheet gallery, the Matplotlib house style, and the Quarto article and
+  deck fixture in `tests/fixtures/quarto-chemical-engineering/`; each case
+  skips when its toolchain is absent. CI installs the Typst, Matplotlib,
+  OpenCV, Poppler, MuPDF, and LaTeX tools for every case except Beamer and
+  Quarto.
   `python -m unittest discover -s tests/integration -p 'test_rendering.py' -v`
 - **Codex runtime check:** `./scripts/sync-live.sh --check` builds a task-owned
   Zotero wheel and verifies its CLI interfaces. It is not the offline source
