@@ -27,8 +27,8 @@ analysis, and writing.
 - Analyses: root `analyses/<short-id>/`
 - Manuscript sources: `docs/scientific/latex/` when writing is enabled
 - Bibliography: `docs/scientific/latex/references.bib` when writing is enabled
-- Better BibTeX export: when the snapshot copies one, record it on its own line as
-  `bibliography export: <export.bib>` so preflight checks freshness
+- Better BibTeX export, if copied: add a
+  `bibliography export: <export.bib>` line
 - Zotero Companion: record the configured capability and project collection,
   or state that no Companion authority is configured
 
