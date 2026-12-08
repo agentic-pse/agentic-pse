@@ -17,7 +17,7 @@ PLUGIN = ROOT / "plugin"
 SKILLS = {
     "setup", "research", "diagnose", "design", "build", "analyze",
     "review", "write", "prose", "audit", "zotero", "data", "digitize",
-    "plot", "tikz", "flowsheet", "latex", "quarto", "beamer",
+    "plot", "tikz", "flowsheet", "latex", "quarto", "beamer", "idaes",
 }
 MARKDOWN_LINK = re.compile(r"\[[^\]\n]*\]\(<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\)")
 FENCE = re.compile(r"(?ms)^(```|~~~).*?^\1")

@@ -17,6 +17,8 @@ from pse_hook_common import load_packs, render_protocol, resolve_pack_skills  # 
 
 PACKS = load_packs()["packs"]
 OPTIONAL = [name for name, pack in PACKS.items() if pack["default"] != "always"]
+# A pack that carries its own routing_line is not named by the shared skill-routing template.
+OWN_ROUTING = {skill for pack in PACKS.values() if "routing_line" in pack for skill in pack["skills"]}
 ARGUMENTS = ("analysis", "numerical scientist", "Own the evidence.", "zotero")
 
 
@@ -29,7 +31,10 @@ class PackTests(unittest.TestCase):
         members = [skill for pack in PACKS.values() for skill in pack["skills"]]
         self.assertEqual(sorted(path.name for path in (PLUGIN / "skills").iterdir()), sorted(members))
         for name, pack in PACKS.items():
-            self.assertEqual({"label", "description", "default", "skills"}, set(pack), name)
+            self.assertLessEqual({"label", "description", "default", "skills"}, set(pack), name)
+            self.assertLessEqual(set(pack), {"label", "description", "default", "skills", "routing_line"}, name)
+            if "routing_line" in pack:
+                self.assertEqual(set(pack["skills"]), named_skills(pack["routing_line"]), name)
             self.assertIn(pack["default"], {"always", "auto", "opt-in"}, name)
         for item in load_packs()["partial_lines"]:
             self.assertEqual(set(item["skills"]), named_skills(item["text"]), item["text"])
@@ -47,7 +52,7 @@ class PackTests(unittest.TestCase):
                 packs = ["core", *subset]
                 with self.subTest(packs=packs):
                     block = render_protocol(*ARGUMENTS, packs=packs)
-                    self.assertEqual(resolve_pack_skills(packs), named_skills(block))
+                    self.assertEqual(resolve_pack_skills(packs) - OWN_ROUTING, named_skills(block))
                     self.assertNotIn("\n\n\n", block)
                     self.assertEqual("writing" in packs, "PowerPoint" in block)
                     self.assertEqual(bool({"writing", "study"} & set(packs)), "retrospective.md" in block)

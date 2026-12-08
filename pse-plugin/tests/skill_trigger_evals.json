@@ -106,6 +106,10 @@
         {
           "prompt": "Implement the accepted Peng-Robinson flash model from the design handoff in Python code.",
           "expected_skill": "build"
+        },
+        {
+          "prompt": "Preflight this branch before an upstream IDAES pull request: markers, license headers, and PR template.",
+          "expected_skill": "idaes"
         }
       ]
     },
@@ -132,6 +136,28 @@
         {
           "prompt": "Plot this CSV of absorber temperature profiles as a model-vs-data Python figure.",
           "expected_skill": "plot"
+        },
+        {
+          "prompt": "Build a Pyomo IDAES flowsheet model of the HDA process with unit models and property packages.",
+          "expected_skill": "idaes"
+        }
+      ]
+    },
+    "idaes": {
+      "positives": [
+        "Write a CustomScalerBase scaler for my new IDAES unit model instead of the legacy calculate_scaling_factors functions.",
+        "Add a WaterTAP UnitTestHarness test with unit_solutions and conservation_equality for the new membrane unit model.",
+        "Is this branch ready for an upstream PR to PrOMMiS? Check pytest markers, license headers, and stray AGENTS.md files.",
+        "Preflight my PARETO pull request against the repository's CI checks and the PR template's LLM disclosure."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "My IDAES flowsheet solve is infeasible and IPOPT diverges with NaNs; why does the solver diverge?",
+          "expected_skill": "diagnose"
+        },
+        {
+          "prompt": "Draw a process diagram of the WaterTAP reverse osmosis train in Typst and CeTZ.",
+          "expected_skill": "flowsheet"
         }
       ]
     },
