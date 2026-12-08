@@ -19,16 +19,6 @@ Omitted choices preserve existing records. Preflight checks symlink and
 destination safety before the first write and verifies both readable core files
 and the final protocol block.
 
-**Role models link.** Approved reconcile and refresh runs link
-`.agents/role-models.json` to the user's `~/.agents/role-profiles/pse.json`,
-seeding that profile from the bundled `assets/workflow/role-models.json` only
-when it is absent, and list the link in `.git/info/exclude` so it stays
-untracked. One user profile serves every PSE repository, so edits made there
-persist across plugin updates and are never overwritten. Previews,
-`--check-routing`, and `--refresh` report a missing, broken, or foreign link;
-approval repairs it. A standalone `.agents/role-models.json` file is a
-repository-specific choice and is preserved.
-
 Optional formulation, methods, evidence, decisions, and writing records are
 Markdown selections offered in one multi-select input when available; pass names
 as comma-separated `--optional` values (`formulation`, `methods`, `evidence`,
@@ -111,8 +101,6 @@ drift in an existing PSE repository:
    - stale, missing, or malformed `AGENTS.md` managed PSE Protocol block,
    - missing or unwired `CLAUDE.md` `@AGENTS.md` import,
    - redundant tracked `AGENTS.md` or duplicate managed entries in `.git/info/exclude`,
-   - a missing, broken, or foreign `.agents/role-models.json` link or missing
-     PSE role profile,
    - confirmed empty repo-local `.codex/hooks.json`, `.claude/settings.json`, or
      `.agents/hooks.json` shells (distinct from files that hold other user settings),
    - unfilled `docs/scientific/CONTEXT.md` template stubs, empty glossary rows,
@@ -139,8 +127,7 @@ In the material-choice round, diagnose the selected host and actual checkout:
 where `<host>` is `claude`, `codex`, or `antigravity`.
 Explain once that PSE registers one Stop hook, which checks the prose a session
 wrote and notes once per session, without editing files, a managed `AGENTS.md`
-block that needs a Setup refresh or a broken `.agents/role-models.json` link;
-installed files establish neither trust
+block that needs a Setup refresh; installed files establish neither trust
 nor scientific truth. On explicit opt-in use `--agent <host> --user` once per
 host for all PSE repositories and worktrees, preserving unrelated settings. Move
 an existing repository registration with `--remove --repo <root>` so it does not

@@ -280,6 +280,10 @@ One | Two | Three | Four | Five
         )
         for host in (".claude-plugin", ".antigravity-plugin"):
             self.assertEqual("pse", json.loads((PLUGIN / host / "plugin.json").read_text())["name"])
+        antigravity = json.loads((PLUGIN / ".antigravity-plugin/plugin.json").read_text())
+        self.assertEqual(manifest["skills"], antigravity["skills"])
+        self.assertEqual(manifest["repository"], antigravity["repository"])
+        self.assertEqual(manifest["interface"]["displayName"], antigravity["displayName"])
         root_catalog = json.loads((ROOT.parent / ".claude-plugin/marketplace.json").read_text())
         self.assertEqual("pse", root_catalog["name"])
         self.assertEqual(["pse"], [entry["name"] for entry in root_catalog["plugins"]])
@@ -423,6 +427,7 @@ One | Two | Three | Four | Five
                 Path("scripts/visualize/submission_preflight.py"),
             ):
                 self.assertEqual((PLUGIN / script).read_bytes(), (destination / script).read_bytes())
+            self.assertEqual([], list(destination.rglob("role-models.json")))
             self.assertFalse((destination / "tests").exists())
             self.assertFalse((destination / "extensions").exists())
 
