@@ -10,19 +10,22 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 from typing import Iterable
 
 try:
     from .pse_hook_common import (
-        ADOPTION_DECL, AGENT_ROLE_DECLARATION, DECLARATION_LINE, HEADING, ROLE_VALUES,
-        agent_role_state, block_adoption, glossary_paths, has_source, managed_block, markdown_tables,
-        read_glossaries, render_protocol, repository_role, role_state,
+        ADOPTION_DECL, AGENT_ROLE_DECLARATION, DECLARATION_LINE, HEADING, LEGACY_RECORDS, PROSE_GATE_VALUES,
+        RECORDS, RIGOR_VALUES, ROLE_VALUES, agent_role_state, block_adoption, declaration_pattern,
+        find_records_dir, glossary_paths, has_source, managed_block, markdown_tables, project_settings,
+        read_glossaries, render_protocol, repository_role, resolve_pack_skills, role_state, split_csv,
     )
 except ImportError:
     from pse_hook_common import (
-        ADOPTION_DECL, AGENT_ROLE_DECLARATION, DECLARATION_LINE, HEADING, ROLE_VALUES,
-        agent_role_state, block_adoption, glossary_paths, has_source, managed_block, markdown_tables,
-        read_glossaries, render_protocol, repository_role, role_state,
+        ADOPTION_DECL, AGENT_ROLE_DECLARATION, DECLARATION_LINE, HEADING, LEGACY_RECORDS, PROSE_GATE_VALUES,
+        RECORDS, RIGOR_VALUES, ROLE_VALUES, agent_role_state, block_adoption, declaration_pattern,
+        find_records_dir, glossary_paths, has_source, managed_block, markdown_tables, project_settings,
+        read_glossaries, render_protocol, repository_role, resolve_pack_skills, role_state, split_csv,
     )
 
 
@@ -32,7 +35,7 @@ AGENT_ROLE_SECTION = re.compile(r"(?ms)^## Agent role[ \t]*\n.*?(?=^#{1,2}[ \t]|
 ADOPTION_SECTION = re.compile(r"(?ms)^## Source/data adoption[ \t]*\n.*?(?=^#{1,2}[ \t]|\Z)")
 ADOPTION_VALUES = ("none", "zotero", "project-data")
 LEGACY_POINTER_RE = re.compile(
-    r"use (?:the installed )?pse(?: skills?)? and read docs/scientific/(?:readme|context)\.md(?: before [^.]+)?\."
+    r"use (?:the installed )?pse(?: skills?)? and read docs/(?:scientific|pse)/(?:readme|context)\.md(?: before [^.]+)?\."
 )
 RETIRED_ORCHESTRATION_PATTERNS = (
     re.compile(
@@ -48,14 +51,26 @@ GLOSSARY_LINK = "Project vocabulary: [GLOSSARY.md](../../GLOSSARY.md)."
 MANDATORY = ("README.md", "CONTEXT.md")
 OPTIONAL = {
     "formulation": "formulation.md", "methods": "methods.md", "evidence": "evidence.md",
-    "decisions": "decisions/README.md", "writing": "writing/STYLE.md", "writing-rules": "writing/RULES.md",
+    "decisions": "decisions/README.md", "writing": "writing/STYLE.md",
 }
+INSTRUCTION_TARGETS = {
+    "agents": "AGENTS.md", "claude": "CLAUDE.md", "copilot": ".github/copilot-instructions.md",
+    "cursor": ".cursor/rules/pse.mdc", "gemini": "GEMINI.md",
+}
+POINTER = ("Follow the repository guidance in root `AGENTS.md`, including its PSE Protocol section, "
+           "before scientific or engineering work.\n")
+POINTER_FILES = {
+    "copilot": "# Copilot instructions\n\n" + POINTER,
+    "cursor": "---\ndescription: PSE project guidance\nalwaysApply: true\n---\n\n" + POINTER,
+    "gemini": "# Gemini instructions\n\n" + POINTER,
+}
+FOOTPRINTS = ("skills-only", "local", "committed")
+SETTING_KEYS = ("pse packs", "pse include skills", "pse exclude skills", "workflow rigor", "prose gate")
 CLAUDE_IMPORT_RE = re.compile(r"(?m)^[ \t]*@(?:\./)?AGENTS\.md[ \t]*$")
-MANAGED_EXCLUDE_PATHS = frozenset({
-    "AGENTS.md", "CLAUDE.md", "docs/scientific", ".codex/hooks.json", ".claude/settings.json",
-    ".agents/hooks.json",
-})
 HOOK_CONFIG_PATHS = (".codex/hooks.json", ".claude/settings.json", ".agents/hooks.json")
+MANAGED_EXCLUDE_PATHS = frozenset({
+    *INSTRUCTION_TARGETS.values(), RECORDS.as_posix(), LEGACY_RECORDS.as_posix(), *HOOK_CONFIG_PATHS,
+})
 CONTEXT_PLACEHOLDER_PATTERNS = (
     ("unfilled scientific question stub", re.compile(r"(?i)State the scientific question,\s*intended decision or use")),
     ("unfilled scientific question stub", re.compile(r"(?im)^[ \t]*State the scientific question\b")),
@@ -112,7 +127,7 @@ def stored_source_data_adoption(text: str) -> str | None:
     matches = list(ADOPTION_DECL.finditer(text))
     choices = {match.group(1).casefold() for match in matches}
     if len(matches) > 1 or len(choices) > 1:
-        raise SetupError("docs/scientific/CONTEXT.md must declare one source/data adoption choice")
+        raise SetupError("the PSE CONTEXT.md must declare one source/data adoption choice")
     return next(iter(choices), None)
 
 
@@ -144,17 +159,23 @@ def strip_retired_orchestration(text: str) -> str:
     return cleaned.rstrip() + "\n" if cleaned.strip() else ""
 
 
+def starter_agents(records: Path | str = RECORDS) -> str:
+    return (ASSETS / "AGENTS.md").read_text(encoding="utf-8").replace("{records}", Path(records).as_posix())
+
+
+def is_pointer_paragraph(paragraph: str) -> bool:
+    """A legacy PSE pointer, or the starter's pointer paragraph for either records directory."""
+    canonical = {
+        next(p.strip() for p in starter_agents(records).split("\n\n") if "MUST use the installed PSE skills" in p)
+        for records in (RECORDS, LEGACY_RECORDS)
+    }
+    return bool(LEGACY_POINTER_RE.fullmatch(" ".join(paragraph.split()).casefold()) or paragraph.strip() in canonical)
+
+
 def insert_block(before: str, block: str) -> str:
     """Insert the managed block after the title, removing any legacy PSE pointer paragraph."""
     paragraphs = [p for p in before.rstrip().split("\n\n") if p.strip()] if before.strip() else []
-    canonical = next(
-        p.strip() for p in (ASSETS / "AGENTS.md").read_text(encoding="utf-8").split("\n\n")
-        if "MUST use the installed PSE skills" in p
-    )
-    paragraphs = [
-        p for p in paragraphs
-        if not (LEGACY_POINTER_RE.fullmatch(" ".join(p.split()).casefold()) or p.strip() == canonical)
-    ]
+    paragraphs = [p for p in paragraphs if not is_pointer_paragraph(p)]
     if paragraphs and re.match(r"#[ \t]", paragraphs[0]) and "\n" not in paragraphs[0].strip():
         paragraphs.insert(1, block)
     else:
@@ -171,8 +192,10 @@ def routing_report(repo: Path, role: str | None = None, agent_role_value: str | 
     if agents.exists() and not agents.is_file():
         raise SetupError(f"root guidance is not a file: {agents}")
     before = agents.read_text(encoding="utf-8") if agents.is_file() else ""
-    context = repo / "docs/scientific/CONTEXT.md"
+    records = find_records_dir(repo)
+    context = repo / records / "CONTEXT.md"
     context_text = context.read_text(encoding="utf-8", errors="replace") if context.is_file() else ""
+    settings = project_settings(context_text)
     declared = agent_role_state(context_text)
     role = role or role_state(context_text)["role"]
     agent_role_value = agent_role_value or declared["role"]
@@ -183,19 +206,18 @@ def routing_report(repo: Path, role: str | None = None, agent_role_value: str | 
     existing, status = managed_block(before)
     missing = []
     if role is None:
-        missing.append("repository role (confirm --role or `repository role:` in docs/scientific/CONTEXT.md)")
-    if agent_role_value is None:
-        missing.append("agent role (supply --agent-role or `agent role:` in docs/scientific/CONTEXT.md)")
+        missing.append(f"repository role (confirm --role or `repository role:` in {records.as_posix()}/CONTEXT.md)")
     if len(declared["roles"]) > 1:
-        missing.append("one agent role (docs/scientific/CONTEXT.md declares several)")
+        missing.append(f"one agent role ({records.as_posix()}/CONTEXT.md declares several)")
     rendered_adoption = requested_adoption
     if rendered_adoption is None:
         if existing is not None:
             rendered_adoption = block_adoption(existing, context_text)
         elif persisted_adoption in ("zotero", "project-data"):
             rendered_adoption = persisted_adoption
-    rendered = (render_protocol(role, agent_role_value, responsibilities, rendered_adoption)
-                if role and agent_role_value else None)
+    rendered = (render_protocol(role, agent_role_value, responsibilities, rendered_adoption, settings["packs"],
+                                settings["include_skills"], settings["exclude_skills"], records.as_posix())
+                if role else None)
     action, after = "none", before
     if status == "malformed":
         missing.append("one managed PSE Protocol block (duplicate or unmatched markers need manual reconciliation)")
@@ -205,19 +227,19 @@ def routing_report(repo: Path, role: str | None = None, agent_role_value: str | 
             missing.append("managed PSE Protocol block")
     elif status == "missing":
         action = "create" if not before else "insert"
-        after = insert_block(before or (ASSETS / "AGENTS.md").read_text(encoding="utf-8"), rendered)
+        after = insert_block(before or starter_agents(records), rendered)
     else:
         proposed = strip_retired_orchestration(before.replace(existing, rendered))
         if proposed != before:
             action = "regenerate"
             after = proposed
-    if status == "present":
+    if status == "present" and agent_role_value:
         lines = [line.strip() for line in existing.splitlines()[1:-1] if line.strip()]
         if not (len(lines) >= 2 and lines[0].startswith("## ") and lines[1].startswith("**Agent role:**")):
             missing.append("agent role as the first instruction of the managed block")
     block_state = status if status != "present" else (
         "unverified" if rendered is None else "current" if existing == rendered else "stale")
-    targets = {f"docs/scientific/{name}": readable_file(repo / "docs/scientific" / name) for name in MANDATORY}
+    targets = {f"{records.as_posix()}/{name}": readable_file(repo / records / name) for name in MANDATORY}
     return {
         "satisfied": not missing and action == "none",
         "missing": missing,
@@ -226,6 +248,8 @@ def routing_report(repo: Path, role: str | None = None, agent_role_value: str | 
         "repository_role": role,
         "agent_role": agent_role_value,
         "source_data_adoption": source_data_adoption,
+        "records_dir": records.as_posix(),
+        "settings": settings,
         "targets": targets,
         "proposed": after,
         "diff": "".join(difflib.unified_diff(
@@ -238,7 +262,7 @@ def routing_report(repo: Path, role: str | None = None, agent_role_value: str | 
 def canonical_context(text: str, role: str, agent_role_value: str | None = None,
                       responsibilities: str | None = None, source_data_adoption: str | None = None) -> str:
     if role not in ROLE_VALUES:
-        raise SetupError("repository role must be analysis or tool")
+        raise SetupError("repository role must be one of: " + ", ".join(sorted(ROLE_VALUES)))
     if source_data_adoption is not None and source_data_adoption != stored_source_data_adoption(text):
         text = set_source_data_adoption(text, source_data_adoption)
     text = DECLARATION_LINE.sub("", text).strip()
@@ -255,6 +279,8 @@ def canonical_context(text: str, role: str, agent_role_value: str | None = None,
             heading = HEADING.search(text, start)
             text = (text[:heading.start()].rstrip() + "\n\n" + section + "\n" + text[heading.start():]
                     if heading else text.rstrip() + "\n\n" + section)
+    elif (match := AGENT_ROLE_SECTION.search(text)) and AGENT_ROLE_STUB in match[0]:
+        text = AGENT_ROLE_SECTION.sub("", text, count=1).strip()  # the agent role is optional; drop its unfilled stub
     heading = re.search(r"(?m)^#[^#\n].*$", text)
     if heading:
         text = text[:heading.end()] + f"\n\nrepository role: {role}\n\n" + text[heading.end():].lstrip("\n")
@@ -263,41 +289,75 @@ def canonical_context(text: str, role: str, agent_role_value: str | None = None,
     return text.strip() + "\n"
 
 
-def context_template(role: str | None) -> Path:
-    return ASSETS / ("CONTEXT-tool.md" if role == "tool" else "CONTEXT.md")
+AGENT_ROLE_STUB = "Setup records one `agent role: <discipline and specialization>` line here"
+
+
+def context_template(role: str | None, records: Path = RECORDS) -> str:
+    text = (ASSETS / ("CONTEXT-tool.md" if role == "tool" else "CONTEXT.md")).read_text(encoding="utf-8")
+    return text.replace(f"{RECORDS.as_posix()}/", f"{records.as_posix()}/")
+
+
+def set_settings(text: str, settings: dict[str, str | None]) -> str:
+    """Write each supplied `<key>: <value>` setting under `## PSE settings`; an empty value removes the line."""
+    for key in settings:
+        text = declaration_pattern(key).sub("", text)
+    lines = "".join(f"{key}: {value}\n" for key, value in settings.items() if value)
+    if not lines:
+        return text
+    if match := re.search(r"(?m)^## PSE settings[ \t]*\n+", text):
+        return text[:match.end()] + lines + "\n" + text[match.end():].lstrip("\n")
+    return text.rstrip() + "\n\n## PSE settings\n\n" + lines
+
+
+def validate_settings(settings: dict[str, str | None]) -> None:
+    if settings.get("workflow rigor") and settings["workflow rigor"] not in RIGOR_VALUES:
+        raise SetupError("workflow rigor must be one of: " + ", ".join(RIGOR_VALUES))
+    if settings.get("prose gate") and settings["prose gate"] not in PROSE_GATE_VALUES:
+        raise SetupError("prose gate must be one of: " + ", ".join(PROSE_GATE_VALUES))
+    try:
+        resolve_pack_skills(split_csv(settings["pse packs"]) if settings.get("pse packs") else None,
+                            split_csv(settings.get("pse include skills")), split_csv(settings.get("pse exclude skills")))
+    except ValueError as exc:
+        raise SetupError(str(exc)) from exc
 
 
 def plan_reconciliation(repo: Path, role: str | None = None, source_data_adoption: str | None = None,
-                        optional: Iterable[str] = ()) -> dict:
+                        optional: Iterable[str] = (), settings: dict[str, str | None] | None = None) -> dict:
     repo = repo.resolve()
     if not repo.is_dir():
         raise SetupError(f"repository does not exist: {repo}")
     if role is not None and role not in ROLE_VALUES:
-        raise SetupError("repository role must be analysis or tool")
+        raise SetupError("repository role must be one of: " + ", ".join(sorted(ROLE_VALUES)))
+    settings = dict(settings or {})
+    validate_settings(settings)
     if source_data_adoption is not None and source_data_adoption not in ADOPTION_VALUES:
         raise SetupError("source/data adoption must be one of: " + ", ".join(ADOPTION_VALUES))
     selected_optional = list(dict.fromkeys(optional))
     for name in selected_optional:
         if name not in OPTIONAL:
             raise SetupError(f"unknown optional record: {name}")
-    target, readme = repo / "docs/scientific/CONTEXT.md", repo / "docs/scientific/README.md"
+    records = find_records_dir(repo)
+    target = repo / records / "CONTEXT.md"
     existing_context = target.read_text(encoding="utf-8") if target.is_file() else ""
+    if not target.is_file():
+        settings.setdefault("workflow rigor", "advisory")  # new setups start light; existing ones keep their behavior
     state = role_state(existing_context)
     selected_role = role or state["role"]
     persisted_adoption = stored_source_data_adoption(existing_context)
     entries = read_glossaries(repo)
-    merged = existing_context if target.is_file() else context_template(selected_role).read_text(encoding="utf-8")
+    merged = existing_context if target.is_file() else context_template(selected_role, records)
     if (repo / "GLOSSARY.md").is_file() and GLOSSARY_LINK not in merged:
         heading = re.search(r"(?m)^## ", merged)
         pos = heading.start() if heading else len(merged)
         merged = merged[:pos].rstrip() + "\n\n" + GLOSSARY_LINK + "\n\n" + merged[pos:]
     if source_data_adoption is not None and source_data_adoption != persisted_adoption:
         merged = set_source_data_adoption(merged, source_data_adoption)
+    merged = set_settings(merged, settings)
     merged = (canonical_context(merged, selected_role) if selected_role
               else DECLARATION_LINE.sub("", merged).strip() + "\n")
     creates = [
-        rel for rel in ("docs/scientific/CONTEXT.md", "docs/scientific/README.md",
-                        *(f"docs/scientific/{OPTIONAL[name]}" for name in selected_optional))
+        rel for rel in (f"{records.as_posix()}/CONTEXT.md", f"{records.as_posix()}/README.md",
+                        *(f"{records.as_posix()}/{OPTIONAL[name]}" for name in selected_optional))
         if not (repo / rel).exists()
     ]
     return {
@@ -310,6 +370,8 @@ def plan_reconciliation(repo: Path, role: str | None = None, source_data_adoptio
         "glossaries": [path.relative_to(repo).as_posix() for path in glossary_paths(repo)],
         "sourceless_terms": list(dict.fromkeys(entry["term"] for entry in entries if not has_source(entry))),
         "optional": selected_optional,
+        "records_dir": records.as_posix(),
+        "settings": settings,
         "creates": creates,
         "merged_context": merged,
     }
@@ -319,10 +381,12 @@ def plan_text(plan: dict) -> str:
     lines = [
         f"Reconciliation preview: {plan['repository']}", "",
         f"Repository role: {plan.get('repository_role') or 'unresolved'}",
-        f"Agent role: {plan.get('agent_role') or 'missing'}",
+        f"Agent role: {plan.get('agent_role') or 'not set (optional)'}",
     ]
     if plan.get("source_data_adoption") is not None:
         lines.append(f"Source/data adoption: {plan['source_data_adoption']}")
+    for key, value in plan.get("settings", {}).items():
+        lines.append(f"Setting `{key}`: {value or '(removed)'}")
     if plan["glossaries"]:
         lines += ["", "Glossary files read:", *[f"- `{path}`" for path in plan["glossaries"]]]
     if plan["sourceless_terms"]:
@@ -333,26 +397,29 @@ def plan_text(plan: dict) -> str:
 
 
 def apply_reconciliation(repo: Path, plan: dict, role: str, agent_role_value: str | None = None,
-                         responsibilities: str | None = None, source_data_adoption: str | None = None) -> dict:
+                         responsibilities: str | None = None, source_data_adoption: str | None = None,
+                         instruction_targets: Iterable[str] = ("agents",)) -> dict:
     repo = repo.resolve()
     if role not in ROLE_VALUES:
-        raise SetupError("repository role must be analysis or tool")
+        raise SetupError("repository role must be one of: " + ", ".join(sorted(ROLE_VALUES)))
     if plan.get("repository") != str(repo):
         raise SetupError("reconciliation plan belongs to another repository")
-    agents, target_context, target_readme = repo / "AGENTS.md", repo / "docs/scientific/CONTEXT.md", repo / "docs/scientific/README.md"
-    optional_targets = [(ASSETS / OPTIONAL[n], repo / "docs/scientific" / OPTIONAL[n]) for n in plan.get("optional", ())]
-    for path in (agents, target_context, target_readme, *(target for _, target in optional_targets)):
+    targets = parse_instruction_targets(instruction_targets)
+    records = repo / plan.get("records_dir", RECORDS.as_posix())
+    agents, target_context, target_readme = repo / "AGENTS.md", records / "CONTEXT.md", records / "README.md"
+    optional_targets = [(ASSETS / OPTIONAL[n], records / OPTIONAL[n]) for n in plan.get("optional", ())]
+    pointers = [repo / INSTRUCTION_TARGETS[name] for name in targets if name != "agents"]
+    for path in (agents, target_context, target_readme, *(target for _, target in optional_targets), *pointers):
         check_target(path, repo)
     if agents.is_file() and managed_block(agents.read_text(encoding="utf-8"))[1] == "malformed":
         raise SetupError("root AGENTS.md has duplicate or unmatched PSE Protocol markers; reconcile it manually first")
     base_context = (
         plan["merged_context"]
         if target_context.is_file() or plan.get("repository_role") == role
-        else plan_reconciliation(repo, role, source_data_adoption, plan.get("optional", ()))["merged_context"]
+        else plan_reconciliation(repo, role, source_data_adoption, plan.get("optional", ()),
+                                 plan.get("settings"))["merged_context"]
     )
     resolved_agent_role = agent_role_value or agent_role_state(base_context)["role"]
-    if not resolved_agent_role:
-        raise SetupError("agent role is required: supply --agent-role or record `agent role:` in docs/scientific/CONTEXT.md")
     new_context = canonical_context(base_context, role, resolved_agent_role, responsibilities, source_data_adoption)
     target_context.parent.mkdir(parents=True, exist_ok=True)
     if not target_context.is_file() or target_context.read_text(encoding="utf-8") != new_context:
@@ -363,20 +430,55 @@ def apply_reconciliation(repo: Path, plan: dict, role: str, agent_role_value: st
         if not target.exists():
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)
-    report = routing_report(repo, role, source_data_adoption=source_data_adoption)
-    if report["action"] != "none":
-        agents.write_text(report["proposed"], encoding="utf-8")
+    if targets:
+        report = routing_report(repo, role, source_data_adoption=source_data_adoption)
+        if report["action"] != "none":
+            agents.write_text(report["proposed"], encoding="utf-8")
+    wired = [wire_pointer(repo, name) for name in targets if name != "agents"]
     final_routing = routing_report(repo, role)
-    if not final_routing["satisfied"] or not all(final_routing["targets"].values()):
+    if not all(final_routing["targets"].values()) or (targets and not final_routing["satisfied"]):
         raise SetupError("root guidance or its scientific targets failed verification: " + "; ".join(final_routing["missing"]))
     if repository_role(target_context) != role:
         raise SetupError("reconciliation did not produce the confirmed repository role")
     applied = {**plan, "repository_role": role, "agent_role": resolved_agent_role}
+    text = plan_text(applied).replace("No files were written by this preview.", "Approved plan applied.")
     return {
         "applied": True,
         "repository": str(repo),
-        "plan": plan_text(applied).replace("No files were written by this preview.", "Approved plan applied."),
+        "plan": text + "".join(f"Instruction file: {item}\n" for item in wired if item),
     }
+
+
+def parse_instruction_targets(value: Iterable[str] | str) -> list[str]:
+    """Instruction files to wire; every host pointer reads root AGENTS.md, so it always comes along."""
+    names = split_csv(value) if isinstance(value, str) else [item for item in value if item]
+    if unknown := set(names) - set(INSTRUCTION_TARGETS) - {"none"}:
+        raise SetupError("unknown instruction target: " + ", ".join(sorted(unknown)))
+    if "none" in names:
+        if len(names) > 1:
+            raise SetupError("instruction target `none` cannot be combined with others")
+        return []
+    return list(dict.fromkeys(["agents", *names]))
+
+
+def wire_pointer(repo: Path, name: str) -> str | None:
+    """Create a host instruction file pointing at AGENTS.md, or append the pointer to one that lacks it."""
+    path = repo / INSTRUCTION_TARGETS[name]
+    text = path.read_text(encoding="utf-8") if path.is_file() else None
+    if name == "claude":
+        if text is not None and CLAUDE_IMPORT_RE.search(text):
+            return None
+        addition = "@AGENTS.md\n"
+    elif text is not None and "AGENTS.md" in text:
+        return None
+    else:
+        addition = POINTER_FILES[name] if text is None else POINTER
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if text is None:
+        path.write_text(addition, encoding="utf-8")
+        return f"created {INSTRUCTION_TARGETS[name]}"
+    path.write_text(text.rstrip("\n") + "\n\n" + addition, encoding="utf-8")
+    return f"added an AGENTS.md pointer to {INSTRUCTION_TARGETS[name]}"
 
 
 def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -422,11 +524,11 @@ def normalize_exclude_entry(line: str) -> str:
     return entry.lstrip("/").rstrip("/")
 
 
-def fork_local_exclude(repo: Path, write: bool) -> tuple[list[str], list[str]]:
+def fork_local_exclude(repo: Path, write: bool, instruction_targets: Iterable[str] = ("agents",)) -> tuple[list[str], list[str]]:
     """Exclude PSE scaffolding in .git/info/exclude so a fork's upstream sees none of it.
 
     Returns (entries added or to add, tracked paths left to upstream). Setup never edits a tracked
-    file in this mode, so tracked root guidance or scientific records stop it before any write.
+    file in this mode, so tracked records or any instruction file Setup would write stop it before any write.
     """
     repo = repo.resolve()
     exclude = git_exclude_path(repo) if _git(repo, "rev-parse", "--git-dir").returncode == 0 else None
@@ -434,14 +536,18 @@ def fork_local_exclude(repo: Path, write: bool) -> tuple[list[str], list[str]]:
         raise SetupError("--fork-local requires a Git checkout")
     if exclude.is_symlink():
         raise SetupError(f"git exclude target is a symlink: {exclude}")
-    tracked = _git(repo, "ls-files", "--", *sorted(MANAGED_EXCLUDE_PATHS)).stdout.split()
-    blocking = [path for path in tracked if path == "AGENTS.md" or path.startswith("docs/scientific/")]
+    records = find_records_dir(repo).as_posix()
+    written = [INSTRUCTION_TARGETS[name] for name in parse_instruction_targets(instruction_targets)]
+    # CLAUDE.md stays excluded for a local import even when Setup does not write it.
+    managed = {records, "CLAUDE.md", *HOOK_CONFIG_PATHS, *written}
+    tracked = _git(repo, "ls-files", "--", *sorted(managed)).stdout.split()
+    blocking = [path for path in tracked if path in written or path.startswith(records + "/")]
     if blocking:
         raise SetupError("--fork-local will not modify tracked upstream files: " + ", ".join(blocking))
     lines = exclude.read_text(encoding="utf-8").splitlines() if exclude.is_file() else []
     present = {normalize_exclude_entry(line) for line in lines}
-    skipped = sorted(p for p in MANAGED_EXCLUDE_PATHS if any(t == p or t.startswith(p + "/") for t in tracked))
-    added = [f"/{path}" for path in sorted(MANAGED_EXCLUDE_PATHS - set(skipped)) if path not in present]
+    skipped = sorted(p for p in managed if any(t == p or t.startswith(p + "/") for t in tracked))
+    added = [f"/{path}" for path in sorted(managed - set(skipped)) if path not in present]
     if write and added:
         exclude.parent.mkdir(parents=True, exist_ok=True)
         prefix = "\n" if lines and lines[-1].strip() else ""
@@ -451,17 +557,7 @@ def fork_local_exclude(repo: Path, write: bool) -> tuple[list[str], list[str]]:
 
 
 def _has_legacy_pointer(text: str) -> bool:
-    if not text.strip():
-        return False
-    canonical = next(
-        p.strip() for p in (ASSETS / "AGENTS.md").read_text(encoding="utf-8").split("\n\n")
-        if "MUST use the installed PSE skills" in p
-    )
-    for paragraph in text.split("\n\n"):
-        stripped = paragraph.strip()
-        if stripped and (LEGACY_POINTER_RE.fullmatch(" ".join(stripped.split()).casefold()) or stripped == canonical):
-            return True
-    return False
+    return any(paragraph.strip() and is_pointer_paragraph(paragraph) for paragraph in text.split("\n\n"))
 
 
 def _audit_claude_md(repo: Path) -> dict:
@@ -616,13 +712,13 @@ def _refresh_next_steps(report: dict, *, applied: bool = False) -> list[str]:
             steps.append("Run with `--refresh --approve` to regenerate the managed PSE Protocol block in AGENTS.md.")
         elif proto["missing"]:
             steps.append(
-                "Resolve missing roles via `--reconcile --approve --role <analysis|tool> --agent-role \"<role>\"`: "
+                "Resolve missing roles via `--reconcile --approve --role <analysis|tool|hybrid>`: "
                 + "; ".join(proto["missing"])
             )
         missing_targets = [path for path, ok in proto["targets"].items() if not ok]
         if missing_targets:
             steps.append(
-                "Scaffold missing core scientific record(s) via `--reconcile --approve --role <analysis|tool>`: "
+                "Scaffold missing core scientific record(s) via `--reconcile --approve --role <analysis|tool|hybrid>`: "
                 + ", ".join(missing_targets)
             )
     if report["git_exclude"]["drift"] and not applied:
@@ -634,14 +730,20 @@ def _refresh_next_steps(report: dict, *, applied: bool = False) -> list[str]:
         steps.append("Review root CLAUDE.md and add `@AGENTS.md` (preserving existing guidance) for Claude Code automatic loading.")
     if report["context_stubs"]["drift"]:
         steps.append(
-            "Review docs/scientific/CONTEXT.md manually with the investigator to replace unfilled template stubs, "
+            f"Review {report['records_dir']}/CONTEXT.md manually with the investigator to replace unfilled template stubs, "
             "empty glossary rows, or duplicated `Retained source records` blocks (never blindly overwrite user prose)."
         )
     if report["obsolete_snakemake"]["drift"]:
         steps.append(
-            "Review and remove the obsolete Snakemake adoption/deferral boilerplate from docs/scientific/CONTEXT.md "
+            f"Review and remove the obsolete Snakemake adoption/deferral boilerplate from {report['records_dir']}/CONTEXT.md "
             "(no Snakefile is present)."
         )
+    migration = report["records_migration"]
+    if migration["status"] == "ready":
+        steps.append("Optionally move the legacy records directory with `--refresh --migrate-records-dir` "
+                     "(preview), then `--refresh --migrate-records-dir --approve`.")
+    elif migration["status"] == "split-brain":
+        steps.append(migration["detail"])
     steps.append(f"Run `python3 scripts/workflow/install_pse_hooks.py --diagnose --repo {report['repository']}` to check user-level hook runtime/status-message drift.")
     return steps
 
@@ -653,7 +755,8 @@ def refresh_report(repo: Path) -> dict:
     routing = routing_report(repo)
     agents = repo / "AGENTS.md"
     agents_text = agents.read_text(encoding="utf-8", errors="replace") if agents.is_file() else ""
-    context = repo / "docs/scientific/CONTEXT.md"
+    records = find_records_dir(repo)
+    context = repo / records / "CONTEXT.md"
     context_text = context.read_text(encoding="utf-8", errors="replace") if context.is_file() else ""
     agents_protocol = {
         "drift": (not routing["satisfied"]) or (not all(routing["targets"].values())),
@@ -677,6 +780,8 @@ def refresh_report(repo: Path) -> dict:
         "applied": False,
         "repository": str(repo),
         "source_commit": source_commit(),
+        "records_dir": records.as_posix(),
+        "records_migration": records_migration_state(repo),
         "dirty_tracked_files": dirty_tracked_files(repo),
         "has_drift": any((
             agents_protocol["drift"],
@@ -812,7 +917,7 @@ def refresh_text(result: dict) -> str:
     if excl["duplicate_managed_entries"]:
         lines.append(f"   - duplicate managed entries: {', '.join(excl['duplicate_managed_entries'])}")
     stubs = report["context_stubs"]
-    lines.append(f"4. docs/scientific/CONTEXT.md review items: {'review needed' if stubs['drift'] else 'clean'}")
+    lines.append(f"4. {report['records_dir']}/CONTEXT.md review items: {'review needed' if stubs['drift'] else 'clean'}")
     for item in stubs["placeholders"]:
         lines.append(f"   - {item}")
     for item in stubs["empty_glossary_rows"]:
@@ -829,6 +934,9 @@ def refresh_text(result: dict) -> str:
         lines.append(f"   - preserved config with empty hooks and other user settings: {rel}")
     for item in snake["matches"]:
         lines.append(f"   - obsolete Snakemake boilerplate (no Snakefile present; review item): {item}")
+    migration = report["records_migration"]
+    if migration["status"] != "none":
+        lines.append(f"6. Records directory: {report['records_dir']} ({migration['detail']})")
     if proto["diff"] and not applied:
         lines += ["", "Proposed AGENTS.md diff:", proto["diff"].rstrip("\n")]
     lines += ["", "Next steps:", *[f"- {step}" for step in result["next_steps"]]]
@@ -837,9 +945,158 @@ def refresh_text(result: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def records_migration_state(repo: Path) -> dict:
+    """Whether a legacy `docs/scientific/` records directory can move to `docs/pse/`."""
+    legacy, current = (repo / LEGACY_RECORDS).is_dir(), (repo / RECORDS).is_dir()
+    if legacy and current:
+        return {"status": "split-brain", "detail": f"both {RECORDS.as_posix()}/ and {LEGACY_RECORDS.as_posix()}/ "
+                f"exist; PSE reads {find_records_dir(repo).as_posix()}/. Merge them by hand, keeping one."}
+    if legacy:
+        return {"status": "ready", "detail": f"legacy {LEGACY_RECORDS.as_posix()}/ can move to {RECORDS.as_posix()}/"}
+    return {"status": "none", "detail": ""}
+
+
+def legacy_mentions(repo: Path) -> list[str]:
+    """Text files still naming the legacy records directory, for the investigator to review; never rewritten."""
+    listed = _git(repo, "ls-files", "--cached", "--others", "--exclude-standard")
+    names = set(listed.stdout.splitlines()) if listed.returncode == 0 else set()
+    names |= {path.relative_to(repo).as_posix() for path in (repo / RECORDS).rglob("*") if path.is_file()}
+    found = []
+    for name in sorted(names):
+        path = repo / name
+        try:
+            if path.is_file() and not path.is_symlink() and LEGACY_RECORDS.as_posix() + "/" in path.read_text(encoding="utf-8"):
+                found.append(name)
+        except (OSError, UnicodeDecodeError):
+            continue
+    return found
+
+
+def migrate_records_dir(repo: Path, *, apply: bool = False, allow_dirty: bool = False) -> dict:
+    """Preview or apply the move of legacy `docs/scientific/` to `docs/pse/`; nothing is deleted."""
+    repo = repo.resolve()
+    state = records_migration_state(repo)
+    legacy = LEGACY_RECORDS.as_posix()
+    tracked = _git(repo, "ls-files", "--", legacy).stdout.splitlines() if state["status"] == "ready" else []
+    exclude = git_exclude_path(repo) if _git(repo, "rev-parse", "--git-dir").returncode == 0 else None
+    exclude_lines = exclude.read_text(encoding="utf-8").splitlines() if exclude and exclude.is_file() else []
+    excluded = any(normalize_exclude_entry(line) == legacy for line in exclude_lines)
+    result = {"mode": "migrate-records-dir", "applied": False, "repository": str(repo), **state,
+              "tracked_files": tracked, "exclude_update": excluded, "actions": [], "mentions": []}
+    if state["status"] != "ready" or not apply:
+        result["mentions"] = legacy_mentions(repo) if state["status"] == "ready" else []
+        return result
+    if (dirty := dirty_tracked_files(repo)) and not allow_dirty:
+        raise SetupError(f"refusing to move records on a dirty working tree (tracked edits: {', '.join(dirty)}); "
+                         "commit or stash changes, or pass --allow-dirty")
+    for path in (repo / LEGACY_RECORDS, repo / RECORDS):
+        if path.is_symlink() or path.parent.is_symlink():
+            raise SetupError(f"records path is a symlink: {path}")
+    if exclude is not None and exclude.is_symlink():
+        raise SetupError(f"git exclude target is a symlink: {exclude}")
+    if tracked:
+        moved = _git(repo, "mv", "--", legacy, RECORDS.as_posix())
+        if moved.returncode:
+            raise SetupError(f"git mv failed: {moved.stderr.strip()}")
+        result["actions"].append(f"git mv {legacy} {RECORDS.as_posix()} ({len(tracked)} tracked file(s))")
+    if (repo / LEGACY_RECORDS).exists():  # untracked records, or any left behind by git mv
+        (repo / RECORDS).mkdir(parents=True, exist_ok=True)
+        for item in sorted((repo / LEGACY_RECORDS).iterdir()):
+            if (repo / RECORDS / item.name).exists():
+                raise SetupError(f"{RECORDS.as_posix()}/{item.name} already exists; move {item} by hand")
+            shutil.move(str(item), str(repo / RECORDS / item.name))
+        (repo / LEGACY_RECORDS).rmdir()
+        result["actions"].append(f"moved untracked records from {legacy}/ to {RECORDS.as_posix()}/")
+    if excluded:
+        exclude.write_text("".join(f"/{RECORDS.as_posix()}\n" if normalize_exclude_entry(line) == legacy else line + "\n"
+                                   for line in exclude_lines), encoding="utf-8")
+        result["actions"].append(f"replaced /{legacy} with /{RECORDS.as_posix()} in .git/info/exclude")
+    routing = routing_report(repo)
+    if routing["action"] == "regenerate":  # the managed block names the records directory
+        (repo / "AGENTS.md").write_text(routing["proposed"], encoding="utf-8")
+        result["actions"].append("regenerated the AGENTS.md managed PSE Protocol block for the new records path")
+    result.update(applied=True, mentions=legacy_mentions(repo), **records_migration_state(repo))
+    return result
+
+
+def migration_text(result: dict) -> str:
+    lines = [f"Records migration {'applied' if result['applied'] else 'preview'}: {result['repository']}", ""]
+    lines.append(f"Status: {result['status']}" + (f" ({result['detail']})" if result["detail"] else ""))
+    if not result["applied"] and result["status"] == "ready":
+        lines.append(f"Tracked files moved with git mv: {len(result['tracked_files'])}; other files move on disk.")
+        if result["exclude_update"]:
+            lines.append(f"The .git/info/exclude entry for {LEGACY_RECORDS.as_posix()} becomes /{RECORDS.as_posix()}.")
+    lines.extend(f"- {action}" for action in result["actions"])
+    if result["mentions"]:
+        lines += ["", f"Files still naming {LEGACY_RECORDS.as_posix()}/ (review by hand; not rewritten):",
+                  *[f"- {name}" for name in result["mentions"]]]
+    if not result["applied"]:
+        lines += ["", "No files were written by this preview."]
+    return "\n".join(lines) + "\n"
+
+
+ECOSYSTEM_ORGS = {"idaes": "IDAES", "prommis": "prommis", "watertap-org": "watertap-org", "project-pareto": "project-pareto"}
+STACK_PATTERNS = {
+    "idaes": r"\bidaes(?:-pse)?\b", "watertap": r"\bwatertap\b", "prommis": r"\bprommis\b",
+    "pyomo": r"\bpyomo\b", "pareto": r"\bproject[-_]pareto\b|\bpareto\b",
+}
+DEPENDENCY_FILES = ("pyproject.toml", "setup.py", "setup.cfg", "environment.yml", "environment.yaml")
+PR_TEMPLATES = (".github/PULL_REQUEST_TEMPLATE.md", ".github/pull_request_template.md", "PULL_REQUEST_TEMPLATE.md",
+                "pull_request_template.md", "docs/PULL_REQUEST_TEMPLATE.md", "docs/pull_request_template.md")
+LLM_DISCLOSURE_RE = re.compile(r"(?i)\b(?:LLMs?|large language models?|generative AI|AI[- ](?:assist\w*|tools?|generated))\b")
+SKILL_HOMES = (".claude/skills", ".codex/skills", ".agents/skills", ".gemini/skills", ".cursor/skills")
+
+
+def detect(repo: Path) -> dict:
+    """Read-only facts that choose a footprint and packs; nothing is written."""
+    repo = repo.resolve()
+    if not repo.is_dir():
+        raise SetupError(f"repository does not exist: {repo}")
+    remotes = {}
+    for line in _git(repo, "remote", "-v").stdout.splitlines():
+        name, url, *_ = line.split() + [""]
+        remotes.setdefault(name, url)
+    orgs = sorted({label for url in remotes.values() for org, label in ECOSYSTEM_ORGS.items()
+                   if re.search(rf"(?i)github\.com[:/]{re.escape(org)}/", url)})
+    files = set(_git(repo, "ls-files", "--cached", "--others", "--exclude-standard").stdout.splitlines())
+    templates = [name for name in PR_TEMPLATES if (repo / name).is_file()]
+    templates += sorted(path.relative_to(repo).as_posix() for path in (repo / ".github/PULL_REQUEST_TEMPLATE").glob("*.md"))
+    disclosure = any(LLM_DISCLOSURE_RE.search((repo / name).read_text(encoding="utf-8", errors="replace"))
+                     for name in templates)
+    dependency_text = "\n".join((repo / name).read_text(encoding="utf-8", errors="replace")
+                                for name in (*DEPENDENCY_FILES, *sorted(p.name for p in repo.glob("requirements*.txt")))
+                                if (repo / name).is_file())
+    stack = sorted(name for name, pattern in STACK_PATTERNS.items() if re.search(pattern, dependency_text, re.I))
+    skills = sorted({path.name for home in (Path.home(), repo) for root in SKILL_HOMES
+                     for path in (home / root).glob("prommis-*") if path.is_dir()})
+    upstream = bool(orgs) or "upstream" in remotes
+    shared = upstream or bool(templates)
+    packs = ["core"] + (["idaes"] if orgs or set(stack) - {"pyomo"} else [])
+    packs += ["writing"] if any(name.endswith((".tex", ".qmd")) for name in files) else []
+    return {
+        "repository": str(repo),
+        "os": sys.platform,
+        "remotes": remotes,
+        "ecosystem_orgs": orgs,
+        "upstream_remote": upstream,
+        "tracks_agents_md": is_git_tracked(repo, "AGENTS.md"),
+        "pr_templates": templates,
+        "pr_template_llm_disclosure": disclosure,
+        "python_stack": stack,
+        "notebooks": any(name.endswith(".ipynb") for name in files),
+        "latex": any(name.endswith(".tex") for name in files),
+        "quarto": any(name.endswith(".qmd") for name in files),
+        "records": {RECORDS.as_posix(): (repo / RECORDS).is_dir(), LEGACY_RECORDS.as_posix(): (repo / LEGACY_RECORDS).is_dir()},
+        "prommis_skills": skills,
+        "recommended_footprint": "skills-only" if shared else "committed",
+        "recommended_packs": packs,
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Prepare, reconcile, or refresh PSE scientific records and AGENTS.md routing.")
     parser.add_argument("--repo", type=Path, required=True)
+    parser.add_argument("--detect", action="store_true", help="print read-only JSON facts that choose a footprint and packs")
     parser.add_argument("--check-routing", action="store_true")
     parser.add_argument("--status-only", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--reconcile", action="store_true")
@@ -848,6 +1105,8 @@ def main() -> int:
     parser.add_argument("--allow-dirty", action="store_true", help="allow --refresh --approve on a repo with tracked Git edits")
     parser.add_argument("--prune-empty-hooks", action="store_true",
                         help="with --refresh --approve, remove confirmed empty repo-local hook shells")
+    parser.add_argument("--migrate-records-dir", action="store_true",
+                        help="with --refresh, preview (or with --approve, apply) moving docs/scientific/ to docs/pse/")
     parser.add_argument("--json", dest="as_json", action="store_true", help="emit machine-readable JSON for --refresh")
     parser.add_argument("--role", choices=sorted(ROLE_VALUES))
     parser.add_argument("--agent-role", help="confirmed scientific discipline and specialization")
@@ -855,9 +1114,29 @@ def main() -> int:
     parser.add_argument("--source-data-adoption", choices=ADOPTION_VALUES,
                         help="record none, Zotero-curated sources, or project data adoption")
     parser.add_argument("--optional", default="", help="comma-separated optional records to scaffold if absent")
-    parser.add_argument("--fork-local", action="store_true",
-                        help="with --reconcile, keep all PSE scaffolding out of tracked files via .git/info/exclude")
+    parser.add_argument("--footprint", choices=FOOTPRINTS,
+                        help="skills-only writes nothing; local keeps records out of Git; committed tracks them")
+    parser.add_argument("--fork-local", action="store_true", help="the same as --footprint local")
+    parser.add_argument("--instruction-targets", default="agents",
+                        help="comma-separated: agents, claude, copilot, cursor, gemini, or none")
+    parser.add_argument("--packs", help="comma-separated PSE packs recorded as `pse packs:` (empty removes the line)")
+    parser.add_argument("--include-skills", help="comma-separated skills added beyond the packs")
+    parser.add_argument("--exclude-skills", help="comma-separated skills removed from the packs")
+    parser.add_argument("--workflow-rigor", choices=RIGOR_VALUES)
+    parser.add_argument("--prose-gate", choices=PROSE_GATE_VALUES)
     args = parser.parse_args()
+    if args.detect:
+        try:
+            print(json.dumps(detect(args.repo), indent=2))
+            return 0
+        except (OSError, SetupError) as exc:
+            parser.exit(1, f"detect failed: {exc}\n")
+    if args.fork_local:
+        if args.footprint not in (None, "local"):
+            parser.error("--fork-local is --footprint local")
+        args.footprint = "local"
+    settings = {key: value for key, value in zip(SETTING_KEYS, (
+        args.packs, args.include_skills, args.exclude_skills, args.workflow_rigor, args.prose_gate)) if value is not None}
     if args.status_only:
         if not args.check_routing or args.approve or args.reconcile or args.refresh:
             parser.error("--status-only requires a read-only --check-routing")
@@ -868,14 +1147,25 @@ def main() -> int:
             return 1
     if args.refresh and args.reconcile:
         parser.error("--refresh and --reconcile cannot be combined")
-    if args.refresh and any((args.role, args.agent_role, args.responsibilities, args.source_data_adoption, args.optional)):
-        parser.error("--role, --agent-role, --responsibilities, --source-data-adoption, and --optional belong to --reconcile, not --refresh")
-    if args.fork_local and not args.reconcile:
-        parser.error("--fork-local requires --reconcile")
+    if args.refresh and any((args.role, args.agent_role, args.responsibilities, args.source_data_adoption, args.optional,
+                             settings)):
+        parser.error("--role, --agent-role, --responsibilities, --source-data-adoption, --optional, and PSE settings "
+                     "belong to --reconcile, not --refresh")
+    if args.footprint and not args.reconcile:
+        parser.error("--footprint and --fork-local require --reconcile")
+    if args.migrate_records_dir and not args.refresh:
+        parser.error("--migrate-records-dir requires --refresh")
     if (args.allow_dirty or args.prune_empty_hooks or args.as_json) and not args.refresh:
         parser.error("--allow-dirty, --prune-empty-hooks, and --json require --refresh")
     if not (args.check_routing or args.reconcile or args.refresh):
         parser.error("specify --reconcile, --check-routing, or --refresh")
+    if args.refresh and args.migrate_records_dir:
+        try:
+            result = migrate_records_dir(args.repo, apply=args.approve, allow_dirty=args.allow_dirty)
+            print(json.dumps(result, indent=2) if args.as_json else migration_text(result), end="\n" if args.as_json else "")
+            return 0 if result["status"] != "split-brain" else 1
+        except (OSError, SetupError, ValueError) as exc:
+            parser.exit(1, f"records migration failed: {exc}\n")
     if args.refresh:
         try:
             if args.approve:
@@ -895,21 +1185,29 @@ def main() -> int:
             return 0
         except (OSError, SetupError, ValueError) as exc:
             parser.exit(1, f"refresh failed: {exc}\n")
+    if args.footprint == "skills-only":
+        # Skills-only never writes and never deletes: records already present stay for a later footprint.
+        records = find_records_dir(args.repo.resolve())
+        kept = f"; existing records under {records.as_posix()}/ are kept" if (args.repo / records).is_dir() else ""
+        print(f"Footprint skills-only: no repository file or .git/info/exclude entry is written{kept}. "
+              "Toggle installed skills with install.py --layout flat --packs <list>.")
+        return 0
     if args.approve and args.role is None:
         parser.error("--role is required with --approve/--apply")
     optional = [item for item in args.optional.split(",") if item]
     try:
-        plan = plan_reconciliation(args.repo, args.role, args.source_data_adoption, optional)
-        if args.fork_local:
+        parse_instruction_targets(args.instruction_targets)
+        plan = plan_reconciliation(args.repo, args.role, args.source_data_adoption, optional, settings)
+        if args.footprint == "local":
             # Exclude before any record exists, so no PSE file ever appears in git status.
-            added, skipped = fork_local_exclude(args.repo, write=args.approve)
+            added, skipped = fork_local_exclude(args.repo, write=args.approve, instruction_targets=args.instruction_targets)
             verb = "Added" if args.approve else "Would add"
             print(f"Fork-local: {verb} to .git/info/exclude: {', '.join(added) or 'nothing (already excluded)'}")
             if skipped:
                 print(f"Fork-local: tracked upstream, left unchanged and not excluded: {', '.join(skipped)}")
         if args.approve:
             print(apply_reconciliation(args.repo, plan, args.role, args.agent_role, args.responsibilities,
-                                       args.source_data_adoption)["plan"], end="")
+                                       args.source_data_adoption, args.instruction_targets)["plan"], end="")
         else:
             print(plan_text(plan), end="")
         if args.check_routing:

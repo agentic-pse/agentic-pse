@@ -14,7 +14,7 @@ and numerical evidence before changing a calculation. Reuse accepted decisions.
 Use the installed PSE skills: before doing a stage's work, load its skill with
 the host's skill tool or open its `SKILL.md`. A request that names
 `pse:<skill>` uses that skill. Read
-`docs/scientific/README.md` and the sections of `docs/scientific/CONTEXT.md`
+`{records}/README.md` and the sections of `{records}/CONTEXT.md`
 the task needs before selecting the evidence-justified route.
 
 {skill_routing}

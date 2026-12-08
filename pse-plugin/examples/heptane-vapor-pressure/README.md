@@ -26,7 +26,7 @@ retained outputs. For example: `python3 analyses/vapor-pressure/scripts/run.py /
 ## Walk through the study
 
 1. **`pse:design` — define the comparison.** Read
-   [scientific context](docs/scientific/CONTEXT.md) for question, intended use,
+   [scientific context](docs/pse/CONTEXT.md) for question, intended use,
    VP-1, domain, assumptions, metric, the 0.55 kPa allowance,
    and claim boundaries. This is a physical validation exercise for teaching.
 2. **`pse:build` — implement the fixed model.** Inspect

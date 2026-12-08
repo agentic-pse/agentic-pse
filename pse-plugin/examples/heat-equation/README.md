@@ -35,17 +35,17 @@ PyYAML installed:
 python analyses/heat_verification/scripts/generate_all.py
 python analyses/heat_verification/scripts/render_all.py
 python analyses/heat_verification/scripts/validate_results.py
-bash docs/scientific/latex/scripts/build_main.sh
+bash docs/pse/latex/scripts/build_main.sh
 ```
 
 ## Project map
 
-- [Scientific context](docs/scientific/CONTEXT.md)
-- [Mathematical formulation](docs/scientific/formulation.tex)
-- [Numerical methods](docs/scientific/methods.tex)
-- [Verification and uncertainty](docs/scientific/evidence.tex)
+- [Scientific context](docs/pse/CONTEXT.md)
+- [Mathematical formulation](docs/pse/formulation.tex)
+- [Numerical methods](docs/pse/methods.tex)
+- [Verification and uncertainty](docs/pse/evidence.tex)
 - [Retained analysis](analyses/heat_verification/README.md)
-- [Tutorial manuscript](docs/scientific/latex/main.tex)
+- [Tutorial manuscript](docs/pse/latex/main.tex)
 
 ## Retained findings
 
@@ -69,7 +69,7 @@ Zotero is authoritative. The project cites the Crank and Nicolson record under
 equation (16), printed pages 54-55; the error-damping discussion is in Section
 7(b), printed page 59.
 
-`docs/scientific/latex/references.bib` is a one-record, path-sanitized
+`docs/pse/latex/references.bib` is a one-record, path-sanitized
 snapshot of the canonical Zotero Better BibTeX export. Regenerate it from
 Zotero with `pse:zotero`; never edit it by hand.
 

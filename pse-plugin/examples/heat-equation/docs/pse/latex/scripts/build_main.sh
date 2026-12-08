@@ -19,4 +19,4 @@ if rg -n "Citation.*undefined|There were undefined references" \
   exit 1
 fi
 
-printf '%s\n' "Tutorial manuscript built: docs/scientific/latex/builds/main.pdf"
+printf '%s\n' "Tutorial manuscript built: docs/pse/latex/builds/main.pdf"

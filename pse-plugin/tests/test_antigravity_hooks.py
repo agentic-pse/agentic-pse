@@ -26,11 +26,11 @@ class AntigravityHookTests(unittest.TestCase):
         self.root = Path(self.directory.name).resolve()
         self.home = self.root / "home"
         self.project = self.root / "project"
-        (self.project / "docs/scientific").mkdir(parents=True)
-        (self.project / "docs/scientific/CONTEXT.md").write_text("# Scientific context\n\nrepository role: analysis\n")
+        (self.project / "docs/pse").mkdir(parents=True)
+        (self.project / "docs/pse/CONTEXT.md").write_text("# Scientific context\n\nrepository role: analysis\n")
         (self.project / "analyses").mkdir()
         # A current block keeps setup-drift notices out of the other behaviors under test.
-        (self.project / "AGENTS.md").write_text(render_protocol("analysis", "numerical scientist") + "\n")
+        (self.project / "AGENTS.md").write_text(render_protocol("analysis", None) + "\n")
         git = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com"]
         for command in (["git", "init", "-q", "-b", "main"], [*git, "add", "-A"], [*git, "commit", "-qm", "fixture"]):
             subprocess.run(command, cwd=self.project, check=True, env=BEFORE_SESSION)
@@ -128,7 +128,7 @@ class AntigravityHookTests(unittest.TestCase):
 
     def test_role_notice_is_shown_once_and_held_until_it_can_be_delivered(self):
         self.transcript()
-        (self.project / "docs/scientific/CONTEXT.md").write_text("# Scientific context\n\nrepository role: unclear\n")
+        (self.project / "docs/pse/CONTEXT.md").write_text("# Scientific context\n\nrepository role: unclear\n")
         output, errors = self.stop(continuationActive=True)
         self.assertEqual({}, output)
         self.assertIn("pse:setup", errors)

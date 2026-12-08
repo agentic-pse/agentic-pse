@@ -9,6 +9,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECKER = ROOT / "plugin/scripts/workflow/check_prose.py"
+# The fixture keeps the legacy docs/scientific/ records directory, so these tests also cover that fallback.
 FIXTURE = ROOT / "tests/fixtures/prose"
 
 DEFECTS = [

@@ -19,7 +19,7 @@ import threading
 import time
 import tomllib
 
-from pse_hook_common import nearest_context, render_protocol
+from pse_hook_common import context_root, find_records_dir, nearest_context, render_protocol
 from setup_scientific_project import routing_report
 
 
@@ -181,7 +181,7 @@ def project_root(path: Path) -> Path:
     found = nearest_context(path, repository)
     if found is None:
         raise InstallError(f"no PSE context at or above: {path}")
-    return found.parents[2]
+    return context_root(found)
 
 
 def configuration(agent: str) -> dict:
@@ -596,7 +596,7 @@ def diagnose(path: Path, home: Path, agent: str, *, respect_env: bool = True) ->
         "antigravity": "Fresh Antigravity check: open a new conversation in this repository",
     }[agent]
     fresh_session_check = (f"{opened}, then have the agent create a new scratch file "
-                           "docs/scientific/pse-hook-check-<random>.md, never an existing path, containing `The schema "
+                           f"{find_records_dir(root).as_posix()}/pse-hook-check-<random>.md, never an existing path, containing `The schema "
                            "changed.` and finish its turn. The Stop hook returns the agent to work with \"avoid "
                            "'schema'\"; then delete only that scratch file.")
     trust = {"codex_hook_trust": codex_trust_report(root, home, user_dir=user_dir)} if agent == "codex" else {}

@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -56,6 +57,23 @@ class PackTests(unittest.TestCase):
         self.assertEqual(set(PACKS["core"]["skills"]), resolve_pack_skills([]))
         with self.assertRaisesRegex(ValueError, "unknown PSE pack: figure"):
             render_protocol(*ARGUMENTS, packs=["figure"])
+
+    def test_undeclared_repositories_leave_auto_packs_off(self):
+        import pse_hook_common
+        manifest = load_packs()
+        manifest["packs"]["idaes"] = {"label": "IDAES", "description": "", "default": "auto", "skills": ["idaes"]}
+        with mock.patch.object(pse_hook_common, "load_packs", return_value=manifest):
+            self.assertNotIn("idaes", resolve_pack_skills(None))
+            self.assertIn("idaes", resolve_pack_skills(["core", "idaes"]))
+            routes = "pse:idaes — upstream ecosystem\npse:setup — set up"
+            self.assertEqual("pse:setup — set up", pse_hook_common.scope_lines(routes, None))
+            self.assertEqual(routes, pse_hook_common.scope_lines(routes, ["core", "idaes"]))
+
+    def test_skill_overrides_route_an_individually_enabled_skill(self):
+        block = render_protocol("analysis", None, packs=["core"], include_skills=["plot"], exclude_skills=["research"])
+        self.assertEqual(resolve_pack_skills(["core"], ["plot"], ["research"]), named_skills(block))
+        with self.assertRaisesRegex(ValueError, "unknown PSE skill: plots"):
+            resolve_pack_skills(["core"], ["plots"])
 
     def test_repository_text_naming_a_disabled_skill_is_kept(self):
         block = render_protocol("analysis", "scientist", "Run pse:plot by hand.", packs=["core"])

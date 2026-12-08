@@ -138,14 +138,17 @@ You do not need to memorize commands—describe your goal in plain English or
 start with `/pse:setup` in Claude Code, `$pse:setup` in Codex, or
 `skills/setup/SKILL.md` in any other host.
 
-**One-question `pse:setup` fast path:** Setup inspects the repository, infers
-`analysis` (a study answering a question) or `tool` (reusable scientific
-software when package metadata or library modules are detected), and asks one
-confirmation question (`Accept defaults` or `Customize`). Defaults are no
-hooks, no source/data adoption, and no Snakemake. After preview and approval,
-Setup writes `docs/scientific/README.md`, `docs/scientific/CONTEXT.md` (using
-the `analysis` or `tool` template), and the managed protocol block in
-`AGENTS.md`. After a plugin update, ask your agent to refresh PSE setup to
+**Short `pse:setup` interview:** Setup detects the repository (remotes,
+Python stack, PR template, documents, existing records) and asks two or three
+questions: the footprint (`skills-only` writes nothing and is the
+recommendation for shared upstream repositories; `local` keeps records out of
+Git; `committed` tracks them), the packs to enable, and, only when records are
+written, the repository role (`analysis`, `tool`, or `hybrid`), workflow rigor,
+and host instruction files. Defaults are no hooks, no source/data adoption, and
+no Snakemake. After preview and approval, Setup writes `docs/pse/README.md`,
+`docs/pse/CONTEXT.md`, and the managed protocol block in `AGENTS.md`.
+Repositories set up with the earlier `docs/scientific/` directory keep
+working. After a plugin update, ask your agent to refresh PSE setup to
 preview and apply mechanical setup upgrades cleanly in one pass.
 
 ### `tool` vs. `analysis` workflows side by side

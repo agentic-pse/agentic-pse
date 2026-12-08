@@ -37,25 +37,8 @@ genuine decomposition. Labels describe work and remain advisory; preserve
 existing labels and ask before creating a repository label set. Tracker
 features such as issue types, Projects, blocking relationships, and repository
 rules are optional. Inspect live help before using them; request any required
-new permission before changing credentials. A Project may add board fields such
-as Status and Priority, but does not replace milestone ownership.
-
-### Milestones
-
-Milestones are a repository's standing sections: a small, constant set of
-project areas where issues live.
-
-- Every open issue belongs to one milestone through the host's native field.
-  Assign it when published; when no milestone fits, ask before creating one.
-- Titles are plain area names, such as `Thermodynamic Models`, `Column Solver`,
-  `Manuscript`, or `Tooling`, without number, category, or version prefixes.
-  A section stays open while the area exists, even when empty.
-- The description states the section's scope, covered code paths or records,
-  and exclusions.
-- Issue titles state the work only. The milestone carries the grouping.
-- Milestone titles carry no order. Native issue relationships own prerequisites.
-
-Closed milestones and issue titles remain history and are not renamed.
+new permission before changing credentials. Milestones, labels, and boards
+follow the repository's own conventions; PSE prescribes none.
 
 Native dependency links record real prerequisites; parent relationships record
 decomposition. Preserve satisfied links as ordering history and remove or
@@ -116,9 +99,10 @@ preference and must be reported.
 
 **Upstream open-source fork (non-invasive mode).** When contributing to an
 upstream repository (such as `idaes-pse` or another community library) whose
-maintainers do not adopt PSE records, keep PSE scaffolding fork-local
-([Setup `--fork-local`](setup-maintenance.md#upstream-open-source-fork-non-invasive-mode))
-and listed in `.git/info/exclude`, never in the tracked `.gitignore`. Follow the
+maintainers do not adopt PSE records, prefer the `skills-only` footprint, which
+writes nothing to the repository; when local records help, keep them
+fork-local ([Setup footprints](setup-maintenance.md#footprints)) and listed in
+`.git/info/exclude`, never in the tracked `.gitignore`. Follow the
 upstream repository's own test runner, style, and pull-request conventions, and
 carry the scientific rationale in the pull-request description and tests.
 
@@ -127,14 +111,21 @@ carry the scientific rationale in the pull-request description and tests.
 An upstream pull request carries only what its maintainers asked for, because
 anything else is noise they must review or strip. Before opening one, check:
 
-- **No AI co-author trailers.** Remove `Co-Authored-By` and generated-by lines
-  from commits and the description unless upstream policy requires disclosure.
+- **The template decides AI disclosure.** Read the repository's
+  `.github/PULL_REQUEST_TEMPLATE.md` (or `.github/PULL_REQUEST_TEMPLATE/`) and
+  contributing guide first. When it requires LLM-use disclosure, complete that
+  checklist or statement truthfully; mandatory disclosure outranks trailer
+  removal.
+- **Otherwise no AI co-author trailers.** When upstream asks for no disclosure,
+  remove `Co-Authored-By` and generated-by lines from commits and the
+  description.
 - **No local tracker identifiers.** Remove fork issue numbers, run labels,
   internal slugs, and local paths; cite upstream issues only.
 - **Slim, verified diff.** Read `git diff <upstream>/<base>...HEAD` in full; drop
   unrelated edits, formatting churn, and debug output, and run upstream's tests.
 - **Fork-local scaffolding stays excluded.** `git status` and the diff list no
-  `AGENTS.md`, `docs/scientific/`, hook configuration, or scratch file.
+  `AGENTS.md`, host instruction pointer, `docs/pse/` (or legacy
+  `docs/scientific/`), hook configuration, or scratch file.
 
 Before direct integration, synchronize the clean default branch, run a
 nonmutating trial merge with `git merge-tree --write-tree`, perform the agreed

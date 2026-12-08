@@ -25,7 +25,7 @@ uses only the Python standard library and runs offline.
 ## Walk through the study
 
 1. **`pse:design`** defines the two-pressure choice and the product mass
-   specification in the [scientific context](docs/scientific/CONTEXT.md).
+   specification in the [scientific context](docs/pse/CONTEXT.md).
 2. **`pse:build`** evaluates the published Antoine correlations, applies
    Raoult's law, and bisects the Rachford–Rice equation.
    [Input provenance](analyses/flash-pressure-selection/inputs/provenance.md)
@@ -36,7 +36,7 @@ uses only the Python standard library and runs offline.
 4. **`pse:review`** calls for a fresh reviewer to recompute closure, purity and
    recovery from the retained streams, check the ranking and figure, and
    bound the claim. A fresh reviewer recomputed the flash by a different
-   method and found the claim Supported (see the [scientific records](docs/scientific/README.md)).
+   method and found the claim Supported (see the [scientific records](docs/pse/README.md)).
 5. **`pse:write`** carries the supported conclusion into a short article after
    investigator approval of the reviewed revision for teaching use.
 
@@ -65,7 +65,7 @@ From this example directory, with `latexmk`, `pdflatex`, BibTeX, and
 `rsvg-convert` available:
 
 ```bash
-bash docs/scientific/latex/scripts/build_main.sh /tmp/flash-pressure-article
+bash docs/pse/latex/scripts/build_main.sh /tmp/flash-pressure-article
 ```
 
 The build uses the retained figure and the local bibliography. It is separate

@@ -52,8 +52,8 @@ Omit `/tmp/hda-replay` to regenerate the retained tables and figures in place.
 
 1. **`pse:design`** defines the three-variable optimization box, the HDA unit
    equations, and the two verification mechanisms in the
-   [scientific context](docs/scientific/CONTEXT.md) and
-   [formulation](docs/scientific/formulation.md).
+   [scientific context](docs/pse/CONTEXT.md) and
+   [formulation](docs/pse/formulation.md).
 2. **`pse:build`** implements the simultaneous Pyomo NLP, the algebraic
    steady-state solver, the outward-rounded Mean-Value Interval AD bounder, and
    the `epcsaft` PC-SAFT recycle comparator (`scripts/hda_model.py`,
@@ -63,12 +63,12 @@ Omit `/tmp/hda-replay` to regenerate the retained tables and figures in place.
    the temperature profile sweep, and the ideal-versus-PC-SAFT table under
    `analyses/hda-recycle-optimization/results/`, plus the claim-led figure from
    `scripts/present.py`.
-   [Methods](docs/scientific/methods.md), [Evidence](docs/scientific/evidence.md)
+   [Methods](docs/pse/methods.md), [Evidence](docs/pse/evidence.md)
 4. **`pse:review`** checks mass, atom, energy, economic, KKT, and global-bound
    closure via `scripts/recompute.py` and bounds the property-model claim.
 5. **`pse:write`** presents the bound-certified conclusion and explicit
    investigator-promotion boundary in the
-   [short manuscript](docs/scientific/latex/manuscript.tex).
+   [short manuscript](docs/pse/latex/manuscript.tex).
 
 ## Verification tests
 
@@ -87,5 +87,5 @@ packages and `ipopt` are present.
 From this example directory, with `latexmk`, `lualatex`, and BibTeX available:
 
 ```bash
-bash docs/scientific/latex/scripts/build_manuscript.sh /tmp/hda-manuscript
+bash docs/pse/latex/scripts/build_manuscript.sh /tmp/hda-manuscript
 ```

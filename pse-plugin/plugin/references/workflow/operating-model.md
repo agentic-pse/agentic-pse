@@ -32,6 +32,20 @@ tools, not execution phases.
 
 Direct tool requests return to the stage that owns the question or claim.
 
+### Workflow rigor
+
+**Ceremony matches the stakes:** `workflow rigor:` in the project's
+`CONTEXT.md` selects `gated` or `advisory`. Under `gated`, and in a repository
+that declares neither, Build waits for an independent **Ready** review and
+Write uses a retained result only after investigator promotion of its reviewed
+commit. Under `advisory`, Design's own correctness checks and comparisons
+stand without a separate pre-Build readiness review, and a reviewed result
+enters Write with its intended use and limits stated, without commit-level
+promotion. Either mode keeps delivered Review of a reported claim and every
+evidence gate; the user may request a readiness review or promotion at any
+time. A lightweight setup should not pay the ceremony a publication record
+needs.
+
 All `pse:<skill>` skills are exposed by one plugin. Source skills supply
 evidence, rendering skills consume retained values or supported claims, and
 [Prose](../../skills/prose/SKILL.md) inspects scientific writing.
@@ -156,7 +170,8 @@ A delivered Supported verdict is bounded to the stated use and domain, and mater
 the result, figure, method, or interpretation require Review again.
 
 Before Write uses any retained result in a manuscript, send it to Review if
-it lacks delivered review for the intended use. Obtain native investigator
+it lacks delivered review for the intended use. Under `gated`
+[workflow rigor](#workflow-rigor), obtain native investigator
 confirmation to promote the reviewed result's exact commit, intended use, and
 limitations. Apply the same review and promotion to exclusions and non-results
 that define a denominator, justify a choice, or explain a missing point. Ask
