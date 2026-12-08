@@ -142,10 +142,10 @@ Warnings:
   copy whose upstream file has changed or disappeared.
 
 `--init PATH` prints a starter `dataset.toml` for a directory's CSV files or one
-CSV: hashes computed, recognized simple and `_per_` unit suffixes filled in,
-and `TODO` left for basis, sources, and any unrecognized suffix (such as a
-species label like `x_CO2`). Replace every `TODO`, review the units, save it
-beside the files, and run the check.
+CSV: hashes computed, numeric columns listed with `unit = "TODO"` (and any
+header suffix noted in a comment so compound units or species labels are never
+silently misread), and `TODO` for basis and sources. Replace every `TODO`, save
+it beside the files, and run the check.
 
 A clean check confirms structure, units, sources, and bytes. It does not
 establish that the values are correct, that the source is suitable, or that the

@@ -66,44 +66,12 @@ def numeric_like(cells) -> bool:
     return bool(values) and all(is_number(value.lstrip("<>").strip()) for value in values)
 
 
-KNOWN_UNITS = {
-    "1", "K", "C", "degC", "F", "R", "Pa", "mPa", "kPa", "MPa", "GPa", "bar", "mbar", "atm", "psi", "psia", "psig",
-    "mmHg", "mol", "mmol", "kmol", "kg", "g", "mg", "ug", "lb", "L", "mL", "uL", "m3", "cm3", "dm3", "m", "cm", "mm",
-    "um", "nm", "s", "ms", "min", "h", "hr", "d", "J", "kJ", "MJ", "cal", "kcal", "W", "kW", "MW", "V", "mV", "A",
-    "mA", "S", "mS", "Ohm", "Hz", "rpm", "cP", "wtpct", "molpct", "volpct", "pct", "ppm", "ppb", "pH", "fraction",
-    "dimensionless",
-}
-
-
 def unit_suffix(name: str) -> str | None:
     match = re.search(r"_([A-Za-z0-9]+)_per_([A-Za-z0-9]+)$", name)
     if match:
         return f"{match.group(1)}/{match.group(2)}"
     stem, _, suffix = name.rpartition("_")
     return suffix if stem and suffix else None
-
-
-def guess_init_unit(name: str) -> tuple[str, str | None]:
-    """Return (unit_or_TODO, optional_comment) for --init without guessing partial or species units."""
-    parts = name.split("_")
-    if len(parts) < 2 or not all(parts):
-        return "TODO", None
-    if "per" in parts:
-        if (
-            len(parts) >= 4
-            and parts.count("per") == 1
-            and parts[-2] == "per"
-            and parts[-3] in KNOWN_UNITS
-            and parts[-1] in KNOWN_UNITS
-            and not any(tok in KNOWN_UNITS for tok in parts[1:-3])
-        ):
-            return f"{parts[-3]}/{parts[-1]}", None
-        return "TODO", f"compound unit suffix: {name}"
-    suffix = parts[-1]
-    if suffix in KNOWN_UNITS and not any(tok in KNOWN_UNITS for tok in parts[1:-1]):
-        return suffix, None
-    label = "compound unit suffix" if any(tok in KNOWN_UNITS for tok in parts[1:-1]) else "unrecognized suffix"
-    return "TODO", f"{label}: {name if label.startswith('compound') else suffix}"
 
 
 def text(value) -> bool:
@@ -333,14 +301,14 @@ def init(target: Path) -> int:
         for finding in report.findings:
             print(f"error: {finding['path']}: {finding['message']}", file=sys.stderr)
         return 1
-    units: dict[str, tuple[str, str | None]] = {}
+    hints: dict[str, str | None] = {}
     source_keys: set[str] = set()
     for table in tables.values():
         for name, cells in table.items():
             if name == "source_key":
                 source_keys.update(value for _, value in cells if value)
             elif not name.startswith("source_") and numeric_like(cells):
-                units.setdefault(name, guess_init_unit(name))
+                hints.setdefault(name, unit_suffix(name))
     slug = re.sub(r"[^a-z0-9]+", "-", root.resolve().name.lower()).strip("-") or "dataset"
     lines = ["schema = 1", f'id = "{slug}"', 'title = "TODO"',
              'basis = "TODO"  # amount or composition basis: mass, mole, volume, or n/a', ""]
@@ -351,9 +319,9 @@ def init(target: Path) -> int:
     for path in csv_files:
         lines += ["[[files]]", f"path = {json.dumps(path.relative_to(root).as_posix())}",
                   f'sha256 = "{sha256(path)}"', ""]
-    for name, (unit, hint) in units.items():
-        suffix_note = f"  # {hint}" if hint else ""
-        lines += [f"[columns.{toml_key(name)}]", f"unit = {json.dumps(unit)}{suffix_note}", ""]
+    for name, hint in hints.items():
+        suffix_note = f"  # header suffix: {hint}" if hint else ""
+        lines += [f"[columns.{toml_key(name)}]", f'unit = "TODO"{suffix_note}', ""]
     print("\n".join(lines).rstrip())
     return 0
 

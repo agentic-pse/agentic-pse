@@ -175,7 +175,7 @@ class CheckDatasetTests(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(before, snapshot(folder))
         starter = result.stdout
-        self.assertIn('[columns.T_K]\nunit = "K"', starter)
+        self.assertIn('[columns.T_K]\nunit = "TODO"  # header suffix: K', starter)
         self.assertNotIn("[columns.P_CO2_flag]", starter)
         self.assertNotIn("[columns.source_locator]", starter)
 
@@ -186,35 +186,32 @@ class CheckDatasetTests(unittest.TestCase):
                   .replace('basis = "TODO"', 'basis = "mole"')
                   .replace('kind = "TODO"', 'kind = "literature"', 1)
                   .replace('kind = "TODO"', 'kind = "pilot-plant"', 1)
-                  .replace('citation = "TODO"', 'citation = "Reference table"'))
+                  .replace('citation = "TODO"', 'citation = "Reference table"')
+                  .replace('unit = "TODO"  # header suffix: K', 'unit = "K"')
+                  .replace('unit = "TODO"  # header suffix: kPa', 'unit = "kPa"'))
         manifest.write_text(filled)
         self.assertFinding(run(manifest), 0, "0 error(s), 0 warning(s)")
 
-    def test_init_handles_compound_units_and_does_not_mistake_species_for_units(self):
+    def test_init_never_silently_commits_guessed_or_partial_units(self):
         folder = self.tmp / "amine"
         folder.mkdir()
-        (folder / "data.csv").write_text(
-            "w_MEA_kg_per_kg,x_CO2,T_K,m_kg,mu_mPa_s,Cp_J_per_mol_K,Cp3_J_per_mol_per_K,mol_per_L\n"
-            "0.30,0.05,313.15,1.2,0.89,4180.0,4180.0,5.0\n"
-        )
+        cols = ("w_MEA_kg_per_kg", "x_CO2", "T_K", "mu_mPa_s", "D_m2_s", "sigma_mN_m", "Cp_J_per_mol_K", "mol_per_L")
+        (folder / "data.csv").write_text(",".join(cols) + "\n" + ",".join(["1.0"] * len(cols)) + "\n")
         result = run("--init", folder)
         self.assertEqual(0, result.returncode, result.stderr)
         starter = result.stdout
-        self.assertIn('[columns.w_MEA_kg_per_kg]\nunit = "kg/kg"', starter)
-        self.assertIn('[columns.T_K]\nunit = "K"', starter)
-        self.assertIn('[columns.m_kg]\nunit = "kg"', starter)
-        for col in ("x_CO2", "mu_mPa_s", "Cp_J_per_mol_K", "Cp3_J_per_mol_per_K", "mol_per_L"):
+        self.assertIn('[columns.w_MEA_kg_per_kg]\nunit = "TODO"  # header suffix: kg/kg', starter)
+        for col in cols:
             self.assertIn(f'[columns.{col}]\nunit = "TODO"', starter, col)
         manifest = folder / "dataset.toml"
         manifest.write_text(
-            starter.replace('title = "TODO"', 'title = "Amine VLE"')
+            starter.replace('title = "TODO"', 'title = "Amine properties"')
             .replace('basis = "TODO"', 'basis = "mass"')
             .replace('kind = "TODO"', 'kind = "literature"')
             .replace('citation = "TODO"', 'citation = "Author (2025)"')
         )
-        # Leaving unrecognized or multi-part unit columns as TODO must still fail until filled in.
         self.assertFinding(run(manifest), 1, "placeholder TODO remains")
-        manifest.write_text(manifest.read_text().replace('unit = "TODO"', 'unit = "mol/mol"'))
+        manifest.write_text(manifest.read_text().replace('unit = "TODO"', 'unit = "1"'))
         self.assertFinding(run(manifest), 0, "0 error(s), 0 warning(s)")
 
     def test_bare_csv_warnings_and_directory_scan_skips_bare_csvs(self):
