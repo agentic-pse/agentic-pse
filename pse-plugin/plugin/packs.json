@@ -7,6 +7,13 @@
       "default": "always",
       "skills": ["setup", "diagnose", "build", "review", "research"]
     },
+    "idaes": {
+      "label": "IDAES ecosystem",
+      "description": "IDAES, PrOMMiS, WaterTAP, and PARETO conventions and upstream pull request preflight.",
+      "default": "auto",
+      "skills": ["idaes"],
+      "routing_line": "pse:idaes — IDAES, PrOMMiS, WaterTAP, and PARETO modeling conventions and upstream PR preflight"
+    },
     "study": {
       "label": "Study",
       "description": "Plan studies, run and interpret them, and audit practice.",

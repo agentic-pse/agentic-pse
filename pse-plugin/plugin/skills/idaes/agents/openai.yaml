@@ -1,0 +1,4 @@
+interface:
+  display_name: "PSE: Ecosystem — IDAES"
+  short_description: "Apply IDAES-family conventions and preflight upstream PRs"
+  default_prompt: "Use $pse:idaes to apply this IDAES, PrOMMiS, WaterTAP, or PARETO repository's conventions and preflight the branch before an upstream pull request."
