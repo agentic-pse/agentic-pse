@@ -174,8 +174,9 @@ Run these directly from the plugin root on any manuscript or BibTeX file:
   title, author, year, and retraction signals (`--json` for a structured report).
 - `python3 scripts/visualize/submission_preflight.py paper.tex [--double-blind]` —
   pre-upload audit for archive size, `.bbl` presence, missing or
-  case-mismatched includes, stray editorial/aux files, private comments, and
-  optional `--double-blind` leaks.
+  case-mismatched includes, stray editorial/aux files, private comments,
+  optional `--double-blind` leaks, and a stale bibliography snapshot when a
+  Better BibTeX export is recorded or passed with `--bib-source`.
 - `python3 scripts/workflow/check_prose.py --claims paper.tex` — checks banned
   terminology, glossary rules, reader-facing internal identifiers, numeric
   density, and, with `--claims`, paragraphs of at least 40 words that lack a
