@@ -248,6 +248,7 @@ One | Two | Three | Four | Five
             "The regression converged with R² = 0.98.",
             "The synthesis route gives complete conversion of propylene.",
             "The hydroformylation-based route reaches a complete result.",
+            "The Haber-Bosch route gave the best result.",
             "Robustness to feed composition was tested from 0.1 to 0.4 mole fraction.",
             "Robust optimization handles the price uncertainty.",
             "The controller is robust against a 10 % feed disturbance.",
@@ -255,9 +256,14 @@ One | Two | Three | Four | Five
         flagged = [
             "The flash calculation regressed after the refactor.",
             "The fitted model regression test failed after the commit.",
+            "The regression in convergence data after the update was fixed.",
+            "The patch introduced a regression that broke data export.",
+            "The parser update regressed parsing of the data files.",
             "The route returned a complete result.",
             "The solver is robust.",
             "Its robustness is clear.",
+            "Robust against failures.",
+            "The model is robust with respect to everything.",
         ]
         with tempfile.TemporaryDirectory() as directory:
             for index, text in enumerate(allowed + flagged):
