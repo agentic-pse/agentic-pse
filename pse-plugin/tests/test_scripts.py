@@ -617,7 +617,7 @@ class ScriptBehaviorTests(unittest.TestCase):
             updated = self.run_script("plugin/scripts/workflow/install_pse_hooks.py",
                                       "--home", str(home), "--agent", "claude", "--user", "--replace-runtime")
             self.assertEqual(0, updated.returncode, updated.stderr)
-            for name in ("pse-protocol.md", "pse-skill-routing.txt"):
+            for name in ("pse-protocol.md", "pse-skill-routing.txt", "pse-packs.json"):
                 self.assertTrue((runtime / name).is_file(), name)
             transcript = str(self.write_claude_transcript(root / "session.jsonl", project, []))
             agents = project / "AGENTS.md"

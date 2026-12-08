@@ -551,6 +551,7 @@ One | Two | Three | Four | Five
             self.assertEqual(0, result.returncode, result.stderr)
             identity = json.loads(result.stdout)
             self.assertEqual(sorted(SKILLS), sorted(identity["payloadSkills"]))
+            self.assertEqual((PLUGIN / "packs.json").read_bytes(), (destination / "packs.json").read_bytes())
             style = Path("assets/visualize/project/matplotlib/pse.mplstyle")
             self.assertEqual((PLUGIN / style).read_bytes(), (destination / style).read_bytes())
             for script in (

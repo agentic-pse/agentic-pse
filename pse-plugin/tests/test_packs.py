@@ -1,0 +1,78 @@
+from __future__ import annotations
+
+from itertools import combinations
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PLUGIN = ROOT / "plugin"
+sys.path.insert(0, str(PLUGIN / "scripts/workflow"))
+from pse_hook_common import load_packs, render_protocol, resolve_pack_skills  # noqa: E402
+
+PACKS = load_packs()["packs"]
+OPTIONAL = [name for name, pack in PACKS.items() if pack["default"] != "always"]
+ARGUMENTS = ("analysis", "numerical scientist", "Own the evidence.", "zotero")
+
+
+def named_skills(text: str) -> set[str]:
+    return set(re.findall(r"pse:([a-z][a-z-]*)", text))
+
+
+class PackTests(unittest.TestCase):
+    def test_every_skill_belongs_to_exactly_one_pack(self):
+        members = [skill for pack in PACKS.values() for skill in pack["skills"]]
+        self.assertEqual(sorted(path.name for path in (PLUGIN / "skills").iterdir()), sorted(members))
+        for name, pack in PACKS.items():
+            self.assertEqual({"label", "description", "default", "skills"}, set(pack), name)
+            self.assertIn(pack["default"], {"always", "auto", "opt-in"}, name)
+        for item in load_packs()["partial_lines"]:
+            self.assertEqual(set(item["skills"]), named_skills(item["text"]), item["text"])
+
+    def test_undeclared_and_full_pack_repositories_render_the_same_bytes(self):
+        # A deliberate protocol or routing edit updates this fixture; pack work must not.
+        golden = (ROOT / "tests/fixtures/packs/full-protocol.md").read_bytes()
+        for packs in (None, list(PACKS), OPTIONAL):
+            with self.subTest(packs=packs):
+                self.assertEqual(golden, render_protocol(*ARGUMENTS, packs=packs).encode())
+
+    def test_every_pack_subset_names_exactly_its_enabled_skills(self):
+        for size in range(len(OPTIONAL) + 1):
+            for subset in combinations(OPTIONAL, size):
+                packs = ["core", *subset]
+                with self.subTest(packs=packs):
+                    block = render_protocol(*ARGUMENTS, packs=packs)
+                    self.assertEqual(resolve_pack_skills(packs), named_skills(block))
+                    self.assertNotIn("\n\n\n", block)
+                    self.assertEqual("writing" in packs, "PowerPoint" in block)
+                    self.assertEqual(bool({"writing", "study"} & set(packs)), "retrospective.md" in block)
+
+    def test_core_is_always_on_and_unknown_packs_are_rejected(self):
+        self.assertEqual(set(PACKS["core"]["skills"]), resolve_pack_skills([]))
+        with self.assertRaisesRegex(ValueError, "unknown PSE pack: figure"):
+            render_protocol(*ARGUMENTS, packs=["figure"])
+
+    def test_repository_text_naming_a_disabled_skill_is_kept(self):
+        block = render_protocol("analysis", "scientist", "Run pse:plot by hand.", packs=["core"])
+        self.assertIn("Run pse:plot by hand.", block)
+
+    def test_installed_hook_runtime_scopes_packs_without_the_plugin(self):
+        with tempfile.TemporaryDirectory() as home:
+            subprocess.run([sys.executable, str(PLUGIN / "scripts/workflow/install_pse_hooks.py"),
+                            "--home", home, "--agent", "claude", "--user"], check=True, capture_output=True)
+            runtime = Path(home) / ".local/share/pse/hooks"
+            code = ("import json, sys; sys.path.insert(0, sys.argv[1]); import pse_hook_common as c; "
+                    "print(json.dumps(c.render_protocol('analysis', 'scientist', packs=['core', 'figures'])))")
+            result = subprocess.run([sys.executable, "-c", code, str(runtime)], check=True,
+                                    capture_output=True, text=True, cwd=home)
+            self.assertEqual(render_protocol("analysis", "scientist", packs=["core", "figures"]),
+                             json.loads(result.stdout))
+
+
+if __name__ == "__main__":
+    unittest.main()

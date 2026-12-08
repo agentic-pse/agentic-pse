@@ -132,6 +132,7 @@ def runtime_files(home: Path):
         (ROOT / "BANNED.md", "pse-BANNED.md", 0o644),
         (ROOT / "assets/workflow/protocol.md", "pse-protocol.md", 0o644),
         (ROOT / "assets/workflow/skill-routing.txt", "pse-skill-routing.txt", 0o644),
+        (ROOT / "packs.json", "pse-packs.json", 0o644),
     ))
 
 

@@ -11,6 +11,7 @@ PAYLOAD_ITEMS=(
   "BANNED.md"
   "LICENSE"
   "README.md"
+  "packs.json"
   "assets"
   "references"
   "scripts"

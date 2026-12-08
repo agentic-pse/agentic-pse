@@ -1,5 +1,6 @@
 """Shared PSE hook project discovery and managed AGENTS.md block rendering."""
 
+import json
 from pathlib import Path
 import re
 from typing import TypedDict
@@ -85,19 +86,53 @@ ADOPTION_POINTER = "Use the source/data adoption recorded in `docs/scientific/CO
 ADOPTION_DECL = re.compile(r"(?mi)^source/data adoption:[ \t]*(none|zotero|project-data)[ \t]*$")
 
 
-def workflow_asset(name: str) -> Path:
-    """The `pse-` copy beside an installed hook runtime, else the plugin's own workflow asset."""
+def workflow_asset(name: str, folder: str = "assets/workflow") -> Path:
+    """The `pse-` copy beside an installed hook runtime, else the plugin's own file."""
     installed = Path(__file__).with_name(f"pse-{name}")
-    return installed if installed.is_file() else Path(__file__).resolve().parents[2] / "assets/workflow" / name
+    return installed if installed.is_file() else Path(__file__).resolve().parents[2] / folder / name
+
+
+def load_packs() -> dict:
+    """The plugin's pack manifest: pack membership and the lines used when a pack is off."""
+    return json.loads(workflow_asset("packs.json", "").read_text(encoding="utf-8"))
+
+
+def resolve_pack_skills(packs: list[str] | None = None) -> set[str]:
+    """Skills enabled by the named packs plus the always-on packs; None enables every pack."""
+    manifest = load_packs()["packs"]
+    if unknown := set(packs or ()) - set(manifest):
+        raise ValueError(f"unknown PSE pack: {', '.join(sorted(unknown))}")
+    return {skill for name, pack in manifest.items()
+            if packs is None or name in packs or pack["default"] == "always" for skill in pack["skills"]}
+
+
+def scope_lines(text: str, packs: list[str] | None) -> str:
+    """Replace each line naming a disabled skill with the partial lines still valid for it, if any."""
+    if packs is None:
+        return text
+    enabled, partial = resolve_pack_skills(packs), load_packs()["partial_lines"]
+    lines = []
+    for line in text.split("\n"):
+        named = set(re.findall(r"pse:([a-z][a-z-]*)", line))
+        if named <= enabled:
+            lines.append(line)
+        else:
+            lines.extend(item["text"] for item in partial if set(item["skills"]) <= named & enabled)
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines))
+
+
+def render_skill_routing(packs: list[str] | None = None) -> str:
+    routing = workflow_asset("skill-routing.txt").read_text(encoding="utf-8")
+    routes = "\n".join(line.strip() for line in routing.splitlines() if line.strip())
+    return "\n".join(f"- {line}" for line in scope_lines(routes, packs).split("\n"))
 
 
 def render_protocol(repository_role_value: str, agent_role_value: str, responsibilities: str = "",
-                    source_data_adoption: str | None = None) -> str:
-    text = workflow_asset("protocol.md").read_text(encoding="utf-8").strip()
+                    source_data_adoption: str | None = None, packs: list[str] | None = None) -> str:
+    # Scope the template before inserting the repository's own text, which is never filtered.
+    text = scope_lines(workflow_asset("protocol.md").read_text(encoding="utf-8").strip(), packs)
     text = text.replace("{agent_role}", agent_role_value).replace("{repository_role}", repository_role_value)
-    routing = workflow_asset("skill-routing.txt").read_text(encoding="utf-8")
-    routes = [line.strip() for line in routing.splitlines() if line.strip()]
-    text = text.replace("{skill_routing}", "\n".join(f"- {line}" for line in routes))
+    text = text.replace("{skill_routing}", render_skill_routing(packs))
     text = (text.replace("{responsibilities}", responsibilities.strip())
             if responsibilities.strip() else text.replace("{responsibilities}\n\n", ""))
     pointer = ADOPTION_POINTER if source_data_adoption not in {None, "none"} else ""

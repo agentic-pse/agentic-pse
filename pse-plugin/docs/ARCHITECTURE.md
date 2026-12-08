@@ -15,6 +15,7 @@ pse-plugin/
     .claude-plugin/ .codex-plugin/ .antigravity-plugin/   Host plugin metadata
     BANNED.md                     Vague-language list enforced by check_prose.py
     README.md                     Plugin user guide
+    packs.json                    Feature-pack membership and partial routing lines
     skills/<skill>/SKILL.md       Callable skills (pse:<skill>) and agents/openai.yaml
     references/
       workflow/                   Operating model, method, testing, domain standards, review, writing
