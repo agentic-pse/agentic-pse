@@ -96,6 +96,13 @@ Before adding a helper, fixture, abstraction, or test, ask whether an existing r
 
 ## Tolerances
 
+**Scale before digits:** tie every numerical acceptance threshold to the scale
+of a named origin below, in the units and magnitude of the quantity checked;
+experimental or data scatter judges agreement with data, never a conservation
+or closure check. A tight round number such as 10⁻¹⁰ for a closure or 10⁻⁸ for
+a balance, chosen without an origin, rejects sound results or demands digits
+that cannot change any conclusion.
+
 A limit may fail a check only when its origin is named and applies to that
 quantity, method, and intended use. A number an agent
 chose is not an origin, even once written into a plan, issue, test, or

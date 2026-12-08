@@ -27,6 +27,16 @@ or objective remains in its natural repository location. Preserve existing
 structured metadata only when a real repository command consumes it; unused
 analysis metadata is not a default.
 
+**Track sources, not bulk renderings:** Git tracks the scripts, notebook
+sources, inputs, and the retained values and figures behind results. Keep
+rendered HTML notebooks and multi-thousand-file parameter-sweep dumps ignored or
+stored outside Git, with the command that regenerates them or their location.
+Tracked bundles bloat history and bury the changes a reviewer must read.
+
+**Optional studies stay decoupled:** the core manuscript test suite does not
+depend on files from optional studies or preparation steps, so a missing or
+changed side file cannot fail the paper's checks.
+
 Analyze owns inputs, scripts, retained results, and figures. It must retain the
 exact values shown in tables and plots. A failed or missing result returns to
 Diagnose when its cause is not established. Without a useful method-specific

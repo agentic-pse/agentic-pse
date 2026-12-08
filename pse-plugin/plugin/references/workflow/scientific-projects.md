@@ -78,6 +78,18 @@ reusable data, and main model files remain in their natural repository owners.
 Do not turn an analysis-only repository into a package or require package and
 environment policy as part of PSE setup.
 
+## Tool repository documentation
+
+- **Show the tool at work in its host:** when a `tool` package plugs into an
+  external simulator, show a demonstration in the README or documentation with
+  visuals, such as a flowsheet screenshot, and the verified results for that
+  case. A user judges an integration faster from a working example than from an
+  interface description.
+- **Documentation a reader can find:** confirm that the documentation host, such
+  as Read the Docs or GitHub Pages, is set up and publishing, and link the site
+  from the README and package metadata. Pages that are built but not
+  discoverable help no user.
+
 ## Decision records
 
 Use a scientific decision record only when all four conditions hold:
