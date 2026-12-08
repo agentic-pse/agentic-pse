@@ -17,6 +17,27 @@ DECLARATION_LINE = re.compile(
     r"(?im)^[ \t]*(?:repository[ \t]+role|default[ \t]+deliverable)"
     r"[ \t]*:[ \t]*[^\r\n]*(?:\r?\n|$)"
 )
+PR_TEMPLATES = (
+    ".github/PULL_REQUEST_TEMPLATE.md",
+    ".github/pull_request_template.md",
+    "PULL_REQUEST_TEMPLATE.md",
+    "pull_request_template.md",
+    "docs/PULL_REQUEST_TEMPLATE.md",
+    "docs/pull_request_template.md",
+)
+PR_TEMPLATE_DIR = Path(".github/PULL_REQUEST_TEMPLATE")
+LLM_DISCLOSURE_RE = re.compile(
+    r"(?i)\b(?:LLMs?|large language models?|generative AI|artificial intelligence|AI[- ](?:assist\w*|tools?|generated))\b|\bAI\b"
+)
+
+
+def find_pr_templates(root: Path) -> list[str]:
+    """Return repository-relative POSIX paths to all GitHub PR template files."""
+    found = [name for name in PR_TEMPLATES if (root / name).is_file()]
+    template_dir = root / PR_TEMPLATE_DIR
+    if template_dir.is_dir():
+        found.extend(sorted(path.relative_to(root).as_posix() for path in template_dir.glob("*.md") if path.is_file()))
+    return found
 
 
 class RoleState(TypedDict):

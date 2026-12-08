@@ -27,14 +27,16 @@ import sys
 import tomllib
 from pathlib import Path, PurePosixPath
 
+_SCRIPT_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPT_DIR)
+from pse_hook_common import LLM_DISCLOSURE_RE, find_pr_templates  # noqa: E402
+
 TIER_MARKERS = ("unit", "component", "integration", "performance")
 AGENT_NAMES = {"AGENTS.md", "CLAUDE.md", "GEMINI.md"}
 AGENT_DIRS = ("docs/pse/", "docs/scientific/", ".claude/", ".codex/", ".agents/")
-AGENT_FILES = {".cursor/rules/pse.mdc"}
+AGENT_FILES = {".cursor/rules/pse.mdc", ".github/copilot-instructions.md"}
 BASE_CANDIDATES = ("upstream/main", "origin/main", "main", "master")
-PR_TEMPLATES = (".github/PULL_REQUEST_TEMPLATE.md", ".github/pull_request_template.md",
-                "PULL_REQUEST_TEMPLATE.md", "docs/pull_request_template.md")
-DISCLOSURE = re.compile(r"(?i)large language model|\bLLM\b|\bAI\b|artificial intelligence|generative")
 CHECK_TOOLS = ("black", "pylint", "typos", "addheader", "isort", "ruff", "flake8", "mypy", "pytest")
 
 
@@ -246,6 +248,7 @@ def is_agent_path(rel: str) -> bool:
 
 
 def check_agent_files(changes: dict[str, str], base_tracked: set[str]) -> list[dict]:
+    base_names = {PurePosixPath(path).name for path in base_tracked}
     findings = []
     for rel, status in sorted(changes.items()):
         if status == "D" or not is_agent_path(rel) or rel in base_tracked:
@@ -253,6 +256,12 @@ def check_agent_files(changes: dict[str, str], base_tracked: set[str]) -> list[d
         owner = next((d for d in AGENT_DIRS if rel.startswith(d)), None)
         if owner and any(path.startswith(owner) for path in base_tracked):
             continue  # The upstream repository already owns this directory.
+        name = PurePosixPath(rel).name
+        if name in AGENT_NAMES and name in base_names:
+            findings.append(finding("advisory", "agent-files",
+                                    f"upstream already tracks another {name}; confirm whether this nested guidance "
+                                    "file belongs in the pull request", rel))
+            continue
         findings.append(finding("error", "agent-files",
                                 "local agent or PSE file is not tracked upstream; drop it from the branch "
                                 "or keep it local with .git/info/exclude", rel))
@@ -305,19 +314,32 @@ def check_headers(repo: Repo, changes: dict[str, str]) -> tuple[dict | None, lis
 
 
 def check_pr_template(repo: Repo, pr_body: str | None, require: bool) -> tuple[str | None, list[dict]]:
-    template_path = next((name for name in PR_TEMPLATES if repo.read(name)), None)
-    if not template_path:
+    templates = find_pr_templates(repo.path)
+    if not templates:
         return None, []
-    template = repo.read(template_path) or ""
-    heading = next((line.strip("# ").strip() for line in template.splitlines()
-                    if line.startswith("#") and DISCLOSURE.search(line)), None)
+    template_path = None
+    heading = None
+    template = ""
+    for candidate in templates:
+        content = repo.read(candidate)
+        if content is None:
+            continue
+        template_path = template_path or candidate
+        found_heading = next(
+            (line.strip("# ").strip() for line in content.splitlines()
+             if line.startswith("#") and LLM_DISCLOSURE_RE.search(line)),
+            None,
+        )
+        if found_heading:
+            template_path, heading, template = candidate, found_heading, content
+            break
     if not heading:
         return template_path, []
     section = re.split(r"(?m)^#", template.split(heading, 1)[1], maxsplit=1)[0]
     options = [re.sub(r"[*_]", "", m).strip() for m in re.findall(r"(?m)^- \[ \] (.+)$", section)]
     message = f"PR template requires the '{heading}' section; tick the boxes that describe how AI tools were used"
     if pr_body is not None:
-        body_heading = next((line for line in pr_body.splitlines() if line.startswith("#") and DISCLOSURE.search(line)), None)
+        body_heading = next((line for line in pr_body.splitlines() if line.startswith("#") and LLM_DISCLOSURE_RE.search(line)), None)
         body_section = re.split(r"(?m)^#", pr_body.split(body_heading, 1)[1], maxsplit=1)[0] if body_heading else ""
         if re.search(r"(?mi)^\s*- \[x\]", body_section):
             return template_path, []

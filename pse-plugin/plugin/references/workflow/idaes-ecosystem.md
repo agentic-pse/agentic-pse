@@ -37,10 +37,10 @@ check commands the repository's CI and pre-commit run; run those too, because
 the preflight reads gates and does not execute them.
 
 **Local agent files stay local.** `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`,
-`docs/pse/`, `docs/scientific/`, `.claude/`, `.codex/`, `.agents/`, and
-`.cursor/rules/pse.mdc` belong to the contributor's setup, not the upstream
-project. Keep them out of the branch, or list them in `.git/info/exclude`,
-unless the upstream base already tracks them.
+`docs/pse/`, `docs/scientific/`, `.claude/`, `.codex/`, `.agents/`,
+`.cursor/rules/pse.mdc`, and `.github/copilot-instructions.md` belong to the
+contributor's setup, not the upstream project. Keep them out of the branch, or
+list them in `.git/info/exclude`, unless the upstream base already tracks them.
 
 **Disclose AI assistance the way the template asks.** IDAES core and PrOMMiS
 pull request templates carry a Large Language Model use disclosure. Draft the

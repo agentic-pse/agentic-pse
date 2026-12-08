@@ -15,17 +15,19 @@ from typing import Iterable
 
 try:
     from .pse_hook_common import (
-        ADOPTION_DECL, AGENT_ROLE_DECLARATION, DECLARATION_LINE, HEADING, LEGACY_RECORDS, PROSE_GATE_VALUES,
-        RECORDS, RIGOR_VALUES, ROLE_VALUES, agent_role_state, block_adoption, declaration_pattern,
-        find_records_dir, glossary_paths, has_source, instruction_block_opted_out, managed_block, markdown_tables,
-        project_settings, read_glossaries, render_protocol, repository_role, resolve_pack_skills, role_state, split_csv,
+        ADOPTION_DECL, AGENT_ROLE_DECLARATION, DECLARATION_LINE, HEADING, LEGACY_RECORDS, LLM_DISCLOSURE_RE,
+        PROSE_GATE_VALUES, RECORDS, RIGOR_VALUES, ROLE_VALUES, agent_role_state, block_adoption, declaration_pattern,
+        find_pr_templates, find_records_dir, glossary_paths, has_source, instruction_block_opted_out, managed_block,
+        markdown_tables, project_settings, read_glossaries, render_protocol, repository_role, resolve_pack_skills,
+        role_state, split_csv,
     )
 except ImportError:
     from pse_hook_common import (
-        ADOPTION_DECL, AGENT_ROLE_DECLARATION, DECLARATION_LINE, HEADING, LEGACY_RECORDS, PROSE_GATE_VALUES,
-        RECORDS, RIGOR_VALUES, ROLE_VALUES, agent_role_state, block_adoption, declaration_pattern,
-        find_records_dir, glossary_paths, has_source, instruction_block_opted_out, managed_block, markdown_tables,
-        project_settings, read_glossaries, render_protocol, repository_role, resolve_pack_skills, role_state, split_csv,
+        ADOPTION_DECL, AGENT_ROLE_DECLARATION, DECLARATION_LINE, HEADING, LEGACY_RECORDS, LLM_DISCLOSURE_RE,
+        PROSE_GATE_VALUES, RECORDS, RIGOR_VALUES, ROLE_VALUES, agent_role_state, block_adoption, declaration_pattern,
+        find_pr_templates, find_records_dir, glossary_paths, has_source, instruction_block_opted_out, managed_block,
+        markdown_tables, project_settings, read_glossaries, render_protocol, repository_role, resolve_pack_skills,
+        role_state, split_csv,
     )
 
 
@@ -1057,9 +1059,6 @@ STACK_PATTERNS = {
     "pyomo": r"\bpyomo\b", "pareto": r"\bproject[-_]pareto\b|\bpareto\b",
 }
 DEPENDENCY_FILES = ("pyproject.toml", "setup.py", "setup.cfg", "environment.yml", "environment.yaml")
-PR_TEMPLATES = (".github/PULL_REQUEST_TEMPLATE.md", ".github/pull_request_template.md", "PULL_REQUEST_TEMPLATE.md",
-                "pull_request_template.md", "docs/PULL_REQUEST_TEMPLATE.md", "docs/pull_request_template.md")
-LLM_DISCLOSURE_RE = re.compile(r"(?i)\b(?:LLMs?|large language models?|generative AI|AI[- ](?:assist\w*|tools?|generated))\b")
 SKILL_HOMES = (".claude/skills", ".codex/skills", ".agents/skills", ".gemini/skills", ".cursor/skills")
 
 
@@ -1075,8 +1074,7 @@ def detect(repo: Path) -> dict:
     orgs = sorted({label for url in remotes.values() for org, label in ECOSYSTEM_ORGS.items()
                    if re.search(rf"(?i)github\.com[:/]{re.escape(org)}/", url)})
     files = set(_git(repo, "ls-files", "--cached", "--others", "--exclude-standard").stdout.splitlines())
-    templates = [name for name in PR_TEMPLATES if (repo / name).is_file()]
-    templates += sorted(path.relative_to(repo).as_posix() for path in (repo / ".github/PULL_REQUEST_TEMPLATE").glob("*.md"))
+    templates = find_pr_templates(repo)
     disclosure = any(LLM_DISCLOSURE_RE.search((repo / name).read_text(encoding="utf-8", errors="replace"))
                      for name in templates)
     dependency_text = "\n".join((repo / name).read_text(encoding="utf-8", errors="replace")

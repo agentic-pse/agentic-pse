@@ -141,14 +141,33 @@ class UpstreamPreflightTest(unittest.TestCase):
         self.git("checkout", "-q", "feature")
         self.git("merge", "-q", "main")
         self.write("AGENTS.md", "# upstream contributor guide for agents\nMore guidance.\n")
+        self.write("pkg/AGENTS.md", "# nested package guide\n")
         self.write(".claude/commands/review.md", "upstream command\n")
         self.write("CLAUDE.md", "# my local notes\n")
+        self.write(".github/copilot-instructions.md", "# local copilot pointer\n")
 
         code, report = self.preflight()
 
         self.assertEqual(1, code)
-        self.assertEqual({("error", "agent-files", "CLAUDE.md")},
-                         {f for f in self.summary(report) if f[1] == "agent-files"})
+        self.assertEqual({
+            ("advisory", "agent-files", "pkg/AGENTS.md"),
+            ("error", "agent-files", "CLAUDE.md"),
+            ("error", "agent-files", ".github/copilot-instructions.md"),
+        }, {f for f in self.summary(report) if f[1] == "agent-files"})
+
+    def test_pr_template_directory_and_plural_llm_heading_are_detected(self):
+        (self.repo / ".github/PULL_REQUEST_TEMPLATE.md").unlink()
+        self.write(
+            ".github/PULL_REQUEST_TEMPLATE/feature.md",
+            "## Summary\n\n## Use of LLMs\n\n- [ ] No LLMs used\n- [ ] Assisted with LLMs\n",
+        )
+        self.git("add", "-A")
+        self.git("commit", "-qm", "template folder")
+
+        code, report = self.preflight()
+
+        self.assertEqual(0, code)
+        self.assertIn(("advisory", "pr-disclosure", ".github/PULL_REQUEST_TEMPLATE/feature.md"), self.summary(report))
 
     def test_staged_mode_checks_only_the_index(self):
         self.write("AGENTS.md", "# local\n")
