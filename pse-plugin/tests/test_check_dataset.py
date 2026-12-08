@@ -190,6 +190,28 @@ class CheckDatasetTests(unittest.TestCase):
         manifest.write_text(filled)
         self.assertFinding(run(manifest), 0, "0 error(s), 0 warning(s)")
 
+    def test_init_handles_compound_units_and_does_not_mistake_species_for_units(self):
+        folder = self.tmp / "amine"
+        folder.mkdir()
+        (folder / "data.csv").write_text("w_MEA_kg_per_kg,x_CO2,T_K\n0.30,0.05,313.15\n")
+        result = run("--init", folder)
+        self.assertEqual(0, result.returncode, result.stderr)
+        starter = result.stdout
+        self.assertIn('[columns.w_MEA_kg_per_kg]\nunit = "kg/kg"', starter)
+        self.assertIn('[columns.T_K]\nunit = "K"', starter)
+        self.assertIn('[columns.x_CO2]\nunit = "TODO"  # unrecognized suffix: CO2', starter)
+        manifest = folder / "dataset.toml"
+        manifest.write_text(
+            starter.replace('title = "TODO"', 'title = "Amine VLE"')
+            .replace('basis = "TODO"', 'basis = "mass"')
+            .replace('kind = "TODO"', 'kind = "literature"')
+            .replace('citation = "TODO"', 'citation = "Author (2025)"')
+        )
+        # Leaving x_CO2's unit as TODO must still fail until filled in.
+        self.assertFinding(run(manifest), 1, "placeholder TODO remains")
+        manifest.write_text(manifest.read_text().replace('unit = "TODO"', 'unit = "mol/mol"'))
+        self.assertFinding(run(manifest), 0, "0 error(s), 0 warning(s)")
+
     def test_bare_csv_warnings_and_directory_scan_skips_bare_csvs(self):
         bare = self.tmp / "sweep.csv"
         bare.write_text("case,temperature,P_kPa\na,300,1.0\n")

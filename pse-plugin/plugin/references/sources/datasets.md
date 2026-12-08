@@ -51,7 +51,8 @@ source_key,source_locator,T_K,P_kPa
 busch-2026,Table 2 row 2,303.2,8.0
 ```
 
-- Numeric headers end in a unit suffix after the last underscore.
+- Numeric headers end in a unit suffix after an underscore (including `_per_`
+  compounds such as `w_MEA_kg_per_kg`).
 - Provenance lives in `source_*` columns (`source_key`, `source_locator`,
   `source_row`, `source_table`). These columns need no unit.
 - No `dataset.toml` is required.
@@ -141,9 +142,10 @@ Warnings:
   copy whose upstream file has changed or disappeared.
 
 `--init PATH` prints a starter `dataset.toml` for a directory's CSV files or one
-CSV: hashes computed, numeric columns listed with units guessed from header
-suffixes, and `TODO` where a person must supply the basis and sources. Review
-the guesses, replace every `TODO`, save it beside the files, and run the check.
+CSV: hashes computed, recognized simple and `_per_` unit suffixes filled in,
+and `TODO` left for basis, sources, and any unrecognized suffix (such as a
+species label like `x_CO2`). Replace every `TODO`, review the units, save it
+beside the files, and run the check.
 
 A clean check confirms structure, units, sources, and bytes. It does not
 establish that the values are correct, that the source is suitable, or that the
