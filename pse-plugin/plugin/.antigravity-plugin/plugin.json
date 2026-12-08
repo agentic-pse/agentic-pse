@@ -1,11 +1,13 @@
 {
   "name": "pse",
+  "displayName": "Agentic PSE",
   "description": "Agentic coding for process systems engineering",
   "author": {
     "name": "Tanner Polley",
     "url": "https://github.com/tannerpolley"
   },
   "homepage": "https://github.com/tannerpolley/agentic-pse/tree/main/pse-plugin",
-  "repository": "https://github.com/tannerpolley/agentic-pse",
-  "license": "MIT"
+  "repository": "https://github.com/tannerpolley/agentic-pse/tree/main/pse-plugin",
+  "license": "MIT",
+  "skills": "./skills/"
 }

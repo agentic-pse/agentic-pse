@@ -51,8 +51,7 @@ for analysis sets, load [analysis-sets](../../references/workflow/analysis-sets.
    `--source-data-adoption <none|zotero|project-data>`. Fresh preparation writes
    the populated core `docs/scientific/README.md` and
    `docs/scientific/CONTEXT.md` and generates the role-first `AGENTS.md` PSE
-   Protocol block, and links the untracked `.agents/role-models.json` to the
-   user's PSE role profile (see Setup maintenance). Never hand-edit that managed block. The scientific context
+   Protocol block. Never hand-edit that managed block. The scientific context
    owns the question, intended use, owners, `repository role: analysis | tool`,
    and `agent role: <discipline and specialization>` with responsibilities.
    Preserve other root guidance. Create no parser, configuration file, or

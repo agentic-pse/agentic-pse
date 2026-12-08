@@ -643,21 +643,6 @@ class ScriptBehaviorTests(unittest.TestCase):
             self.assertIn("no managed PSE Protocol block", stop("unresolved"))
             context.write_text(confirmed, encoding="utf-8")
 
-            # Role models: absent and regular files are silent; only a dangling link is reported.
-            agents.write_text(current, encoding="utf-8")
-            link = project / ".agents/role-models.json"
-            link.unlink(missing_ok=True)
-            self.assertEqual("", stop("no-role-models"))
-            link.parent.mkdir(exist_ok=True)
-            link.write_text("{}\n", encoding="utf-8")
-            self.assertEqual("", stop("regular-role-models"))
-            link.unlink()
-            link.symlink_to(root / "gone.json")
-            self.assertIn(".agents/role-models.json is a broken symlink", stop("broken-role-models"))
-            self.assertEqual("", stop("broken-role-models"))
-            self.assertTrue(link.is_symlink())
-            link.unlink()
-
             # An incomplete runtime skips the comparison instead of failing.
             agents.write_text(stale, encoding="utf-8")
             (runtime / "pse-protocol.md").unlink()

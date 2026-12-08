@@ -379,10 +379,6 @@ def setup_drift(project: Path, context: Path) -> list[str]:
             if block != expected:
                 drift.append("the managed PSE Protocol block in root AGENTS.md differs from the one the installed "
                              "PSE renders from docs/scientific/CONTEXT.md")
-    link = project / ".agents/role-models.json"
-    # Absent or regular files are the user's own choice; only a dangling link is broken.
-    if link.is_symlink() and not link.exists():
-        drift.append(".agents/role-models.json is a broken symlink")
     return drift
 
 

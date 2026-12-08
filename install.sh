@@ -53,8 +53,6 @@ Notes:
     references/, BANNED.md, and scripts/ remain intact.
   - Antigravity reads skills one folder deep in .agents/skills and
     ~/.gemini/config/skills, so install the whole directory as a plugin instead.
-  - Seeds ~/.agents/role-profiles/pse.json with the default PSE role models
-    when it is absent; an existing profile is never replaced.
   - Requires only standard bash and tar; no dependency on uv, Python,
     pse-zotero, or a host CLI.
 EOF
@@ -168,7 +166,8 @@ is_pse_install_dir() {
     return 0
   fi
   if [[ -f "$dir/BANNED.md" && -f "$dir/skills/setup/SKILL.md" ]] && \
-     [[ -f "$dir/.claude-plugin/plugin.json" || -f "$dir/.codex-plugin/plugin.json" ]]; then
+     [[ -f "$dir/.claude-plugin/plugin.json" || -f "$dir/.codex-plugin/plugin.json" || \
+        -f "$dir/.antigravity-plugin/plugin.json" ]]; then
     return 0
   fi
   return 1
@@ -213,24 +212,6 @@ check_safe_target() {
       die "Refusing target that is an ancestor of the plugin source directory: $abs"
       ;;
   esac
-}
-
-install_role_profile() {
-  # Seed the user's PSE role-models profile once; never replace user edits.
-  if [[ -z "${HOME:-}" ]]; then
-    printf 'Skipped PSE role profile: HOME is not set\n'
-    return 0
-  fi
-  local profile="$HOME/.agents/role-profiles/pse.json"
-  if [[ -e "$profile" || -L "$profile" ]]; then
-    printf 'Kept existing PSE role profile: %s\n' "$profile"
-  elif (( DRY_RUN )); then
-    printf '[dry-run] Would install PSE role profile: %s\n' "$profile"
-  else
-    mkdir -p "$(dirname "$profile")"
-    cp "$SOURCE_DIR/assets/workflow/role-models.json" "$profile"
-    printf 'Installed PSE role profile: %s\n' "$profile"
-  fi
 }
 
 TARGET=""
@@ -289,8 +270,7 @@ if [[ "$MODE" == "symlink" ]]; then
     if (( DRY_RUN )); then
       printf '[dry-run] Would unlink existing symlink: %s\n' "$ABS_TARGET"
       printf '[dry-run] Would symlink %s -> %s\n' "$ABS_TARGET" "$SOURCE_DIR"
-      install_role_profile
-  exit 0
+      exit 0
     fi
     unlink "$ABS_TARGET"
   elif [[ -e "$ABS_TARGET" ]]; then
@@ -299,15 +279,13 @@ if [[ "$MODE" == "symlink" ]]; then
     if (( DRY_RUN )); then
       printf '[dry-run] Would create parent directory: %s\n' "$(dirname "$ABS_TARGET")"
       printf '[dry-run] Would symlink %s -> %s\n' "$ABS_TARGET" "$SOURCE_DIR"
-      install_role_profile
-  exit 0
+      exit 0
     fi
     mkdir -p "$(dirname "$ABS_TARGET")"
   fi
 
   ln -s "$SOURCE_DIR" "$ABS_TARGET"
   printf 'Symlinked Agentic PSE plugin: %s -> %s\n' "$ABS_TARGET" "$SOURCE_DIR"
-  install_role_profile
   exit 0
 fi
 
@@ -353,7 +331,6 @@ if (( DRY_RUN )); then
     done
   fi
   printf '[dry-run] Would copy Agentic PSE payload from %s to %s\n' "$SOURCE_DIR" "$ABS_TARGET"
-  install_role_profile
   exit 0
 fi
 
@@ -378,4 +355,3 @@ mkdir -p "$ABS_TARGET"
 
 printf 'Installed Agentic PSE plugin to %s\n' "$ABS_TARGET"
 printf 'Next: run `python3 %s/scripts/workflow/check_readiness.py` or see %s/references/hosts/generic.md\n' "$ABS_TARGET" "$ABS_TARGET"
-install_role_profile
