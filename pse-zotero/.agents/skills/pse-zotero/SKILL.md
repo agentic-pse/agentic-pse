@@ -123,8 +123,8 @@ corpus; no new backup product or scheduler is required.
 ## PDF, publisher, and acquisition gates
 
 Never convert a PDF when a usable Zotero Markdown companion exists. If none
-exists, read `.agents/skills/mathpix/SKILL.md` and follow its explicit
-`--confirmed-no-companion` gate; keep the PDF immutable and never expose
+exists, read `.agents/skills/mathpix/SKILL.md` and follow its Zotero
+companion gate; keep the PDF immutable and never expose
 credentials. The [acquisition contract](../../../ZOTERO_ACQUISITION.md) is the
 repository-owned authority for external discovery, publisher access, and every
 route that can add a paper to Zotero. Follow its eligibility and browser
