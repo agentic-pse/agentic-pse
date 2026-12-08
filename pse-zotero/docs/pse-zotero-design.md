@@ -1,6 +1,6 @@
 # PSE Zotero: Canonical Architecture and Delivery Plan
 
-Status: canonical design contract and implementation roadmap  
+Status: canonical design contract; the delivery roadmap is implemented and kept as the record of design intent  
 Date: 2026-07-31  
 Scope decision: the complete Zotero source corpus is discoverable; curation is a many-to-many relevance layer, not a three-project boundary.
 
@@ -131,9 +131,8 @@ It contains:
 - uncertain extraction or classification records awaiting review.
 
 The current evidence seam is implemented in the [wiki module](../src/zotero_companion/wiki.py)
-and exposed by the wiki-evidence operation. The next improvement is a
-rebuildable evidence chunk index that lets wiki-context return the smallest
-useful passages.
+and exposed by the wiki-evidence operation. A rebuildable evidence chunk index
+lets wiki-context return bounded passages.
 
 PDF conversion is not a normal ingestion step. Agents must first inspect the
 Zotero parent's children and reuse a usable Markdown companion. If no
@@ -145,7 +144,7 @@ applies.
 
 This is the persistent, reviewable scientific memory. It should grow by
 updating existing pages and adding links, not by emitting disconnected
-summaries. Its planned record families are:
+summaries. Its record families are:
 
 | Record | Purpose | Minimum provenance |
 | --- | --- | --- |
@@ -164,8 +163,8 @@ summaries. Its planned record families are:
 | Relation | Express a typed connection between records | Source and target IDs, relation type, rationale |
 
 The active corpus's initial curated directories contain a Figiel paper brief,
-atomic claims, and NodeGraph analysis. They are a working seed, not a completed
-schema or package fixture.
+atomic claims, and NodeGraph analysis. They are a working seed of curated
+content, not a package fixture.
 
 ### 4. Project data and implementation layer
 
@@ -186,7 +185,8 @@ mentions it or an agent summarizes it.
 ### 5. Schema, instructions, and compiled indexes
 
 The schema and operating contract live in [CONTEXT.md](../CONTEXT.md),
-[runtime manual](../.agents/skills/pse-zotero/SKILL.md), and future explicit record schemas. Rebuildable
+the [runtime manual](../.agents/skills/pse-zotero/SKILL.md), and the explicit
+[record schemas](../src/zotero_companion/schemas/). Rebuildable
 catalogs, SQLite indexes, manifests, and coverage reports accelerate access;
 they do not replace human-readable source and curated records.
 
@@ -272,8 +272,8 @@ the corpus shows a repeated need for another category.
 4. Preserve new reusable answers as claims, insights, workflows, or synthesis
    with provenance.
 
-The current [CLI surface](../src/zotero_companion/cli.py) is project-oriented. It
-should gain a global corpus/context route without removing the existing views.
+The [CLI surface](../src/zotero_companion/cli.py) offers both project views and
+a global corpus route (`wiki-context --global`).
 
 ### Connect to data and code
 
@@ -347,9 +347,8 @@ reviewed-preview and approval steps.
 
 ## Revised execution order
 
-The phases below are the capability roadmap; implementation follows this
-dependency-aware order so the wiki stays low-friction while it becomes
-auditable:
+Historical: this is the dependency-aware order planned before implementation,
+chosen so the wiki stayed low-friction while it became auditable:
 
 1. Establish the selected project's retention and recovery authority for the
    corpus and data.
@@ -374,6 +373,11 @@ mechanism it actually uses; this repository does not take over that authority.
 
 Each phase has a bounded exit condition. A phase can be useful on its own; no
 phase should require mass-converting or fully summarizing the library.
+
+Read a phase's `Status` line for what exists now. The imperative paragraphs and
+`Exit` conditions are the original design intent, written before
+implementation. Phase 0 has no status line: it is this document and
+`CONTEXT.md`.
 
 ### Phase 0 — Canon, schema, and vocabulary
 
@@ -593,7 +597,7 @@ verified without violating authority boundaries.
 - Do not add a vector database, Neo4j-style graph store, MCP server, or UI
   before the simpler path has a measured limitation.
 
-## Immediate implementation slice
+## First implementation slices
 
 Status: implemented on 2026-08-04. The generated index now contains
 hash-aware Markdown evidence chunks, wiki-context returns evidence hits and

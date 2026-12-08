@@ -37,12 +37,20 @@ def _dotenv(path: Path) -> dict[str, str]:
     return values
 
 
-def _run_mpx(source: Path, destination: Path) -> None:
+def _require_snip_auth() -> None:
     config = _dotenv(Path.home() / ".mpx" / "config")
     if os.environ.get("MATHPIX_OCR_API_KEY") or config.get("MATHPIX_OCR_API_KEY"):
         raise MathpixOperationError("MATHPIX_OCR_API_KEY is present; refusing API-key billing")
     if not (os.environ.get("MATHPIX_SNIP_AUTH_TOKEN") or config.get("MATHPIX_SNIP_AUTH_TOKEN")):
         raise MathpixOperationError("Mathpix Snip auth is missing; run `mpx login` in a real terminal")
+    if not (os.environ.get("MATHPIX_SNIP_PRICING_AGREE") or config.get("MATHPIX_SNIP_PRICING_AGREE")):
+        raise MathpixOperationError(
+            "MATHPIX_SNIP_PRICING_AGREE is missing (Snip pricing not acknowledged); "
+            "run `mpx login` in a real terminal"
+        )
+
+
+def _run_mpx(source: Path, destination: Path) -> None:
     mpx = shutil.which("mpx")
     if not mpx:
         raise MathpixOperationError("mpx is unavailable on PATH")
@@ -105,6 +113,15 @@ def mathpix_conversion(
     if not isinstance(pdf, dict) or pdf.get("data", {}).get("contentType") != "application/pdf":
         raise MathpixOperationError(f"Confirmed PDF attachment is not a PDF child of {parent_key}: {pdf_key}")
     source = Path(attachment_path(pdf_key, api=api)["path"])
+    beside = sorted(
+        str(path) for path in source.parent.iterdir()
+        if path.is_file() and path.suffix.casefold() in {".md", ".mmd"}
+        and path.stem.casefold() == source.stem.casefold()
+    )
+    if beside:
+        raise MathpixOperationError(
+            f"Markdown already exists beside the source PDF; use it instead of reconverting: {', '.join(beside)}"
+        )
     destination = Path(destination or (config.wiki_root / "evidence" / parent_key / f"{source.stem}.mmd")).resolve()
     if destination.suffix.casefold() not in {".md", ".mmd"}:
         raise MathpixOperationError("Mathpix destination must use .md or .mmd")
@@ -127,8 +144,12 @@ def mathpix_conversion(
         "zotero_mutation": False,
     }
     if apply:
+        if converter is None:
+            # Before mkdir: an empty evidence bundle fails offline corpus verification.
+            _require_snip_auth()
+            converter = _run_mpx
         destination.parent.mkdir(parents=True, exist_ok=True)
-        (converter or _run_mpx)(source, destination)
+        converter(source, destination)
         if not destination.is_file() or not destination.stat().st_size:
             raise MathpixOperationError("Mathpix conversion did not create a nonempty companion")
         if destination.parent == (config.wiki_root / "evidence" / parent_key).resolve():

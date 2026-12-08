@@ -47,6 +47,15 @@ After an upgrade, the branded and legacy paths refer to the same ledger and
 lock so either installed CLI retains the same limits.
 Package upgrades leave user state in place.
 
+## Which skills apply
+
+The skills in [`.agents/skills/`](.agents/skills/) (`pse-zotero`, `mathpix`) are
+for agents working from a checkout of this folder; they document the runtime
+itself. The PSE plugin ships its own installed skills, `pse:zotero` and
+`pse:data`, from `pse-plugin/plugin/skills/{zotero,data}`; they route stage work
+in any scientific project to the installed `pse-zotero` command. Neither set is
+generated from the other, so a change to CLI behavior may need both updated.
+
 ## Contributor entry points
 
 Edit Python in `src/zotero_companion/`, packaged schemas in
@@ -214,7 +223,8 @@ The installed CLI exposes live, read-only `zotero-search`, `zotero-children`,
 and `zotero-attachment-path` commands so callers do not need a second Zotero
 helper. `mathpix-convert` is dry-run first, requires recorded library consent,
 honors configured denied tags and collections, refuses a PDF with an existing
-Markdown child, and never mutates Zotero. `zotero-attach-companion` is a
+Markdown child or a same-stem Markdown file beside it, requires the Snip auth
+token and pricing acknowledgement before applying, and never mutates Zotero. `zotero-attach-companion` is a
 separate dry-run-first authenticated write for making an approved generated
 Markdown file visible as a linked Zotero child.
 
@@ -429,7 +439,9 @@ converting another scientific PDF. First inspect the Zotero parent's children
 and reuse any existing `.md`/`.mmd` attachment; an existing companion is
 authoritative and is copied exactly. Routine PDF conversion is forbidden. The
 command requires recorded library consent, honors the deny lists, refuses a
-parent with a Markdown child, and refuses OCR API-key billing.
+parent with a Markdown child or a same-stem Markdown file beside the PDF,
+requires the `mpx login` pricing acknowledgement, and refuses OCR API-key
+billing.
 
 For agents, `wiki-context` is the main retrieval seam. It returns project
 orientation, ranked source records, atomic claims, linked evidence files,
