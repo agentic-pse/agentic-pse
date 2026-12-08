@@ -7,7 +7,7 @@ metadata:
   pse-tags: "source-pipeline, zotero"
   pse-routing:
     direct: [source-operations, zotero-companion]
-    conditional: [mathpix-transcription]
+    conditional: [bibliography]
 ---
 
 # Zotero source tool
@@ -43,10 +43,9 @@ For every other Zotero write — including metadata corrections, collection
 changes, deletions, bibliography refreshes, and companion attachments — preview
 each mutation, use native approval immediately before applying it (including
 after a blanket deletion request), and report what changed. When refreshing a
-project bibliography snapshot from a Better BibTeX export, run
-`python3 <plugin>/scripts/sources/sync_bibliography.py <export.bib> docs/scientific/latex/references.bib`
-(or pass `--check` to verify currency without writing). Return keys,
+project bibliography snapshot from a Better BibTeX export, use the
+[snapshot sync command](../../references/sources/bibliography.md). Return keys,
 locators, authority, and limitations to the invoking stage.
 
-For PDF transcription, activate [mathpix-transcription](../../references/sources/mathpix-transcription.md)
+For PDF transcription, follow [Mathpix transcription](../../references/sources/zotero-companion.md#mathpix-transcription)
 only when a transcription is needed.

@@ -44,7 +44,8 @@ Accepted amendments replace superseded body instructions; comments do not
 silently override them.
 
 Establish the result-level expectation before editing; preserve units, bases,
-uncertainty, scientific safeguards, and failure meaning. A failing numerical
+uncertainty, scientific safeguards, and failure meaning. Persist results under the
+[result retention rule](../../references/workflow/operating-model.md#result-retention). A failing numerical
 case authorizes no new numerical method, tolerance, bound, start, retry,
 fallback, or search budget; `pse:diagnose` classifies the cause first. A
 demonstrated contradiction or missing consequential decision returns the exact
@@ -60,17 +61,9 @@ deletes tests, run the focused suite and audit each of those tests against
 [retain, revise, or remove](../../references/workflow/numerical-testing.md#retain-revise-or-remove);
 revise or delete weak and bloated tests before review.
 Report the changed surface and focused validation;
-run `change_accounting.py` only when [code-surface-review](../../references/workflow/code-surface-review.md) is active (lifecycle replacement, path retirement, or an owner-set code budget). The stage
+run `python3 <plugin>/scripts/workflow/change_accounting.py` only when [code-surface-review](../../references/workflow/code-surface-review.md) is active (lifecycle replacement, path retirement, or an owner-set code budget). The stage
 performing a Git or tracker action owns its authority and records the resulting
 state in its handoff.
 
 If the correction boundary is not established, return to `pse:diagnose` before
 editing. Continue to `pse:analyze` when numerical evidence must be regenerated.
-
-## Result retention
-
-Record convergence, physical acceptance, derivative availability, and covariance
-availability as separate fields where applicable. Persist each computed
-result with its check outcomes, regardless of acceptance. A failed check or
-unavailable output form leaves other valid values, diagnostics, and persisted
-forms intact. On refusal, carry the cause and any valid partial values.

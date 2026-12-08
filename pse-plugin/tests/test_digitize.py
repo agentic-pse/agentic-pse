@@ -15,7 +15,7 @@ import numpy as np
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPTS = ROOT / "plugin/skills/digitize/scripts"
+SCRIPTS = ROOT / "plugin/scripts/sources"
 HAS_CV2 = importlib.util.find_spec("cv2") is not None
 
 
@@ -28,7 +28,7 @@ def load_script(name: str):
     return module
 
 
-common = load_script("_common")
+common = load_script("digitize_common")
 xy_plot = load_script("digitize_xy_plot")
 bar_chart = load_script("digitize_bar_chart")
 ternary_plot = load_script("digitize_ternary_plot")

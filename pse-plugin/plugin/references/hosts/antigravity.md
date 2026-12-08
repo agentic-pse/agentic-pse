@@ -75,38 +75,18 @@ has not been observed.
 
 ## Opt-in hook and diagnostics
 
-The hook is a separate user-owned file and an explicit opt-in; installing the
-plugin does not enable it. Register it once at user level (`--user`): it then
-runs in every PSE repository and worktree and stays silent outside a repository
-with `docs/scientific/CONTEXT.md`. A repository registration (`--repo`) remains
-supported; do not keep both, or the hook runs twice. Run the installer from the
-installed plugin root (the directory containing `skills/`); from a pse-plugin
-source checkout, prefix the path with `plugin/`:
+Install, diagnose, and observe the hook as the shared
+[PSE Stop hook](stop-hooks.md) reference says, with `--agent antigravity`. The
+installer writes one named hook, `pse-test-gate`, in
+`~/.gemini/config/hooks.json` (`--user`) or `<repository>/.agents/hooks.json`
+(`--repo`). PSE owns that name: installing replaces the entry, removing deletes
+it, and every other named hook is preserved. An `"enabled": false` you set on
+the entry survives reinstalling. Antigravity documents no separate trust step
+for hooks.
 
-```bash
-python3 scripts/workflow/install_pse_hooks.py --agent antigravity --user
-python3 scripts/workflow/install_pse_hooks.py \
-  --agent antigravity --remove --repo <absolute-repository>
-python3 scripts/workflow/install_pse_hooks.py \
-  --agent antigravity --diagnose --repo <absolute-repository>
-python3 scripts/workflow/install_pse_hooks.py --check
-```
-
-The installer writes the stable runtime under `$HOME/.local/share/pse/hooks` and
-one named hook, `pse-test-gate`, in `~/.gemini/config/hooks.json` (`--user`) or
-`<repository>/.agents/hooks.json` (`--repo`). PSE owns that name: installing
-replaces the entry, removing deletes it, and every other named hook is
-preserved. An `"enabled": false` you set on the entry survives reinstalling.
-Antigravity documents no separate trust step for hooks. A changed installed runtime
-requires the explicit `--replace-runtime` guard.
-
-The hook registers only `Stop`. It checks terminology on scientific prose this
-conversation wrote, gives advisories on other prose and reader-facing
-identifiers, and notes an unconfirmed repository role once. It also notes once
-per conversation, without editing files, a managed `AGENTS.md` block that needs
-a Setup refresh. It reads the conversation's transcript for the start time and
-the files the agent wrote, and takes the starting content from Git. Antigravity's Stop result can only let the
-agent stop or continue it with a reason, so:
+The hook reads the conversation's transcript for the start time and the files
+the agent wrote, and takes the starting content from Git. Antigravity's Stop
+result can only let the agent stop or continue it with a reason, so:
 
 - prose that must be fixed continues the agent with the findings;
 - an unreadable transcript, an unconfirmed repository role, or setup drift
@@ -121,16 +101,8 @@ The CLI keeps a complete `transcript_full.jsonl` beside the shortened
 Work done by Antigravity subagents is recorded in their own conversations and is
 not attributed to the conversation that started them.
 
-Plugin discovery, registration, enabled state, and observed hook execution are
-separate claims; installed files do not prove observed execution. For the exact
-fresh-session check, open a new conversation in the repository, then have the
-agent create a new scratch file `docs/scientific/pse-hook-check-<random>.md`,
-never an existing path, containing `The schema changed.` and finish its turn:
-the hook returns the agent to work with `avoid 'schema'`. Then delete only that
-scratch file.
-
-A user-level (`--user`) registration also runs in headless
-`agy --print --output-format json` sessions, in newly created Git worktrees, and
-in resumed `--conversation` turns, continuing the agent on flagged scientific
-prose. When the hook continues a headless JSON turn, the `response` field joins
-the assistant text from before and after the continuation.
+For the fresh-session check, open a new conversation in the repository; no
+listing step is needed. A user-level registration also runs in headless
+`agy --print --output-format json` sessions and resumed `--conversation` turns.
+When the hook continues a headless JSON turn, the `response` field joins the
+assistant text from before and after the continuation.

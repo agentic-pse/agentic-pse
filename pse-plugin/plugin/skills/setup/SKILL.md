@@ -14,10 +14,10 @@ metadata:
 # Prepare a first scientific project
 
 Read [operating-model](../../references/workflow/operating-model.md) first.
-Run the read-only readiness command from the plugin root:
-`python3 scripts/workflow/check_readiness.py`. Report missing capabilities;
-never silently install them. Paths below are relative to that root (prefix
-`plugin/` from a contributor checkout).
+Run the read-only readiness command
+`python3 <plugin>/scripts/workflow/check_readiness.py`, where `<plugin>` is the
+installed plugin root holding `skills/`. Report missing capabilities; never
+silently install them.
 
 For record ownership, load [scientific-projects](../../references/workflow/scientific-projects.md);
 for analysis sets, load [analysis-sets](../../references/workflow/analysis-sets.md).
@@ -43,29 +43,18 @@ for analysis sets, load [analysis-sets](../../references/workflow/analysis-sets.
    user explicitly asks for Snakemake. Use the shared
    [decision-frontier rule](../../references/workflow/operating-model.md#decision-frontier-handoff-and-reference-reuse)
    for unresolved material choices.
-3. Preview the exact files and guidance to be written before mutation:
-   `python3 scripts/workflow/setup_scientific_project.py --repo <root>
-   --reconcile --role <role>`. After acceptance, rerun with `--approve`,
-   `--agent-role "<discipline and specialization>"`,
-   `--responsibilities "<paragraph>"`, and the confirmed
-   `--source-data-adoption <none|zotero|project-data>`. Fresh preparation writes
-   the populated core `docs/scientific/README.md` and
-   `docs/scientific/CONTEXT.md` and generates the role-first `AGENTS.md` PSE
-   Protocol block. Never hand-edit that managed block. The scientific context
-   owns the question, intended use, owners, `repository role: analysis | tool`,
-   and `agent role: <discipline and specialization>` with responsibilities.
-   Preserve other root guidance. Create no parser, configuration file, or
-   duplicate preference in `CONTEXT.md`. For Claude Code, preserve root
-   `CLAUDE.md` guidance and ensure it imports `@AGENTS.md` before claiming
-   automatic guidance loading. Codex and Antigravity read root `AGENTS.md`
-   natively.
+3. Preview the exact files and guidance to be written before mutation, then
+   apply the confirmed choices after acceptance, with the commands and flags in
+   [Preview and apply](../../references/workflow/setup-maintenance.md#preview-and-apply).
+   Never hand-edit the generated `AGENTS.md` PSE Protocol block. For Claude
+   Code, preserve root `CLAUDE.md` guidance and ensure it imports `@AGENTS.md`
+   before claiming automatic guidance loading. Codex and Antigravity read root
+   `AGENTS.md` natively.
 4. Verify both core records are readable and `--check-routing` reports the
    correct protocol and roles. Finish approved optional work using Setup
    maintenance. Report the files, choices, missing capabilities, and next study
    step (`pse:design`, or `pse:research` / `pse:diagnose` if needed).
 
 - **Refresh an existing project:** after a plugin update or to sweep setup
-  drift in one preview-then-apply pass, run `setup_scientific_project.py --repo
-  <root> --refresh`, `check_readiness.py`, and `install_pse_hooks.py --diagnose
-  --repo <root>`, then follow
+  drift in one preview-then-apply pass, follow
   [Refresh an existing project](../../references/workflow/setup-maintenance.md#refresh-an-existing-project).

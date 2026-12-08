@@ -92,45 +92,12 @@ manifests.
 
 ## Opt-in hooks and diagnostics
 
-Hooks are separate user-owned runtime files and an explicit opt-in. Register
-them once at user level (`--user`): they then run in every PSE repository and
-worktree and stay silent outside a repository with `docs/scientific/CONTEXT.md`.
-A repository registration (`--repo`) remains supported; do not keep both, or
-each hook runs twice (`--remove` drops PSE registrations only). Run the
-installer from the installed plugin root (the directory containing `skills/`);
-from a pse-plugin source checkout, prefix the path with `plugin/`:
+Install, diagnose, and observe the hook as the shared
+[PSE Stop hook](stop-hooks.md) reference says, with `--agent claude`. A
+repository registration lives in `.claude/settings.json`; the installer keeps
+each handler's `statusMessage`. For the fresh-session check, confirm that
+`/hooks` lists the PSE Stop hook before writing the scratch file.
 
-```bash
-python3 scripts/workflow/install_pse_hooks.py --agent claude --user
-python3 scripts/workflow/install_pse_hooks.py \
-  --agent claude --remove --repo <absolute-repository>
-python3 scripts/workflow/install_pse_hooks.py \
-  --agent claude --diagnose --repo <absolute-repository>
-python3 scripts/workflow/install_pse_hooks.py --check
-```
-
-The installer writes the stable runtime under
-`$HOME/.local/share/pse/hooks` and the repository registration under
-`.claude/settings.json`. It preserves unrelated configuration, removes only
-recognized PSE registrations, keeps each handler's `statusMessage`, remains
-safe to repeat, and registers only `Stop`. Installing or removing also drops the
-`SessionStart`, `SubagentStart`, and `UserPromptSubmit` entries of earlier
-versions. At Stop, the hook checks terminology on
-scientific prose this session wrote, reports advisories on other prose edits and
-reader-facing identifiers, and notes an unconfirmed repository role once. It
-also notes once per session, without editing files, a managed `AGENTS.md` block
-that needs a Setup refresh. It dates the session from its transcript and compares against what Git held then, so no session-start hook is needed. A changed installed runtime requires
-the explicit `--replace-runtime` guard. Plugin discovery, native registration,
-enabled state, active-session loading, trust, and observed hook execution are
-separate claims; installed files and registrations do not prove host trust or
-observed execution. For the exact fresh-session check, open a new Claude Code
-session in the repository, confirm `/hooks` lists the PSE Stop hook, then have
-the agent create a new scratch file `docs/scientific/pse-hook-check-<random>.md`,
-never an existing path, containing `The schema changed.` and finish its turn:
-the hook returns the agent to work with `avoid 'schema'`. Then delete only that
-scratch file.
-
-A user-level (`--user`) registration also runs in headless
-`claude --print --output-format json` sessions and in newly created Git
-worktrees: the Stop hook returns the agent to revise flagged scientific prose,
-keeps checking on resumed sessions, and leaves the JSON output intact.
+A user-level registration also runs in headless
+`claude --print --output-format json` sessions, keeps checking on resumed
+sessions, and leaves the JSON output intact.

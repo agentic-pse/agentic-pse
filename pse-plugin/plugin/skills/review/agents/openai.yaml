@@ -1,4 +1,4 @@
 interface:
-  display_name: "PSE: Independent Review"
+  display_name: "PSE: Independent review — Review"
   short_description: "Check design readiness or delivered scientific evidence"
   default_prompt: "Use $pse:review for an independent readiness or delivered-evidence review of this work."

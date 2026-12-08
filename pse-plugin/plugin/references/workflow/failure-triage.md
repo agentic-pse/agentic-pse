@@ -47,9 +47,9 @@ not. Repeating a refused calculation from new starts, draws, or settings counts
 as diagnosis only when it tests a stated hypothesis about the failure.
 Report only values actually computed.
 Keep valid partial results under
-[Build's retention rule](../../skills/build/SKILL.md#result-retention) and
+[Build's retention rule](operating-model.md#result-retention) and
 report useful values under [Tolerances](numerical-testing.md#tolerances).
-A [review verdict](../../skills/review/SKILL.md#claim-verdicts) can record a
+A [review verdict](scientific-review.md#claim-verdicts) can record a
 decisive miss while the cause remains open.
 
 - **Physical finding.** A model that, after diagnosis and fix attempts, still

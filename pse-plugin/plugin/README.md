@@ -102,8 +102,9 @@ The Claude Code and Codex marketplace commands load `pse-plugin/plugin/` from th
 catalog. See the [Claude Code](references/hosts/claude.md),
 [Codex](references/hosts/codex.md), [Antigravity](references/hosts/antigravity.md),
 and [generic agent](references/hosts/generic.md) host references for local-checkout
-installation, updates, `AGENTS.md` wiring, and the optional Stop hook. The hook
-requires separate opt-in; it is unnecessary for a first run.
+installation, updates, and `AGENTS.md` wiring. The optional
+[Stop hook](references/hosts/stop-hooks.md) requires separate opt-in; it is
+unnecessary for a first run.
 
 ## Check your machine
 
@@ -185,13 +186,11 @@ Run these directly from the plugin root on any manuscript or BibTeX file:
   checks text overlaps, page margins, embedded raster DPI, and grayscale contrast
   for the `article`, `beamer`, and `standalone` profiles.
 
-The first session establishes the question and next action.
-[Workflow terminology](references/workflow/terminology.md)
-
-Research and design covers Setup, Research, Diagnose, and Design.
-Execute and deliver covers Build, Analyze, and authorized Write
-and delivery.
-Independent `review` checks scientific support; `prose` checks writing quality.
+The first session establishes the question and next action. Research and
+design covers Setup, Research, Diagnose, and Design; Execute and deliver covers
+Build, Analyze, and authorized Write and delivery. Independent `review` checks
+scientific support, and `prose` checks writing quality. The
+[workflow terminology](references/workflow/terminology.md) defines these terms.
 
 ## Process diagrams and visualization
 
