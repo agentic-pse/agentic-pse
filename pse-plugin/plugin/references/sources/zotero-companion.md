@@ -26,11 +26,11 @@ Read the existing project view before searching anew:
 pse-zotero wiki-context <project> --query "<terms>" --json
 ```
 
-Repeat with `--global` when the project view is absent or incomplete; an empty project result does not establish that the library lacks evidence. For each selected source, read `wiki-source <KEY> --json` and `wiki-evidence <KEY> --query "<terms>" --json`; evidence search reads existing Markdown companions only and never converts a PDF. Decide whether the source adds knowledge, updates existing knowledge, disputes a claim, or adds nothing material, then update the affected paper brief, concept page, and cross-links rather than writing a parallel summary for every visit. Scaffold only a genuinely new page with `wiki-paper-template <KEY> --json` or `wiki-record-template <record_type> --zotero-key <KEY> --json`, then run `wiki-lint`. Keep source statements, unit and basis transformations, derived insights, hypotheses, and project adoption distinct, and surface incompatible conventions instead of merging them. Registering a dataset is a separate explicit Companion operation; synchronizing an attachment does not register its tables.
+Repeat with `--global` when the project view is absent or incomplete; an empty project result does not establish that the library lacks evidence. For each selected source, read `wiki-source <KEY> --json` and `wiki-evidence <KEY> --query "<terms>" --json`; evidence search reads existing Markdown companions only and never converts a PDF. Decide whether the source adds knowledge, updates existing knowledge, disputes a claim, or adds nothing material, then update the affected paper brief, concept page, and cross-links rather than writing a parallel summary for every visit. Scaffold only a genuinely new page with `wiki-paper-template <KEY> --json` or `wiki-record-template <record_type> --zotero-key <KEY> --json`, then run `wiki-lint`. Keep source statements, unit and basis transformations, derived insights, hypotheses, and project adoption distinct, and surface incompatible conventions instead of merging them. Synchronizing an attachment does not make its tables project data; a selected table enters the project under the [dataset convention](datasets.md).
 
 ### Query retained knowledge
 
-Use the project view command above first and `--global` as the fallback, then `wiki-record-search`, `wiki-record`, and `wiki-lineage` for typed equations, datasets, parameters, and validation records. For retained data, use `data-search <terms> --json` before `data-query` on one exact returned table. Return the known result, supporting source locators, relevant datasets and existing project decisions, uncertainty, and the precise remaining gap. Query-only work is read-only: file no new page, reclassify no source, and write nothing to the library unless retention is requested. A synthesized page is navigation and interpretation, not independent experimental evidence.
+Use the project view command above first and `--global` as the fallback, then `wiki-record-search`, `wiki-record`, and `wiki-lineage` for typed equations, datasets, parameters, and validation records. Retained project data lives in the repository under the [dataset convention](datasets.md), not in the corpus. Return the known result, supporting source locators, relevant datasets and existing project decisions, uncertainty, and the precise remaining gap. Query-only work is read-only: file no new page, reclassify no source, and write nothing to the library unless retention is requested. A synthesized page is navigation and interpretation, not independent experimental evidence.
 
 ### Check and maintain
 
@@ -44,42 +44,22 @@ A project that adopts Zotero owns one collection under the Companion's root proj
 
 Read repository context and the configured Companion corpus before remote search. Follow evidence back to the exact Zotero parent, child attachment, and page, section, equation, table, figure, or row. A note without an exact locator remains provisional and cannot support a promoted project claim.
 
-The LinkML core describes sources, quantities, uncertainty, transformations, and lineage; optional domain packs add scientific concepts. DuckDB indexes and queries are rebuildable. Keep generated source layers separate from protected curated synthesis.
+Typed wiki records describe sources, equations, parameters, and validation records and link them to exact locators. Keep generated source layers separate from protected curated synthesis.
 
-Companion's corpus is local and unversioned unless the user chooses another recovery policy. Each scientific project declares its own data authority, formats, lineage, retention, versioning, and recovery strategy. PSE and Companion do not prescribe a dataset versioning tool. Preserve alternate bases, standard states, model conventions, and parameter-set identities; quarantine unmappable records with stable identity and the missing evidence.
+Companion's corpus is local and unversioned unless the user chooses another recovery policy. Scientific datasets live in the project repository beside the code that reads them, under the [dataset convention](datasets.md); Git versions them and the Companion corpus holds no project data. Preserve alternate bases, standard states, model conventions, and parameter-set identities; quarantine unmappable records with stable identity and the missing evidence.
 
-## Source and data handoff to Analyze
+## Source data handoff to Analyze
 
-When a selected source dataset is ready for project use, register it only in the
-project's declared registry and with the project's retention authority. Then
-copy the chosen, hash-verified resource into the analysis input directory with
-`data-select`; the generated `.lineage.json` records the registered identity,
-source locator, metadata, and resource hash. Review that lineage and the copied
-input before Analyze uses them. Query the analysis-local copy or read it with
-the analysis's native reader, so the calculation uses a fixed input snapshot
-rather than a changing registry resource.
+When a selected source table is ready for project use, transcribe or copy it
+into the analysis input directory under the [dataset convention](datasets.md).
+Name the Zotero parent in the source entry (`zotero_key`) with the exact page,
+table, or figure `locator`, and run `check_dataset.py` before Analyze reads the
+file, so the calculation uses a fixed, hashed input snapshot.
 
-```bash
-# Preview registration and review the planned record, source locator, metadata, and hashes.
-pse-zotero data-register <package> --registry-root <project-registry> --json
-
-# Use the reviewed record ID; preview selection and review the copied resource and lineage.
-pse-zotero data-select <record-id> --resource <resource-path> \
-  --analysis analyses/<id> --registry-root <project-registry> --json
-
-# Apply only after reviewing both previews.
-pse-zotero data-register <package> --registry-root <project-registry> --apply --json
-pse-zotero data-select <record-id> --resource <resource-path> \
-  --analysis analyses/<id> --registry-root <project-registry> --apply --json
-pse-zotero data-query analyses/<id>/inputs/<resource-name> \
-  --sql "SELECT * FROM records" --json
-```
-
-Registration and selection write only when `--apply` is supplied. Querying is
-read-only. Use the project's declared authority and verify the source, version,
-locator, units, composition basis, conditions, uncertainty, and hash before
-interpreting the result. `doctor` reports software capabilities; a file-shape check confirms only the
-fields and columns. Neither establishes scientific acceptance.
+Verify the source, version, locator, units, composition basis, conditions,
+uncertainty, and hash before interpreting the result. `doctor` reports
+software capabilities, and a clean dataset check confirms only structure,
+units, sources, and bytes. Neither establishes scientific acceptance.
 
 ## Writes, acquisition, and bibliography
 

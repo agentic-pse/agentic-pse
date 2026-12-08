@@ -1,0 +1,21 @@
+schema = 1
+id = "heptane-vapor-pressure-busch-2026"
+title = "n-Heptane vapor pressure, Busch et al. (2026) Table 2"
+basis = "n/a"  # pure-component vapor pressure; no amount or composition basis
+
+[sources.busch-2026]
+kind = "literature"
+citation = "Busch, Kasterke, Brands, Bardow, and Flake (2026), J. Chem. Eng. Data, Table 2, heptane rows 1-5"
+doi = "10.1021/acs.jced.5c00843"
+locator = "PDF p. 8 (letter H), Table 2, heptane T/K and p/kPa columns"
+note = "Manual transcription; expanded U(p) = 0.3 kPa and U(T) = 0.115 K + 0.002|t/°C| K (k = 2) from footnote a. CC BY 4.0; see provenance.md."
+
+[[files]]
+path = "measurements.csv"
+sha256 = "622e23daf821d4308259d53ac4b3aaa1faa51ae8187a94ca312572adc4eb2666"
+
+[columns.temperature_K]
+unit = "K"
+
+[columns.pressure_kPa]
+unit = "kPa"

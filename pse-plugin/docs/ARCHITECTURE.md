@@ -73,7 +73,7 @@ approved, empty repo-local hook shells. Analysis sets live under
 
 Validation runs offline with Python (`PyYAML`, `NumPy`, `SciPy`), Git, Bash, and
 `ripgrep`. User-facing checks (`check_readiness.py`, `check_prose.py`,
-`verify_citations.py`, `submission_preflight.py`, `latex_visual_qa.py`) live
+`check_dataset.py`, `verify_citations.py`, `submission_preflight.py`, `latex_visual_qa.py`) live
 under `plugin/scripts/`. `install_pse_hooks.py` registers one optional Stop
 hook for Claude Code, Codex, and Antigravity, described in
 `plugin/references/hosts/stop-hooks.md`.

@@ -124,12 +124,13 @@ unit shifts. Preserve alternate conventions as named alternatives; never
 overwrite one standard state or basis with another
 ([equation doctrine](scientific-method.md#equation-doctrine)).
 
-**Link records to `pse-zotero` provenance.** When thermophysical data or
-parameter sets come through `pse-zotero`, preserve the LinkML
-`ThermophysicalRecord` fields — `system_id`, `components`, `property_family`,
-`model_formulation`, `convention`, `validity_domain`, `review_disposition`, and
-`blocker_codes` — into the project's scientific records. Quarantine records
-with unresolved conventions or active `blocker_codes` instead of merging them
-into an analysis ([evidence and data authority](../sources/zotero-companion.md#evidence-and-data-authority)).
+**Keep property data self-describing.** Retain thermophysical data and
+parameter sets under the [dataset convention](../sources/datasets.md): declare
+each column's unit, the amount or composition basis, the source and exact
+locator, and any censoring, and record the system, components, property,
+model formulation, convention, and validity domain in the project's scientific
+records. Quarantine records with unresolved conventions instead of merging them
+into an analysis; a silent unit, basis, or convention mismatch biases every
+parameter fitted to them.
 Diagnose unphysical phase behavior or solver divergence at property evaluations
 under [failure triage](failure-triage.md#fix-before-a-negative-disposition).
