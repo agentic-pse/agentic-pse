@@ -128,6 +128,12 @@ needs rather than stopping once a plan fits under a budget.
   quote an unmeasured duration or "days" estimate; a slow prior run is not
   sufficient justification.
 
+- **One level of parallelism.** When solves run in parallel, set
+  `OMP_NUM_THREADS=1` for each worker, for example parallel Ipopt runs using the
+  MUMPS linear solver, and time the probe with the same setting. Otherwise each
+  solver can start its own threads, and the oversubscribed CPU thrashes instead
+  of finishing sooner.
+
 - **Case-count blow-up is a design defect.** Any plan whose case count is a
   Cartesian product of discrete factors (such as intervals × packages × stage
   counts × feeds or sites × fits) must justify why each factor is fully

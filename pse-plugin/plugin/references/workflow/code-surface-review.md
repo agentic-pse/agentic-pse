@@ -64,6 +64,13 @@ reduced. Preserve readable code, safeguards, and useful evidence: compression,
 comment stripping, unrelated deletion, and weaker checks cannot satisfy the
 budget. Staying below it proves neither correctness nor complete replacement.
 
+**Seams over line caps:** do not invent line-count ceilings per layer, module,
+or file, or split an owner's budget into them. Judge structure by
+[semantic ownership](#semantic-ownership-pass) and clear module seams. A hard
+cap is brittle: it stalls valid changes and rewards moving or compressing code
+to meet a number that says nothing about which module owns the science. When an
+existing cap blocks a well-owned change, report that to whoever set it.
+
 ## Produce the accounting evidence
 
 When this reference is active (lifecycle replacement, path retirement, or an
