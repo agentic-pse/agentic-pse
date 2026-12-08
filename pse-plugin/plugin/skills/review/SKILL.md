@@ -98,6 +98,10 @@ which sets the oracle for scientific and interface tests. List circular, non-fal
 or bloated tests, and deletions that leave a risk uncovered, as required corrections. Passing tests or line accounting
 cannot replace these checks.
 
+Flag an unjustified ad-hoc bypass around existing infrastructure as a defect
+under
+[exhaust and extend, never bypass](../../references/workflow/code-surface-review.md#exhaust-and-extend-never-bypass).
+
 ### Claim verdicts
 
 Give each claim or component its own verdict, with evidence, limitations,

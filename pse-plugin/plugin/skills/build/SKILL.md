@@ -52,6 +52,8 @@ question and evidence to its owner and pauses only dependent work. Build may
 make routine local coding choices but does not select new physics, inputs,
 methods, tolerances, or owners.
 
+In every build, apply
+[exhaust and extend, never bypass](../../references/workflow/code-surface-review.md#exhaust-and-extend-never-bypass).
 Implement only accepted policy, remove superseded paths, and add only checks
 that protect a distinct risk. Before handing off a change that adds, modifies, or
 deletes tests, run the focused suite and audit each of those tests against

@@ -22,6 +22,22 @@ For every material addition, record:
 - executable lines added and removed, separate from tests, documents, and
   generated files.
 
+## Exhaust and extend, never bypass
+
+Before writing new code, locate the owning module, solver, library, or
+data pipeline and exercise it as designed. On failure, diagnose inputs,
+configuration, scaling, initialization, and usage, then retry through that path; a first error
+does not justify abandoning it. Only concrete evidence that it lacks a needed
+capability or has a defect, rather than a usage or setup error, justifies
+revising or extending it, and the change is made in place so all callers
+benefit. A parallel implementation splits the science: later fixes, safeguards,
+and validation evidence no longer reach every result.
+
+An ad-hoc parallel script, shadow implementation, or one-off bypass without
+evidence why the owner cannot be used or extended is a review defect. An
+unavoidable temporary bypass requires explicit investigator approval.
+Independent reference methods that check the owner are not bypasses.
+
 ## Agree the code budget
 
 When the owner sets a ceiling on gross added lines in executable files, Design
