@@ -248,7 +248,6 @@ def is_agent_path(rel: str) -> bool:
 
 
 def check_agent_files(changes: dict[str, str], base_tracked: set[str]) -> list[dict]:
-    base_names = {PurePosixPath(path).name for path in base_tracked}
     findings = []
     for rel, status in sorted(changes.items()):
         if status == "D" or not is_agent_path(rel) or rel in base_tracked:
@@ -257,9 +256,9 @@ def check_agent_files(changes: dict[str, str], base_tracked: set[str]) -> list[d
         if owner and any(path.startswith(owner) for path in base_tracked):
             continue  # The upstream repository already owns this directory.
         name = PurePosixPath(rel).name
-        if name in AGENT_NAMES and name in base_names:
+        if owner is None and "/" in rel and name in AGENT_NAMES and name in base_tracked:
             findings.append(finding("advisory", "agent-files",
-                                    f"upstream already tracks another {name}; confirm whether this nested guidance "
+                                    f"upstream already tracks root {name}; confirm whether this nested guidance "
                                     "file belongs in the pull request", rel))
             continue
         findings.append(finding("error", "agent-files",
@@ -313,8 +312,10 @@ def check_headers(repo: Repo, changes: dict[str, str]) -> tuple[dict | None, lis
     return config, findings
 
 
-def check_pr_template(repo: Repo, pr_body: str | None, require: bool) -> tuple[str | None, list[dict]]:
-    templates = find_pr_templates(repo.path)
+def check_pr_template(
+    repo: Repo, pr_body: str | None, require: bool, tracked: list[str] | None = None
+) -> tuple[str | None, list[dict]]:
+    templates = find_pr_templates(repo.path, tracked=tracked if repo.staged else None)
     if not templates:
         return None, []
     template_path = None
@@ -398,7 +399,7 @@ def run(repo_path: Path, base: str | None, staged: bool, pr_body: str | None, re
 
     markers = discover_markers(repo, tracked)
     header_config, header_findings = check_headers(repo, changes)
-    template, template_findings = check_pr_template(repo, pr_body, require_pr_notes)
+    template, template_findings = check_pr_template(repo, pr_body, require_pr_notes, tracked=tracked)
     findings = [*check_agent_files(changes, base_tracked),
                 *check_test_markers(repo, merge_base, changes, markers),
                 *header_findings, *template_findings]

@@ -142,6 +142,7 @@ class UpstreamPreflightTest(unittest.TestCase):
         self.git("merge", "-q", "main")
         self.write("AGENTS.md", "# upstream contributor guide for agents\nMore guidance.\n")
         self.write("pkg/AGENTS.md", "# nested package guide\n")
+        self.write("docs/pse/AGENTS.md", "# local PSE folder file must still block\n")
         self.write(".claude/commands/review.md", "upstream command\n")
         self.write("CLAUDE.md", "# my local notes\n")
         self.write(".github/copilot-instructions.md", "# local copilot pointer\n")
@@ -151,9 +152,31 @@ class UpstreamPreflightTest(unittest.TestCase):
         self.assertEqual(1, code)
         self.assertEqual({
             ("advisory", "agent-files", "pkg/AGENTS.md"),
+            ("error", "agent-files", "docs/pse/AGENTS.md"),
             ("error", "agent-files", "CLAUDE.md"),
             ("error", "agent-files", ".github/copilot-instructions.md"),
         }, {f for f in self.summary(report) if f[1] == "agent-files"})
+
+    def test_tracked_nested_agent_file_does_not_exempt_new_root_agent_file(self):
+        self.git("checkout", "-q", "main")
+        self.write("tools/AGENTS.md", "# nested upstream guide\n")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "nested upstream agent guide")
+        self.git("checkout", "-q", "feature")
+        self.git("merge", "-q", "main")
+        self.write("AGENTS.md", "# local root guide\n")
+
+        code, report = self.preflight()
+
+        self.assertEqual(1, code)
+        self.assertEqual({("error", "agent-files", "AGENTS.md")},
+                         {f for f in self.summary(report) if f[1] == "agent-files"})
+
+    def test_staged_mode_reads_pr_template_from_index_even_if_deleted_on_disk(self):
+        (self.repo / ".github/PULL_REQUEST_TEMPLATE.md").unlink()
+        code, report = self.preflight("--staged", "--require-pr-notes")
+        self.assertEqual(1, code)
+        self.assertIn(("error", "pr-disclosure", ".github/PULL_REQUEST_TEMPLATE.md"), self.summary(report))
 
     def test_pr_template_directory_and_plural_llm_heading_are_detected(self):
         (self.repo / ".github/PULL_REQUEST_TEMPLATE.md").unlink()

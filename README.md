@@ -217,8 +217,8 @@ and Beamer (`pse:beamer`) skills with automated visual QA.
   `v0.15.1` builds for process flowsheets.
 - **Windows:** `install.py`, readiness and setup detection,
   `upstream_preflight.py`, and the `build.py` figure builder run natively, with
-  a Windows CI job; POSIX shell helpers (such as Quarto's `render.sh`) and the
-  optional Stop hooks need Git Bash or WSL.
+  a Windows CI job; POSIX shell helpers (such as Quarto's `render.sh`) need Git
+  Bash or WSL, and the optional Stop hooks are POSIX-only (use WSL).
 
 ## Documentation
 

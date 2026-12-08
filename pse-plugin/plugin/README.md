@@ -259,8 +259,8 @@ Validation and commands are tested on Linux in CI. macOS is supported (including
 native Apple Silicon and Intel Typst builds for process flowsheets). On native
 Windows, `install.py`, readiness and setup detection, `upstream_preflight.py`,
 and the `build.py` figure builder (alongside `build.sh`) run, with a Windows CI
-job; POSIX shell helpers (such as Quarto's `render.sh`) and the optional Stop
-hooks need Git Bash or WSL.
+job; POSIX shell helpers (such as Quarto's `render.sh`) need Git Bash or WSL,
+and the optional Stop hooks are POSIX-only (use WSL).
 
 The [public source](https://github.com/tannerpolley/agentic-pse) identifies
 payloads by source commit and content hash. Contributor checks live in the

@@ -31,8 +31,19 @@ LLM_DISCLOSURE_RE = re.compile(
 )
 
 
-def find_pr_templates(root: Path) -> list[str]:
+def find_pr_templates(root: Path, tracked: list[str] | set[str] | None = None) -> list[str]:
     """Return repository-relative POSIX paths to all GitHub PR template files."""
+    if tracked is not None:
+        tracked_set = set(tracked)
+        found = [name for name in PR_TEMPLATES if name in tracked_set]
+        prefix = PR_TEMPLATE_DIR.as_posix() + "/"
+        found.extend(
+            sorted(
+                path for path in tracked_set
+                if path.startswith(prefix) and "/" not in path[len(prefix):] and path.endswith(".md")
+            )
+        )
+        return found
     found = [name for name in PR_TEMPLATES if (root / name).is_file()]
     template_dir = root / PR_TEMPLATE_DIR
     if template_dir.is_dir():
