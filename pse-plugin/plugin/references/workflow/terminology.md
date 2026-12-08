@@ -16,9 +16,8 @@ scoped or exception-bearing writing rules under `## Prose avoid rules`.
 - Preserve a quotation when exact wording matters, but use canonical language
   in the surrounding explanation and durable record.
 - Add a new term here only after the plugin-wide meaning is settled. Record
-  project-only terms in the project's `GLOSSARY.md` instead, using `**Term**:`,
-  a short definition, and `_Avoid_: a, b`. PSE requires a `Source:` line
-  (`sourceless` when missing) and accepts optional `Scope:` paths.
+  project-only terms in the project's `GLOSSARY.md` instead, using the
+  [project glossary format](scientific-projects.md).
 
 ## Workflow and tools
 
@@ -33,15 +32,15 @@ files to that stage. Sources tools are `zotero`, `data`, and
 `digitize`. Visualize tools are `plot`, `tikz`, `flowsheet`, `latex`, `quarto`,
 and `beamer`. `prose` inspects scientific writing, including the
 [story-spine read](manuscript-review.md#story-spine-read) during revisions and
-[cohesion at the final checkpoint](manuscript-review.md#final-manuscript-checkpoint),
+[cohesion at the final checkpoint](manuscript-checkpoint.md#final-manuscript-checkpoint),
 without authoring or accepting scientific claims.
 _Avoid_: workflow stage or an extra step in the agent path.
 
 **Skill family**:
-The primary discovery group shown in the skill picker: Workflow, Sources, or
-Visualize. Route tags such as `quarto-pipeline`, `latex-toolbox`, `matplotlib`,
-`zotero`, and `data-extraction` may overlap; they do not create more workflow
-stages.
+The primary discovery group shown in the skill picker: Workflow, Supporting,
+Sources, or Visualize. Route tags such as `quarto-pipeline`, `latex-toolbox`,
+`matplotlib`, `source-pipeline`, and `zotero` may overlap; they do not create
+more workflow stages.
 
 **Starting stage**:
 The workflow stage where the task enters the agent path. Use this in

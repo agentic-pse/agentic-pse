@@ -40,6 +40,22 @@ an owner decision about scope or retained evidence. Use the
 [decision frontier](operating-model.md#decision-frontier-handoff-and-reference-reuse)
 for those decisions.
 
+## Measure streamlining symptoms
+
+An audit reports these measures where applicable to the inspected scope. Treat search
+matches as candidates and record missing evidence as unresolved.
+
+| Symptom | Measure |
+|---|---|
+| Parallel builders or paths | Diff paths and list the differences that change the physics |
+| Undeclared degrees of freedom | Count existence probes, ad hoc model attributes, and case-name branches |
+| Repeated values | Count definition sites per constant and flag conflicting values |
+| Inverted dependencies | Count library imports of analysis scripts |
+| Unreachable work | List and count files unreachable from retained deliverables |
+| Superseded copies | List files and labels marked old, superseded, or legacy |
+| Missing or wide bounds | Compare decision variable bounds with the tested window |
+| Campaign cost | Project wall time from retained timings by family. Flag immaterial families |
+
 ## Checklist
 
 - [Compare paths](#keep-the-concepts-the-science-needs), set up the
@@ -51,5 +67,5 @@ for those decisions.
   and [campaign design](flowsheets.md#campaign-design).
 - Minimize run time to the least work the decision needs under
   [run cost plausibility](failure-triage.md#run-cost-plausibility) and use
-  Design's [effort evidence](../../skills/design/SKILL.md#choose-the-work-plan-shape).
+  the [effort evidence rule](scientific-method.md#choose-the-work-plan-shape).
 - [Recompute selected claims](numerical-testing.md#independent-recomputation).

@@ -5,17 +5,28 @@ tracker reconciliation, or requested hooks. Preserve accepted setup and revise
 only the unresolved subset. Confirm `analysis` or `tool` on reconciliation runs;
 continuing handoffs inherit an answer. Use
 [scientific-projects](scientific-projects.md) for record ownership, and
-[skill families](skill-families.md) when installed engineering skills overlap.
+[PSE and companion skills](#pse-and-companion-skills) when installed engineering skills overlap.
 
 ## Preview and apply
 
-`python3 scripts/workflow/setup_scientific_project.py --repo <root>
---check-routing` and `--reconcile` produce a read-only preview of roles,
-glossaries, and records to create; add `--role analysis` or `--role tool` for a
-confirmed preview. Nothing is written until the command is rerun with
-`--approve --role <role>`. Supply confirmed `--agent-role`,
-`--responsibilities`, and `--source-data-adoption` choices on application.
-Omitted choices preserve existing records. Preflight checks symlink and
+Run scripts as `python3 <plugin>/scripts/workflow/<script>`, where `<plugin>` is
+the installed plugin root holding `skills/` (`pse-plugin/plugin` in a source
+checkout).
+
+`setup_scientific_project.py --repo <root> --check-routing` and `--reconcile`
+produce a read-only preview of roles, glossaries, and records to create; add
+`--role analysis` or `--role tool` for a confirmed preview. Nothing is written
+until the command is rerun with `--approve --role <role>`. Supply the confirmed
+`--agent-role "<discipline and specialization>"`, `--responsibilities
+"<paragraph>"`, and `--source-data-adoption <none|zotero|project-data>` on
+application. Omitted choices preserve existing records.
+
+Fresh preparation writes the populated core `docs/scientific/README.md` and
+`docs/scientific/CONTEXT.md` and generates the role-first `AGENTS.md` PSE
+Protocol block. The scientific context owns the question, intended use,
+owners, `repository role: analysis | tool`, and `agent role: <discipline and
+specialization>` with responsibilities. Preserve other root guidance. Create no
+parser, configuration file, or duplicate preference in `CONTEXT.md`. Preflight checks symlink and
 destination safety before the first write and verifies both readable core files
 and the final protocol block.
 
@@ -36,9 +47,7 @@ to `docs/scientific/CONTEXT.md` when root `GLOSSARY.md` is present, without
 creating, moving, or modifying glossary files. Project-specific avoid rules with
 their own scope or exceptions live in `docs/scientific/CONTEXT.md` under
 `## Prose avoid rules` and are preserved untouched during reconciliation. See
-[scientific-projects](scientific-projects.md) for glossary and prose-rule syntax
-and [skill families](skill-families.md) when optional engineering skills are
-installed.
+[scientific-projects](scientific-projects.md) for glossary and prose-rule syntax.
 
 Audit root `AGENTS.md` for exactly one managed PSE Protocol section between
 `<!-- PSE:BEGIN PROTOCOL -->` and `<!-- PSE:END PROTOCOL -->`, after the title.
@@ -90,12 +99,11 @@ test, and pull-request conventions (see
 Use one preview-then-apply pass after a plugin update or when sweeping setup
 drift in an existing PSE repository:
 
-1. Run the read-only checks from the plugin root (prefix `plugin/` from a
-   contributor checkout):
-   - `python3 scripts/workflow/setup_scientific_project.py --repo <root> --refresh`
+1. Run the read-only checks:
+   - `python3 <plugin>/scripts/workflow/setup_scientific_project.py --repo <root> --refresh`
      (add `--json` for structured output),
-   - `python3 scripts/workflow/check_readiness.py`, and
-   - `python3 scripts/workflow/install_pse_hooks.py --diagnose --agent <host>
+   - `python3 <plugin>/scripts/workflow/check_readiness.py`, and
+   - `python3 <plugin>/scripts/workflow/install_pse_hooks.py --diagnose --agent <host>
      --repo <root>`.
 2. Present one concise drift summary to the investigator covering:
    - stale, missing, or malformed `AGENTS.md` managed PSE Protocol block,
@@ -113,7 +121,7 @@ drift in an existing PSE repository:
 3. On approval and a clean tracked Git working tree (`--refresh --approve`
    refuses dirty tracked files unless `--allow-dirty` is explicitly passed),
    apply the mechanical fixes with
-   `python3 scripts/workflow/setup_scientific_project.py --repo <root> --refresh --approve`
+   `python3 <plugin>/scripts/workflow/setup_scientific_project.py --repo <root> --refresh --approve`
    (add `--prune-empty-hooks` only when removing confirmed empty repo-local
    hook shells is approved). Apply any separately approved
    `docs/scientific/CONTEXT.md`, `CLAUDE.md`, or user-level hook refreshes.
@@ -123,17 +131,30 @@ drift in an existing PSE repository:
 ## Requested hooks
 
 In the material-choice round, diagnose the selected host and actual checkout:
-`scripts/workflow/install_pse_hooks.py --diagnose --agent <host> --repo <root>`,
+`python3 <plugin>/scripts/workflow/install_pse_hooks.py --diagnose --agent <host> --repo <root>`,
 where `<host>` is `claude`, `codex`, or `antigravity`.
-Explain once that PSE registers one Stop hook, which checks the prose a session
-wrote and notes once per session, without editing files, a managed `AGENTS.md`
-block that needs a Setup refresh; installed files establish neither trust
-nor scientific truth. On explicit opt-in use `--agent <host> --user` once per
-host for all PSE repositories and worktrees, preserving unrelated settings. Move
-an existing repository registration with `--remove --repo <root>` so it does not
-run twice. Reinstalling or removing also drops the session-entry and prompt
-hooks that earlier versions registered. Keep existing hook configuration otherwise. A declined choice is not
+Explain once what the [PSE Stop hook](../hosts/stop-hooks.md) checks;
+installed files establish neither trust nor scientific truth. On explicit
+opt-in, register it once per host at user level and move any existing
+repository registration, as that reference's
+[install steps](../hosts/stop-hooks.md#install-move-and-diagnose) say. Keep
+existing hook configuration otherwise. A declined choice is not
 failure; retain the managed protocol and do not re-ask unless host state
 materially changes. Read the applicable [Claude Code](../hosts/claude.md),
 [Codex](../hosts/codex.md), [Antigravity](../hosts/antigravity.md), or
 [generic agent](../hosts/generic.md) host reference for installation, trust, diagnostics, and invocation.
+
+## PSE and companion skills
+
+PSE owns scientific questions, models, sources, data, numerical evidence,
+analysis records, figures, manuscripts, and claims. Separately installed
+engineering skills can support software work but are optional. When skill
+names overlap across families, choose by subject: use PSE for scientific
+questions, equations, numerical disagreements, retained evidence, and
+scientific review, and use optional engineering skills for general software
+implementation or refactoring.
+
+Project vocabulary uses the [PSE project glossary format](scientific-projects.md)
+in root `GLOSSARY.md` or glossaries linked by `GLOSSARY-MAP.md`. When another
+installed skill family owns a repository's glossary files or maps, PSE reads
+them and leaves their contents, relationships, and links intact.

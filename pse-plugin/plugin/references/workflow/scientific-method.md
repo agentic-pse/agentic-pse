@@ -59,7 +59,7 @@ by its relation to the fit (Kontogeorgis et al. 2021). A predictive claim rests
 only on data the model never saw, compared on the same points with the same
 statistic. Under **identifiability** (Raue et al. 2009), a fitted parameter is a
 result only if the data determine it; report its correlation or a joint region
-instead of independent ± values ([sources](scientific-writing.md#sources)).
+instead of independent ± values ([sources](literature-sources.md)).
 
 A fit is **converged for reporting** when further iterations cannot change any
 reported parameter by more than a small fraction of its standard error, or any
@@ -67,6 +67,45 @@ prediction at its printed precision. An optimizer stopping tolerance is a
 setting, not an acceptance criterion; missing it is reported only if the
 parameters or predictions are still moving on that scale
 ([fitness for purpose](numerical-testing.md#fitness-for-purpose)).
+
+## Choose the work plan shape
+
+Use a task's selected result or a capability shape when it settles the task. Only
+otherwise map repository role: `analysis` → result, `tool` → capability. A
+task-level opposite shape remains valid.
+
+- **Experiment plan (result):** question, model, inputs, domain or sweep,
+  named comparisons for the result, expected outputs, and claim
+  limits. It ends at Review under the Result lens.
+- **Tool plan (capability):** defect or missing capability stated as a
+  correctness check with input, expected value or relation, tolerance and its
+  origin, source, existing owner, passing reference cases, and what gets
+  removed. It ends when that check and the reference cases pass under the
+  Capability lens. Do not add
+  software-product concerns to this shape.
+- **Quick feasibility probe (opt-in escape hatch):** when solver convergence,
+  equation-of-state behavior, or flowsheet initialization is genuinely uncertain,
+  run one minimal bounded probe under
+  [Explore and Promote](operating-model.md#explore-and-promote)
+  to test numerical feasibility before paying for a full study design. Stamp
+  every probe output as exploratory; probe outputs cannot be promoted, cited as
+  confirmatory evidence, or turned into durable tests without passing full
+  Design, Build, and delivered Review.
+
+The plan resolves consequential scientific and architectural decisions and
+specifies the existing owners, interfaces, implementation sequence, numerical
+checks, and stop conditions sufficiently for Build. Include equations,
+algorithms, or pseudocode when they remove a real ambiguity. Leave ordinary
+local coding choices to Build; do not prescribe unnecessary abstractions or
+prewrite the implementation.
+
+For any run longer than a few minutes, state the least-work target the decision
+needs and justify every enumerated discrete factor under
+[run cost plausibility](failure-triage.md#run-cost-plausibility).
+Report effort from measured prior work with its source and comparable scope.
+Available scope may describe work quantities; it does not establish elapsed
+time or person-days. Without measured duration evidence, report duration as
+“unmeasured”; never invent a person-day estimate.
 
 ## Sources
 

@@ -144,7 +144,7 @@ For every added or materially changed scientific execution path, Review checks:
   trace to named meanings, and unavailable values are explicit.
 - **Failure preservation:** every changed `break`, `continue`, early return,
   exception conversion, missing row, `None`, nonfinite value, or fallback is
-  inspected against [Build's result retention rule](../../skills/build/SKILL.md#result-retention).
+  inspected against [Build's result retention rule](operating-model.md#result-retention).
   Mapping keeps typed failure visible.
 - **Single scientific owner:** repeated equations, derivatives, limits,
   constants, bounds, tolerances, and physical defaults trace to their owner;
@@ -188,7 +188,7 @@ paths, and exact locations and reasons for any intentional retention. Renaming
 or wrapping the old owner is not retirement. If the owner set a ceiling, check
 it and any approved increase independently of the structural conclusion.
 
-Use the shared [Review verdicts](../../skills/review/SKILL.md#claim-verdicts):
+Use the shared [Review verdicts](scientific-review.md#claim-verdicts):
 
 - **Design readiness (`Ready`, `Revise`, `Block`):** return **Block** for
   unsupported science, numerical risk, unearned code surface, a prohibited

@@ -87,36 +87,10 @@ hooks automatically.
 
 ## Opt-in hooks and diagnostics
 
-Hooks are separate user-owned runtime files and an explicit opt-in. Register
-them once at user level (`--user`): they then run in every PSE repository and
-worktree and stay silent outside a repository with `docs/scientific/CONTEXT.md`.
-A repository registration (`--repo`) remains supported; do not keep both, or
-each hook runs twice (`--remove` drops PSE registrations only). Run the
-installer from the installed plugin root (the directory containing `skills/`);
-from a pse-plugin source checkout, prefix the path with `plugin/`:
-
-```bash
-python3 scripts/workflow/install_pse_hooks.py --agent codex --user
-python3 scripts/workflow/install_pse_hooks.py \
-  --agent codex --remove --repo <absolute-repository>
-python3 scripts/workflow/install_pse_hooks.py \
-  --agent codex --diagnose --repo <absolute-repository>
-python3 scripts/workflow/install_pse_hooks.py --check
-```
-
-The installer writes the stable runtime under
-`$HOME/.local/share/pse/hooks` and registers handlers in either the user-level
-`$HOME/.codex/hooks.json` (`--user`) or repository `.codex/hooks.json`
-(`--repo`). It preserves unrelated configuration, replaces only recognized
-PSE registrations, remains safe to repeat, and registers only `Stop`.
-Installing or removing also drops the `SessionStart`, `SubagentStart`, and
-`UserPromptSubmit` entries of earlier versions. At Stop, the hook checks
-terminology on scientific prose this session wrote, reports advisories on other
-prose edits and reader-facing identifiers, and notes an unconfirmed repository
-role once. It dates the session from its
-transcript and compares against what Git held then, so no session-start hook is
-needed. A
-changed installed runtime requires the explicit `--replace-runtime` guard.
+Install, diagnose, and observe the hook as the shared
+[PSE Stop hook](stop-hooks.md) reference says, with `--agent codex`. The
+installer registers handlers in either the user-level `$HOME/.codex/hooks.json`
+(`--user`) or repository `.codex/hooks.json` (`--repo`).
 
 Codex never runs a hook that lacks persisted trust. When running Codex headless
 or through a host without an interactive hook review screen, use the installer's
@@ -140,18 +114,12 @@ It checks active PSE hooks from both an existing repository
 `.codex/hooks.json` and the user-level `.codex/hooks.json` under `--home`,
 and lists each source path.
 
-Plugin availability, native registration, enabled state, active-session
-loading, trust, and observed hook execution are separate claims; installed
-files and registrations do not prove observed execution. For the
-exact fresh-session check, open a new Codex session in the repository, confirm
-`/hooks` lists the PSE Stop hook as trusted, then have the agent create a new
-scratch file `docs/scientific/pse-hook-check-<random>.md`, never an existing
-path, containing `The schema changed.` and finish its turn: the hook returns the
-agent to work with `avoid 'schema'`. Then delete only that scratch file.
+For the fresh-session check, confirm that `/hooks` lists the PSE Stop hook as
+trusted before writing the scratch file.
 
-A trusted user-level (`--user`) registration also runs in headless
-`codex exec --json` sessions and resumed turns, including in newly created Git
-worktrees. A repository `.codex/hooks.json` is skipped in such a worktree even
-when the worktree inherits project trust, because hook trust is keyed to the
-absolute path of that `hooks.json` file, so headless agents that create
-worktrees need the user-level registration.
+A trusted user-level registration also runs in headless `codex exec --json`
+sessions and resumed turns, including in newly created Git worktrees. A
+repository `.codex/hooks.json` is skipped in such a worktree even when the
+worktree inherits project trust, because hook trust is keyed to the absolute
+path of that `hooks.json` file, so headless agents that create worktrees need
+the user-level registration.

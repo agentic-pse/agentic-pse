@@ -10,7 +10,7 @@ from typing import Any
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _common import (  # noqa: E402
+from digitize_common import (  # noqa: E402
     _point,
     _roi_mask,
     _scale_value,

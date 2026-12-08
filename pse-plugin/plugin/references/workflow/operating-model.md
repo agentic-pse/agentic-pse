@@ -26,7 +26,7 @@ comparisons a result will be reported against are settled; nothing is built
 there. Execute and deliver contains Build, Analyze,
 and authorized Write and delivery. These are ownership groupings, not a demand
 to run every stage. Review independently checks design readiness before Build
-and gives [claim verdicts](../../skills/review/SKILL.md#claim-verdicts) for
+and gives [claim verdicts](scientific-review.md#claim-verdicts) for
 delivered results or capabilities. Audit and Prose are supporting
 tools, not execution phases.
 
@@ -164,9 +164,18 @@ about each numerical non-result separately from the limitations. Record the
 investigator's promotion in one plain sentence without creating a status file
 or decision record.
 
+## Result retention
+
+**A failed check marks a result, never deletes it:** record convergence, physical acceptance, derivative availability, and covariance
+availability as separate fields where applicable. Persist each computed
+result with its check outcomes, regardless of acceptance. A failed check or
+unavailable output form leaves other valid values, diagnostics, and persisted
+forms intact. On refusal, carry the cause and any valid partial values. A deleted
+failure hides what the method could not do.
+
 ## Language and repository boundaries
 
-Activate `terminology` (`references/workflow/terminology.md`) and `BANNED` (`BANNED.md`)
+Activate the plugin-wide [terminology](terminology.md) and [BANNED](../../BANNED.md)
 for durable PSE-authored scientific prose,
 issues, figures, notebooks, manuscripts, and review records. Routine inspection,
 questions, commands, and terse progress updates need not load the

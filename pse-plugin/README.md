@@ -1,37 +1,14 @@
-# Agentic PSE
+# Agentic PSE contributor guide
 
-*Full-stack agentic coding for process systems engineering*
-
-See the [public README](plugin/README.md) for installation, the 4-layer PSE
-stack, worked `tool` and `analysis` examples (`eos-derivative-kernel`,
-`hda-recycle-optimization`, `heptane-vapor-pressure`,
-`flash-pressure-selection`), standalone publishing tools, and prior art and
-credits.
-
-This directory is the source for the single `pse` plugin. The installable
-payload lives in [`plugin/`](plugin/); contributor checks and setup commands
-live in [`scripts/`](scripts/); the plugin architecture overview lives in
-[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Repository-only examples, tests,
-and archived material stay outside the payload; private evaluation harnesses
-outside this repository own live model-backed workflow and routing evaluation.
-
-## Where to work
-
-- Scientific workflow, source, and rendering skills: [`plugin/skills/`](plugin/skills/)
-- Shared doctrine, engineering-standards alignment, and host references:
-  [`plugin/references/`](plugin/references/)
-- Role-aware project templates (`CONTEXT.md` for `analysis`, `CONTEXT-tool.md`
-  for `tool`) and Typst/LaTeX/Quarto/Matplotlib assets: [`plugin/assets/`](plugin/assets/)
-- Standalone deterministic checks: [`plugin/scripts/`](plugin/scripts/). The
-  public README owns their use:
-  [publishing and QA checks](plugin/README.md#standalone-publishing-and-qa-checks-zero-zotero-required)
-  and the [readiness report](plugin/README.md#check-your-machine).
-- Worked examples: [`examples/`](examples/), including the `tool`-role
-  [`eos-derivative-kernel/`](examples/eos-derivative-kernel/) alongside
-  `hda-recycle-optimization/`, `heptane-vapor-pressure/`,
-  `flash-pressure-selection/`, `heat-equation/`, and
-  `quarto-chemical-engineering-showcase/`.
-- Architecture and design summary: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+This directory is the source for the single `pse` plugin. The
+[plugin README](plugin/README.md) owns installation and use, including the
+standalone [publishing and QA checks](plugin/README.md#standalone-publishing-and-qa-checks-zero-zotero-required)
+and the [readiness report](plugin/README.md#check-your-machine).
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) owns the repository layout, skill
+and reference structure, and design decisions. This guide owns contributor
+validation. Private evaluation harnesses outside this repository own live
+model-backed workflow and routing evaluation; they are never part of plugin
+validation.
 
 ## Validation and contributor checks
 
@@ -61,7 +38,7 @@ outside this repository own live model-backed workflow and routing evaluation.
   retaining their enabled settings and Claude scopes. Registered user hooks
   refresh in place and lose retired events. Antigravity copies are not touched;
   rerun the [install command](plugin/references/hosts/antigravity.md). For repository-scoped hooks, rerun the
-  [host's installer](plugin/references/hosts/codex.md) with `--repo` and the
+  [hook installer](plugin/references/hosts/stop-hooks.md#install-move-and-diagnose) with `--repo` and the
   relevant `--agent`. Run `pse:setup` to reconcile the managed protocol in an
   existing project.
 
@@ -73,21 +50,5 @@ uv pip install --python .venv/bin/python -r requirements-validation.txt
 ./scripts/validate.sh
 ```
 
-Claude Code, Codex, Antigravity, and any agent supporting `SKILL.md` +
-`AGENTS.md` use the same skills and scientific content. See the host-specific setup and
-diagnostics in [`plugin/references/hosts/codex.md`](plugin/references/hosts/codex.md),
-[`plugin/references/hosts/claude.md`](plugin/references/hosts/claude.md),
-[`plugin/references/hosts/antigravity.md`](plugin/references/hosts/antigravity.md), and
-[`plugin/references/hosts/generic.md`](plugin/references/hosts/generic.md).
-Snakemake remains strictly opt-in and is left unconfigured unless requested or
-already present.
-
-The two execution phases are Research and design, then Execute and deliver.
-Independent Review checks design readiness before execution and delivered
-evidence afterward; it is not a third phase. PSE owns the scientific stages and
-acceptance; how work is divided or assigned is left to the user and their host.
-
-Live model-backed workflow and routing trials live in a separate private
-evaluation harness outside this repository and are never part of plugin
-validation. Do not run live Zotero or corpus checks or live installation while
-validating this candidate.
+Do not run live Zotero or corpus checks or live installation while validating
+a change.

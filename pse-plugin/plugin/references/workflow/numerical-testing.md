@@ -199,7 +199,7 @@ combining numerical, propagated input, and experimental uncertainties. When
 $u_{\mathrm{val}} \gtrsim |E|$, the comparison is inconclusive and $E$ cannot be
 attributed to model-form bias until the dominant uncertainty component is
 reduced. Estimate $u_{\mathrm{num}}$ with Roache's Grid Convergence Index (GCI;
-Celik et al. 2008 in [sources](scientific-writing.md#sources)) when solving
+Celik et al. 2008 in [sources](literature-sources.md)) when solving
 discretized PDE or DAE units; GCI is not required on purely algebraic blocks.
 
 ## Published-result replay

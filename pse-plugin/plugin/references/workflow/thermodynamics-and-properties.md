@@ -32,7 +32,7 @@ candidates ([Michelsen 1982b](https://doi.org/10.1016/0378-3812(82)85002-4)).
 **Check Gibbs–Duhem consistency.** Before adopting experimental mixture data or
 a fitted activity-coefficient model, test thermodynamic consistency (area,
 point-to-point, or Van Ness residual checks; Mathias 2017 in
-[sources](scientific-writing.md#sources)) for isothermal and isobaric VLE sets.
+[sources](literature-sources.md)) for isothermal and isobaric VLE sets.
 Report data sets that fail consistency checks rather than silently refitting
 them into biased parameters.
 
@@ -110,7 +110,7 @@ molecular equations of state (PC-SAFT, ePC-SAFT; $\phi$–$\phi$) for
 high-pressure, near-critical, supercritical, or wide-range vapor–liquid and
 electrolyte systems. State why the chosen formulation covers the operating
 regime and test its predictions against reference data in that range
-(Kontogeorgis et al. 2021 in [sources](scientific-writing.md#sources)).
+(Kontogeorgis et al. 2021 in [sources](literature-sources.md)).
 
 **Declare electrolyte and reactive conventions explicitly.** Record whether
 each species uses the symmetric standard state ($\gamma_i \to 1$ as $x_i \to 1$)

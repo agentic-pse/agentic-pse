@@ -15,7 +15,7 @@ state-variable errors do not bias the fitted parameters.
 **Trace every weight to an uncertainty origin.** Derive objective weights from
 reported experimental uncertainties, replicate scatter, or an explicit variance
 model. Before converting published error bars into WLS or EIV weights, verify
-the GUM coverage factor (JCGM 100:2008 in [sources](scientific-writing.md#sources)):
+the GUM coverage factor (JCGM 100:2008 in [sources](literature-sources.md)):
 distinguish standard uncertainty $u$ from expanded uncertainty $U = k u$ (for
 example, $k = 2$ for a 95% confidence interval) and convert all inputs to a
 consistent standard-uncertainty basis. Never assign manual weights without a
@@ -40,7 +40,7 @@ stages so local surrogate adjustments never silently drift physical EoS values.
 **Test practical identifiability.** A converged parameter estimate is a
 scientific result only if the observations determine it. Assess practical
 identifiability with profile likelihood
-(Raue et al. 2009 in [sources](scientific-writing.md#sources)) or bounded
+(Raue et al. 2009 in [sources](literature-sources.md)) or bounded
 constrained sweeps rather than relying on a local optimum alone. When a
 parameter is structurally or practically unidentifiable, fix it to a sourced
 physical value, reparameterize, or report the unresolved direction explicitly.
@@ -76,7 +76,7 @@ the final parameter set once model form is locked.
 deviation by its relation to the fitted set: **correlation** on fitted data,
 **prediction** on held-out series inside the fitted state and composition
 domain, and **extrapolation** outside that domain (Kontogeorgis et al. 2021 in
-[sources](scientific-writing.md#sources)). Compare competing models on identical
+[sources](literature-sources.md)). Compare competing models on identical
 held-out points with the same statistic.
 
 **Judge convergence at parameter standard-error scale.** A fit is converged for
@@ -113,4 +113,4 @@ constraints, balances, and objective values. Report the surrogate-to-full-order
 discrepancy; if it is material at the decision scale, refine the surrogate via
 adaptive sampling or trust-region updates before claiming an optimum (see
 [optimization claims](flowsheets.md#optimization-claims) and
-[Biegler 2010](scientific-writing.md#sources)).
+[Biegler 2010](literature-sources.md)).

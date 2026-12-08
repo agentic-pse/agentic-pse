@@ -54,7 +54,7 @@ violation between discretization points, not only at collocation nodes.
 
 **Verify discretization in dynamic optimization.** For direct transcription
 (orthogonal collocation on finite elements; Biegler 2010 in
-[sources](scientific-writing.md#sources)) or multiple shooting, refine the
+[sources](literature-sources.md)) or multiple shooting, refine the
 finite-element mesh, collocation degree, and control parameterization until the
 objective, optimal trajectory, and active path constraints stop changing at the
 reporting scale. Apply [bounds on optimality claims](flowsheets.md#optimization-claims)
@@ -91,7 +91,7 @@ project contingencies → **TOC** total overnight cost, adding owner's costs →
 **TASC** total as-spent cost, adding escalation and interest during
 construction; NETL 2021 `NETL-PUB-22580` and NETL 2025 `DOE-NETL-2024/4856`,
 Rubin et al. 2013, and Zimmermann et al. 2020 in
-[sources](scientific-writing.md#sources)).
+[sources](literature-sources.md)).
 
 **State operating prices and financial assumptions.** Cite the source and year
 for each feedstock, reagent, catalyst, waste-disposal, and utility price. For

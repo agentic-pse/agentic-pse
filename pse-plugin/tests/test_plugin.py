@@ -316,10 +316,12 @@ One | Two | Three | Four | Five
 
     def test_every_host_reference_is_linked_from_the_shared_workflow(self):
         workflow = (PLUGIN / "references/workflow/operating-model.md").read_text()
-        hosts = {path.name for path in (PLUGIN / "references/hosts").glob("*.md")}
+        hosts = {path.name for path in (PLUGIN / "references/hosts").glob("*.md")} - {"stop-hooks.md"}
         self.assertEqual({"antigravity.md", "claude.md", "codex.md", "generic.md"}, hosts)
         for host in hosts:
             self.assertIn(f"(../hosts/{host})", workflow)
+        for host in ("antigravity.md", "claude.md", "codex.md"):
+            self.assertIn("(stop-hooks.md)", (PLUGIN / "references/hosts" / host).read_text())
 
     def test_active_payload_has_no_retired_namespaces_or_guards(self):
         text = "\n".join(path.read_text(errors="replace") for path in PLUGIN.rglob("*") if path.is_file()).casefold()
@@ -349,10 +351,13 @@ One | Two | Three | Four | Five
         direct, conditional = "direct", "conditional"
         writing_routes = {
             "write": {direct: {"scientific-writing", "manuscript-review"},
-                      conditional: {"latex-layout-and-qa"}},
-            "prose": {direct: {"scientific-writing", "manuscript-review"}},
-            "review": {conditional: {"scientific-writing", "manuscript-review"}},
-            "latex": {conditional: {"latex-layout-and-qa", "manuscript-review"}},
+                      conditional: {"latex-layout-and-qa", "referee-responses", "manuscript-audits",
+                                    "manuscript-checkpoint", "bibliography", "retrospective"}},
+            "prose": {direct: {"scientific-writing", "manuscript-review"},
+                      conditional: {"manuscript-audits", "manuscript-checkpoint", "bibliography", "retrospective"}},
+            "review": {direct: {"scientific-review"},
+                       conditional: {"scientific-writing", "manuscript-review", "manuscript-checkpoint", "retrospective"}},
+            "latex": {conditional: {"latex-layout-and-qa", "manuscript-checkpoint"}},
             "quarto": {conditional: {"latex-layout-and-qa"}},
             "beamer": {direct: {"latex-layout-and-qa"}, conditional: {"manuscript-review"}},
             "plot": {conditional: {"manuscript-review"}},
@@ -371,18 +376,18 @@ One | Two | Three | Four | Five
             "write": ("scientific-writing.md#fixing-a-review-finding",
                       "scientific-writing.md#emphasis-in-proportion",
                       "manuscript-review.md#story-spine-read",
-                      "manuscript-review.md#post-trim-guard",
+                      "manuscript-audits.md#post-trim-guard",
                       "manuscript-review.md#framing-and-currency-check",
                       "manuscript-review.md#subtraction-and-emphasis-pass"),
             "prose": ("scientific-writing.md#emphasis-in-proportion",
                       "manuscript-review.md#story-spine-read",
-                      "manuscript-review.md#story-tightness-audit",
-                      "manuscript-review.md#supplement-page-budget-audit",
+                      "manuscript-audits.md#story-tightness-audit",
+                      "manuscript-audits.md#supplement-page-budget-audit",
                       "manuscript-review.md#framing-and-currency-check",
                       "manuscript-review.md#whole-manuscript-inspection",
                       "manuscript-review.md#subtraction-and-emphasis-pass",
                       "manuscript-review.md#materiality-of-manuscript-findings"),
-            "review": ("manuscript-review.md#comparison-reconciliation",
+            "review": ("manuscript-checkpoint.md#comparison-reconciliation",
                        "manuscript-review.md#materiality-of-manuscript-findings",
                        "scientific-writing.md#shared-article-requirements"),
         }
