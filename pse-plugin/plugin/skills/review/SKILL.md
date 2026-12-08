@@ -8,7 +8,7 @@ metadata:
   pse-tags: "workflow"
   pse-routing:
     direct: [operating-model, scientific-review]
-    conditional: [code-surface-review, scientific-method, numerical-testing, failure-triage, flowsheets, thermodynamics-and-properties, estimation-and-surrogates, dynamics-and-tea, scientific-writing, manuscript-review, manuscript-checkpoint, analysis-sets, dependent-scientific-changes, slide-decks, retrospective]
+    conditional: [code-surface-review, scientific-method, numerical-testing, failure-triage, flowsheets, thermodynamics-and-properties, estimation-and-surrogates, dynamics-and-tea, scientific-writing, manuscript-review, manuscript-checkpoint, analysis-sets, dependent-scientific-changes, slide-decks, retrospective, tutorials-and-notebooks]
 ---
 
 # Review scientific work
@@ -26,6 +26,8 @@ Activate [thermodynamics-and-properties](../../references/workflow/thermodynamic
 [estimation-and-surrogates](../../references/workflow/estimation-and-surrogates.md) for identifiability, held-out splits, or full-order surrogate verification;
 and [dynamics-and-tea](../../references/workflow/dynamics-and-tea.md) for DAE initialization, dynamic discretization, TEA cost basis, or LCA boundaries.
 For a requested writing retrospective, read [retrospective](../../references/workflow/retrospective.md).
+For tutorials and executable notebooks, activate
+[tutorials-and-notebooks](../../references/visualize/tutorials-and-notebooks.md).
 
 Review is independent of the two execution phases and occurs at two moments.
 Use a fresh reviewer for design readiness before Build and a separate fresh
