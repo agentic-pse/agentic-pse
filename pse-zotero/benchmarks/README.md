@@ -5,6 +5,7 @@
 curated records from the maintainer's local library and corpus. The keys are
 opaque identifiers, not credentials, and resolve to nothing in another library.
 
-Offline checks only validate the task shape. `scripts/benchmark_wiki.py`,
-`scripts/agent_smoke.py`, and the `live`-marked tests need a matching corpus; to
-run them against your own, pass `--tasks` with your own keys and record IDs.
+Offline checks validate only the JSON schema and task shape.
+`scripts/benchmark_wiki.py`, `scripts/agent_smoke.py`, and the `live`-marked
+tests are tied to the maintainer's corpus (including hardcoded queries and
+fixture paths) and are not portable to arbitrary libraries.
