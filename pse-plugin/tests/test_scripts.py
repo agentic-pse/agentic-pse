@@ -584,6 +584,12 @@ class ScriptBehaviorTests(unittest.TestCase):
                                         "--home", str(home), "--agent", "claude", "--user")
             self.assertEqual(0, installed.returncode, installed.stderr)
             runtime = home / ".local/share/pse/hooks"
+            # An update must not retire the files the comparison renders from.
+            updated = self.run_script("plugin/scripts/workflow/install_pse_hooks.py",
+                                      "--home", str(home), "--agent", "claude", "--user", "--replace-runtime")
+            self.assertEqual(0, updated.returncode, updated.stderr)
+            for name in ("pse-protocol.md", "pse-skill-routing.txt"):
+                self.assertTrue((runtime / name).is_file(), name)
             transcript = str(self.write_claude_transcript(root / "session.jsonl", project, []))
             agents = project / "AGENTS.md"
 
