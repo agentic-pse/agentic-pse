@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check scientific prose when an agent stops.
+"""Check scientific prose and report PSE setup drift when an agent stops.
 
 The file name predates this scope; installed registrations and Codex trust entries refer to it.
 """
@@ -16,7 +16,9 @@ import subprocess
 import sys
 import time
 
-from pse_hook_common import nearest_context, repository_role
+from pse_hook_common import (
+    agent_role_state, block_adoption, managed_block, nearest_context, render_protocol, repository_role, role_state,
+)
 from check_prose import IDENTIFIER_SUFFIXES, identifier_warnings, violations
 
 
@@ -355,6 +357,35 @@ def load_state(path: Path, transcript: Path | None) -> dict:
     return {"schema_version": SCHEMA_VERSION, "since": since if since is not None else time.time() + 1.0}
 
 
+def setup_drift(project: Path, context: Path) -> list[str]:
+    """What a pse:setup refresh would repair. Read-only: the hook never edits project files."""
+    drift = []
+    agents = project / "AGENTS.md"
+    block, status = managed_block(agents.read_text(encoding="utf-8", errors="replace") if agents.is_file() else "")
+    if status == "missing":
+        drift.append("root AGENTS.md has no managed PSE Protocol block")
+    elif status == "malformed":
+        drift.append("root AGENTS.md has duplicate or unmatched PSE Protocol markers")
+    elif block.startswith("<!-- CSE:"):
+        drift.append("root AGENTS.md still has a legacy CSE Protocol block")
+    else:
+        text = context.read_text(encoding="utf-8", errors="replace")
+        role, declared = role_state(text)["role"], agent_role_state(text)
+        if role and declared["role"]:
+            try:
+                expected = render_protocol(role, declared["role"], declared["responsibilities"], block_adoption(block))
+            except FileNotFoundError:
+                expected = block  # an incomplete runtime has nothing to compare against
+            if block != expected:
+                drift.append("the managed PSE Protocol block in root AGENTS.md differs from the one the installed "
+                             "PSE renders from docs/scientific/CONTEXT.md")
+    link = project / ".agents/role-models.json"
+    # Absent or regular files are the user's own choice; only a dangling link is broken.
+    if link.is_symlink() and not link.exists():
+        drift.append(".agents/role-models.json is a broken symlink")
+    return drift
+
+
 def check(event: dict[str, object]) -> tuple[list[str], list[str], list[str]]:
     """Prose that must be fixed, one-time notices the reader must see, and advisories."""
     failures: list[str] = []
@@ -370,6 +401,14 @@ def check(event: dict[str, object]) -> tuple[list[str], list[str], list[str]]:
     if repository_role(scientific_context) is None and not state.get("role_noted"):
         reports.append(ROLE_CORRECTION)
         state["role_noted"] = True
+    if not state.get("setup_drift_noted"):
+        try:
+            if drift := setup_drift(project, scientific_context):
+                reports.append(f"PSE setup drift: {'; '.join(drift)}. Ask the investigator to run a pse:setup "
+                               "refresh; this hook changed no files.")
+                state["setup_drift_noted"] = True
+        except OSError as exc:
+            advisories.append(f"PSE setup check did not run: {exc}")
     try:
         written = session_writes(event, transcript) if transcript else None
         if written is None and not state.get("transcript_noted"):

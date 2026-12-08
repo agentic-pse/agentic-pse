@@ -19,7 +19,7 @@ import threading
 import time
 import tomllib
 
-from pse_hook_common import nearest_context
+from pse_hook_common import nearest_context, render_protocol
 from setup_scientific_project import routing_report
 
 
@@ -39,7 +39,7 @@ FORBIDDEN = ("plugins/cache", "PLUGIN_ROOT", "CLAUDE_PLUGIN_ROOT")
 RUNTIME_DIRECTORY = Path(".local/share/pse/hooks")
 # Files earlier versions installed for the retired session-entry hooks.
 RETIRED_RUNTIME = ("setup_scientific_project.py", "assets/workflow/protocol.md", "assets/workflow/project/AGENTS.md",
-                   "pse-scientific-stance.txt", "pse-skill-routing.txt", "pse-source-commit")
+                   "pse-scientific-stance.txt", "pse-source-commit")
 # Codex descriptions earlier versions wrote; any other text is the user's and stays.
 RETIRED_DESCRIPTIONS = ("Check scientific prose and report test changes at Stop",
                         "Refresh the scientific stance; review completion and report prose/test changes at Stop")
@@ -84,6 +84,7 @@ def handlers(data: dict, agent: str) -> list[tuple[str, dict]]:
 def validate_sources() -> None:
     for source in (RUNTIME_SOURCE, COMMON_SOURCE, PROSE_SOURCE, MANUSCRIPT_SOURCE):
         compile(source.read_text(encoding="utf-8"), str(source), "exec")
+    render_protocol("analysis", "scientist")  # the protocol template and skill routes must be readable
     for agent, source in CONFIG_SOURCES.items():
         text = source.read_text(encoding="utf-8")
         try:
@@ -129,6 +130,8 @@ def runtime_files(home: Path):
         (PROSE_SOURCE, "check_prose.py", 0o644),
         (MANUSCRIPT_SOURCE, MANUSCRIPT_SOURCE.name, 0o644),
         (ROOT / "BANNED.md", "pse-BANNED.md", 0o644),
+        (ROOT / "assets/workflow/protocol.md", "pse-protocol.md", 0o644),
+        (ROOT / "assets/workflow/skill-routing.txt", "pse-skill-routing.txt", 0o644),
     ))
 
 

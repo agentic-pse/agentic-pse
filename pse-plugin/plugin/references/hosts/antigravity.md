@@ -102,14 +102,16 @@ requires the explicit `--replace-runtime` guard.
 
 The hook registers only `Stop`. It checks terminology on scientific prose this
 conversation wrote, gives advisories on other prose and reader-facing
-identifiers, and notes an unconfirmed repository role once. It reads the
+identifiers, and notes an unconfirmed repository role once. It also notes once
+per conversation, without editing files, a managed `AGENTS.md` block that needs
+a Setup refresh or a broken `.agents/role-models.json` link. It reads the
 conversation's transcript for the start time and the files the agent wrote, and
 takes the starting content from Git. Antigravity's Stop result can only let the
 agent stop or continue it with a reason, so:
 
 - prose that must be fixed continues the agent with the findings;
-- an unreadable transcript or an unconfirmed repository role continues it once
-  per conversation to state the notice in its final reply;
+- an unreadable transcript, an unconfirmed repository role, or setup drift
+  continues it once per conversation to state the notice in its final reply;
 - other advisories accompany those messages and otherwise go to the hook's
   standard error; and
 - the hook continues a turn at most once, and never after a cancelled or failed
