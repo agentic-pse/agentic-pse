@@ -67,11 +67,11 @@ def numeric_like(cells) -> bool:
 
 
 KNOWN_UNITS = {
-    "1", "K", "C", "degC", "F", "R", "Pa", "kPa", "MPa", "GPa", "bar", "mbar", "atm", "psi", "psia", "psig", "mmHg",
-    "mol", "mmol", "kmol", "kg", "g", "mg", "ug", "lb", "L", "mL", "uL", "m3", "cm3", "dm3", "m", "cm", "mm", "um",
-    "nm", "s", "ms", "min", "h", "hr", "d", "J", "kJ", "MJ", "cal", "kcal", "W", "kW", "MW", "V", "mV", "A", "mA",
-    "S", "mS", "Ohm", "Hz", "rpm", "cP", "mPa_s", "Pa_s", "wtpct", "molpct", "volpct", "pct", "ppm", "ppb", "pH",
-    "fraction", "dimensionless",
+    "1", "K", "C", "degC", "F", "R", "Pa", "mPa", "kPa", "MPa", "GPa", "bar", "mbar", "atm", "psi", "psia", "psig",
+    "mmHg", "mol", "mmol", "kmol", "kg", "g", "mg", "ug", "lb", "L", "mL", "uL", "m3", "cm3", "dm3", "m", "cm", "mm",
+    "um", "nm", "s", "ms", "min", "h", "hr", "d", "J", "kJ", "MJ", "cal", "kcal", "W", "kW", "MW", "V", "mV", "A",
+    "mA", "S", "mS", "Ohm", "Hz", "rpm", "cP", "wtpct", "molpct", "volpct", "pct", "ppm", "ppb", "pH", "fraction",
+    "dimensionless",
 }
 
 
@@ -84,19 +84,26 @@ def unit_suffix(name: str) -> str | None:
 
 
 def guess_init_unit(name: str) -> tuple[str, str | None]:
-    """Return (unit_or_TODO, optional_comment) for --init without hallucinating species names as units."""
-    match = re.search(r"_([A-Za-z0-9]+)_per_([A-Za-z0-9]+)$", name)
-    if match:
-        num, den = match.group(1), match.group(2)
-        if num in KNOWN_UNITS and den in KNOWN_UNITS:
-            return f"{num}/{den}", None
-        return "TODO", f"unrecognized compound suffix: {num}_per_{den}"
-    stem, _, suffix = name.rpartition("_")
-    if stem and suffix:
-        if suffix in KNOWN_UNITS:
-            return suffix, None
-        return "TODO", f"unrecognized suffix: {suffix}"
-    return "TODO", None
+    """Return (unit_or_TODO, optional_comment) for --init without guessing partial or species units."""
+    parts = name.split("_")
+    if len(parts) < 2 or not all(parts):
+        return "TODO", None
+    if "per" in parts:
+        if (
+            len(parts) >= 4
+            and parts.count("per") == 1
+            and parts[-2] == "per"
+            and parts[-3] in KNOWN_UNITS
+            and parts[-1] in KNOWN_UNITS
+            and not any(tok in KNOWN_UNITS for tok in parts[1:-3])
+        ):
+            return f"{parts[-3]}/{parts[-1]}", None
+        return "TODO", f"compound unit suffix: {name}"
+    suffix = parts[-1]
+    if suffix in KNOWN_UNITS and not any(tok in KNOWN_UNITS for tok in parts[1:-1]):
+        return suffix, None
+    label = "compound unit suffix" if any(tok in KNOWN_UNITS for tok in parts[1:-1]) else "unrecognized suffix"
+    return "TODO", f"{label}: {name if label.startswith('compound') else suffix}"
 
 
 def text(value) -> bool:

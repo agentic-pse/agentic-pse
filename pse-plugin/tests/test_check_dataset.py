@@ -193,13 +193,18 @@ class CheckDatasetTests(unittest.TestCase):
     def test_init_handles_compound_units_and_does_not_mistake_species_for_units(self):
         folder = self.tmp / "amine"
         folder.mkdir()
-        (folder / "data.csv").write_text("w_MEA_kg_per_kg,x_CO2,T_K\n0.30,0.05,313.15\n")
+        (folder / "data.csv").write_text(
+            "w_MEA_kg_per_kg,x_CO2,T_K,m_kg,mu_mPa_s,Cp_J_per_mol_K,Cp3_J_per_mol_per_K,mol_per_L\n"
+            "0.30,0.05,313.15,1.2,0.89,4180.0,4180.0,5.0\n"
+        )
         result = run("--init", folder)
         self.assertEqual(0, result.returncode, result.stderr)
         starter = result.stdout
         self.assertIn('[columns.w_MEA_kg_per_kg]\nunit = "kg/kg"', starter)
         self.assertIn('[columns.T_K]\nunit = "K"', starter)
-        self.assertIn('[columns.x_CO2]\nunit = "TODO"  # unrecognized suffix: CO2', starter)
+        self.assertIn('[columns.m_kg]\nunit = "kg"', starter)
+        for col in ("x_CO2", "mu_mPa_s", "Cp_J_per_mol_K", "Cp3_J_per_mol_per_K", "mol_per_L"):
+            self.assertIn(f'[columns.{col}]\nunit = "TODO"', starter, col)
         manifest = folder / "dataset.toml"
         manifest.write_text(
             starter.replace('title = "TODO"', 'title = "Amine VLE"')
@@ -207,7 +212,7 @@ class CheckDatasetTests(unittest.TestCase):
             .replace('kind = "TODO"', 'kind = "literature"')
             .replace('citation = "TODO"', 'citation = "Author (2025)"')
         )
-        # Leaving x_CO2's unit as TODO must still fail until filled in.
+        # Leaving unrecognized or multi-part unit columns as TODO must still fail until filled in.
         self.assertFinding(run(manifest), 1, "placeholder TODO remains")
         manifest.write_text(manifest.read_text().replace('unit = "TODO"', 'unit = "mol/mol"'))
         self.assertFinding(run(manifest), 0, "0 error(s), 0 warning(s)")
