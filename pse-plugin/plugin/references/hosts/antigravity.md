@@ -40,11 +40,12 @@ after updating the checkout; it replaces the copy. `agy plugin disable pse` and
 warning does not authorize adding release numbers.
 
 Without the CLI, or to share PSE through one repository, use the root
-`install.sh` helper:
+`install.py` helper (Python 3.11+ standard library only; on native Windows run
+`py install.py`; `./install.sh` forwards to it):
 
 ```bash
-./install.sh --target ~/.gemini/config/plugins/pse
-./install.sh --target <project>/.agents/plugins/pse
+python3 install.py --target ~/.gemini/config/plugins/pse
+python3 install.py --target <project>/.agents/plugins/pse
 ```
 
 | Location | Scope | What Antigravity reads |
@@ -54,10 +55,19 @@ Without the CLI, or to share PSE through one repository, use the root
 | `~/.gemini/config/skills` | Every project | `<skill>/SKILL.md`, one folder deep |
 | `<project>/.agents/skills` | One repository | `<skill>/SKILL.md`, one folder deep |
 
-Use a plugin location. The two `skills` folders are searched one folder deep, so
-a complete PSE directory placed inside one is not found, and a single skill
-copied there loses its links to `references/`, `BANNED.md`, and `scripts/`. To
-keep PSE somewhere else, list its skills folder in `~/.gemini/config/skills.json`
+Use a plugin location for the whole plugin. The two `skills` folders are
+searched one folder deep, so a complete PSE directory placed inside one is not
+found, and a single skill copied there by hand loses its links to
+`references/`, `BANNED.md`, and `scripts/`. To install only chosen feature packs
+there, use the flat layout, which rewrites those links to a sibling
+`pse-shared/` folder and names each skill `pse-<skill>`:
+
+```bash
+python3 install.py --layout flat --target ~/.gemini/config/skills --packs core,writing
+```
+
+The [generic host reference](generic.md#flat-layout-with-feature-packs) lists
+every option. To keep the whole plugin somewhere else, list its skills folder in `~/.gemini/config/skills.json`
 or `<project>/.agents/skills.json`:
 
 ```json
@@ -69,6 +79,7 @@ Choose one method; two copies list every skill twice.
 Confirmed on 2026-12-03 with Antigravity CLI 1.5.21 in an empty home directory:
 `plugin validate`, `install`, repeated `install`, `list`, and `uninstall`, and
 discovery of a copy or symlink made by `install.sh` in the user plugin folder.
+Discovery of a flat install has not been observed.
 `plugin list` does not show plugins in a project's `.agents/plugins`; loading
 from there and from `skills.json` follows Antigravity's customization guide and
 has not been observed.

@@ -290,6 +290,27 @@ class InstallationBehaviorTests(unittest.TestCase):
             self.assertEqual({path.name for path in (ROOT / "plugin/skills").iterdir()}, set(listed["skills"]))
             self.assertTrue(listed["enabled"])
 
+    def test_flat_install_runs_shared_scripts_and_reaches_skills_from_references(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "skills"
+            env = {**os.environ, "HOME": directory, "USERPROFILE": directory}
+            installed = subprocess.run(
+                [sys.executable, str(ROOT.parent / "install.py"), "--layout", "flat", "--packs", "all",
+                 "--target", str(target)], env=env, text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(0, installed.returncode, installed.stderr)
+            # Shared scripts locate their siblings from pse-shared/, not from a plugin root.
+            readiness = subprocess.run(
+                [sys.executable, str(target / "pse-shared/scripts/workflow/check_readiness.py")],
+                cwd=directory, env=env, text=True, capture_output=True, check=False, timeout=120,
+            )
+            self.assertEqual(0, readiness.returncode, readiness.stderr)
+            self.assertIn("PSE readiness", readiness.stdout)
+            # A reference that links back into a skill reaches the flat skill folder.
+            model = (target / "pse-shared/references/workflow/operating-model.md").read_text(encoding="utf-8")
+            self.assertIn("(../../../pse-prose/SKILL.md)", model)
+            self.assertTrue((target / "pse-prose/SKILL.md").is_file())
+
     def test_sync_check_probes_the_installed_wheel(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
