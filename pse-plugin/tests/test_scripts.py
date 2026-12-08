@@ -17,7 +17,7 @@ NOW = int(time.time())
 BEFORE_SESSION = {**os.environ, "GIT_COMMITTER_DATE": f"@{NOW - 3600} +0000", "GIT_AUTHOR_DATE": f"@{NOW - 3600} +0000"}
 SESSION_START = {"type": "user", "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(NOW - 1800))}
 sys.path.insert(0, str(ROOT / "plugin/scripts/workflow"))
-from pse_hook_common import render_protocol  # noqa: E402
+from pse_hook_common import context_root, find_records_dir, nearest_context, project_settings, render_protocol  # noqa: E402
 
 
 def setUpModule() -> None:
@@ -109,17 +109,21 @@ class ScriptBehaviorTests(unittest.TestCase):
         subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "fixture"],
                        cwd=root, check=True, env=BEFORE_SESSION)
 
-    def hook_fixture(self, root: Path, role: str, *, agent: str | None = "numerical scientist") -> None:
-        context = root / "docs/scientific/CONTEXT.md"
+    def hook_fixture(self, root: Path, role: str, *, agent: str | None = "numerical scientist",
+                     records: str = "docs/pse", settings: str = "") -> None:
+        context = root / records / "CONTEXT.md"
         context.parent.mkdir(parents=True)
         context.write_text(
             f"# Scientific context\n\nrepository role: {role}\n"
-            + (f"\n## Agent role\n\nagent role: {agent}\n\nOwn the numerical evidence.\n" if agent else ""),
+            + (f"\n## Agent role\n\nagent role: {agent}\n\nOwn the numerical evidence.\n" if agent else "")
+            + (f"\n## PSE settings\n{settings}" if settings else ""),
             encoding="utf-8",
         )
+        found = project_settings(context.read_text(encoding="utf-8"))
         # A current block keeps setup-drift notices out of the other behaviors under test.
         (root / "AGENTS.md").write_text(
-            render_protocol(role, agent or "numerical scientist", "Own the numerical evidence.") + "\n", encoding="utf-8")
+            render_protocol(role, agent, "Own the numerical evidence." if agent else "", None, found["packs"],
+                            found["include_skills"], found["exclude_skills"], records) + "\n", encoding="utf-8")
         self.git_fixture(root)
 
     def run_hook(self, project: Path, event: str, **values: object) -> dict[str, object]:
@@ -419,7 +423,7 @@ class ScriptBehaviorTests(unittest.TestCase):
             self.hook_fixture(root, "tool")
             transcript = root / "session.jsonl"
 
-            # Ordinary repo docs outside docs/scientific/ and analyses/ warn without blocking.
+            # Ordinary repo docs outside docs/pse/ and analyses/ warn without blocking.
             for name in ("README.md", "AGENTS.md", "docs/guide.md"):
                 target = root / name
                 target.parent.mkdir(parents=True, exist_ok=True)
@@ -431,8 +435,8 @@ class ScriptBehaviorTests(unittest.TestCase):
                     self.assertIn("avoid 'schema'", result.get("systemMessage", ""))
                 target.unlink()
 
-            # Scientific prose (.tex, .qmd, docs/scientific/**/*.md, analyses/**/*.md) blocks.
-            for name in ("paper.tex", "study.qmd", "docs/scientific/notes.md", "analyses/exp1/summary.md"):
+            # Scientific prose (.tex, .qmd, docs/pse/**/*.md, analyses/**/*.md) blocks.
+            for name in ("paper.tex", "study.qmd", "docs/pse/notes.md", "analyses/exp1/summary.md"):
                 target = root / name
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_text("The schema changed.\n", encoding="utf-8")
@@ -662,20 +666,79 @@ class ScriptBehaviorTests(unittest.TestCase):
                     self.assertEqual("", stop(name))
                     self.assertEqual(text, agents.read_text(encoding="utf-8") if agents.exists() else None)
 
-            # Without a confirmed agent role the content cannot be compared, but a missing block still shows.
-            context = project / "docs/scientific/CONTEXT.md"
+            # The agent role is optional: without one the block renders without it and is still compared.
+            context = project / "docs/pse/CONTEXT.md"
             confirmed = context.read_text(encoding="utf-8")
             context.write_text("# Scientific context\n\nrepository role: analysis\n", encoding="utf-8")
+            agents.write_text(render_protocol("analysis", None) + "\n", encoding="utf-8")
+            self.assertEqual("", stop("no-agent-role"))
             agents.write_text(stale, encoding="utf-8")
-            self.assertEqual("", stop("unresolved"))
+            self.assertIn("differs from the one", stop("unresolved"))
             agents.unlink()
-            self.assertIn("no managed PSE Protocol block", stop("unresolved"))
+            self.assertIn("no managed PSE Protocol block", stop("no-agent-role-missing-block"))
             context.write_text(confirmed, encoding="utf-8")
 
             # An incomplete runtime skips the comparison instead of failing.
             agents.write_text(stale, encoding="utf-8")
             (runtime / "pse-protocol.md").unlink()
             self.assertEqual("", stop("no-template"))
+
+    def test_records_discovery_prefers_docs_pse_and_falls_back_to_docs_scientific(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            nested = root / "a/b"
+            nested.mkdir(parents=True)
+            self.assertEqual(Path("docs/pse"), find_records_dir(root))
+            self.assertIsNone(nearest_context(nested, root))
+            legacy = root / "docs/scientific/CONTEXT.md"
+            legacy.parent.mkdir(parents=True)
+            legacy.write_text("repository role: analysis\n")
+            self.assertEqual(Path("docs/scientific"), find_records_dir(root))
+            self.assertEqual(legacy, nearest_context(nested, root))
+            self.assertEqual(root, context_root(legacy))
+            current = root / "docs/pse/CONTEXT.md"
+            current.parent.mkdir(parents=True)
+            current.write_text("repository role: analysis\n")
+            self.assertEqual(Path("docs/pse"), find_records_dir(root))
+            self.assertEqual(current, nearest_context(nested, root))
+            self.assertEqual(root, context_root(current))
+
+    def test_stop_hook_reads_legacy_records_packs_and_prose_gate(self):
+        cases = (
+            # records, CONTEXT settings, expected outcome for scientific prose in the records directory
+            ("docs/scientific", "", "block"),
+            ("docs/pse", "\npse packs: core, study\npse include skills: plot\n", "off"),
+            ("docs/pse", "\npse packs: core, writing\n", "block"),
+            ("docs/pse", "\nprose gate: advisory\n", "advisory"),
+            ("docs/pse", "\npse packs: core\nprose gate: block\n", "block"),
+        )
+        for records, settings, expected in cases:
+            with self.subTest(records=records, settings=settings), tempfile.TemporaryDirectory() as directory:
+                project = Path(directory)
+                self.hook_fixture(project, "analysis", records=records, settings=settings)
+                notes = project / records / "notes.md"
+                notes.write_text("The schema changed.\n", encoding="utf-8")
+                transcript = self.write_claude_transcript(project / "session.jsonl", project, [notes])
+                result = self.run_hook(project, "Stop", transcript_path=str(transcript))
+                self.assertNotIn("setup drift", str(result))  # packs and records reach render_protocol
+                if expected == "block":
+                    self.assertEqual("block", result.get("decision"), result)
+                    self.assertIn(f"{records}/notes.md", result["reason"])
+                elif expected == "advisory":
+                    self.assertNotIn("decision", result)
+                    self.assertIn("schema", result["systemMessage"])
+                else:
+                    self.assertEqual({}, result)
+
+    def test_stop_hook_reports_drift_when_the_block_ignores_declared_packs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory)
+            self.hook_fixture(project, "analysis", settings="\npse packs: core\n")
+            (project / "AGENTS.md").write_text(render_protocol("analysis", "numerical scientist",
+                                                               "Own the numerical evidence.") + "\n")
+            transcript = self.write_claude_transcript(project / "session.jsonl", project, [])
+            result = self.run_hook(project, "Stop", transcript_path=str(transcript))
+            self.assertIn("PSE setup drift", result["systemMessage"])
 
     def test_nested_pse_and_non_pse_paths_keep_project_discovery(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -748,7 +811,7 @@ class ScriptBehaviorTests(unittest.TestCase):
             shutil.copytree(ROOT / "plugin", plugin)
             repository.mkdir()
             project = repository / "engine"
-            context = project / "docs/scientific/CONTEXT.md"
+            context = project / "docs/pse/CONTEXT.md"
             context.parent.mkdir(parents=True)
             context.write_text("# Scientific context\n")
             old_config = project / ".codex/hooks.json"
@@ -760,7 +823,7 @@ class ScriptBehaviorTests(unittest.TestCase):
             }))
 
             claude_project = repository / "claude-engine"
-            claude_context = claude_project / "docs/scientific/CONTEXT.md"
+            claude_context = claude_project / "docs/pse/CONTEXT.md"
             claude_context.parent.mkdir(parents=True)
             claude_context.write_text("# Scientific context\n")
             claude_settings = claude_project / ".claude/settings.json"
@@ -817,7 +880,7 @@ class ScriptBehaviorTests(unittest.TestCase):
                 self.assertIn("statusMessage", pse[0])
 
             unrelated = root / "unrelated"
-            unrelated_context = unrelated / "docs/scientific/CONTEXT.md"
+            unrelated_context = unrelated / "docs/pse/CONTEXT.md"
             unrelated_context.parent.mkdir(parents=True)
             unrelated_context.write_text("# Scientific context\n")
             unrelated_hooks = unrelated / ".codex/hooks.json"
@@ -936,7 +999,7 @@ class ScriptBehaviorTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             export = root / "export.bib"
-            destination = root / "docs/scientific/latex/references.bib"
+            destination = root / "docs/pse/latex/references.bib"
             export.write_text("@article{smith2024,\n  title = {Phase Equilibrium}\n}\n", encoding="utf-8")
 
             check_missing = self.run_script(

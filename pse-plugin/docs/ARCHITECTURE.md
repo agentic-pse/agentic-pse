@@ -61,13 +61,20 @@ resolve in `references/workflow/literature-sources.md`.
 
 ## Setup write surface
 
-`plugin/scripts/workflow/setup_scientific_project.py` previews before writing
-and then writes only `docs/scientific/README.md`, a role-aware
-`docs/scientific/CONTEXT.md` (from `CONTEXT.md` or `CONTEXT-tool.md`), the
-managed `<!-- PSE:BEGIN PROTOCOL -->` section in root `AGENTS.md`, and the
-optional records the investigator selects. An approved `--refresh` also
-removes redundant managed `.git/info/exclude` entries and, when separately
-approved, empty repo-local hook shells. Analysis sets live under
+`plugin/scripts/workflow/setup_scientific_project.py` previews before writing.
+`--detect` prints read-only JSON (remotes, ecosystem organizations, PR
+template disclosure, Python stack, documents, records, OS, installed
+`prommis-*` skills) with a recommended footprint and packs. Footprint
+`skills-only` writes nothing; `local` lists every file it will write in
+`.git/info/exclude` first; `committed` writes tracked files. The last two write
+only `docs/pse/README.md`, a role-aware `docs/pse/CONTEXT.md` (from
+`CONTEXT.md` or `CONTEXT-tool.md`), the managed `<!-- PSE:BEGIN PROTOCOL -->`
+section in root `AGENTS.md`, thin host pointers chosen with
+`--instruction-targets`, and the optional records the investigator selects.
+`pse_hook_common.py` owns records discovery: `docs/pse/` first, then a legacy
+`docs/scientific/`. An approved `--refresh` also removes redundant managed
+`.git/info/exclude` entries and, when separately approved, empty repo-local
+hook shells; `--refresh --migrate-records-dir` moves legacy records. Analysis sets live under
 `analyses/<short-id>/`; the main model stays in its natural owner.
 
 ## Deterministic checks and the opt-in hook

@@ -68,8 +68,8 @@ class CodexHookTrustTests(unittest.TestCase):
         self.addCleanup(self.directory.cleanup)
         self.root = Path(self.directory.name)
         self.repo = self.root / "repo"
-        (self.repo / "docs/scientific").mkdir(parents=True)
-        (self.repo / "docs/scientific/CONTEXT.md").write_text("# Scientific context\n\nrepository role: analysis\n")
+        (self.repo / "docs/pse").mkdir(parents=True)
+        (self.repo / "docs/pse/CONTEXT.md").write_text("# Scientific context\n\nrepository role: analysis\n")
         (self.repo / ".codex").mkdir()
         (self.repo / ".codex/hooks.json").write_text(json.dumps(
             {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "other hook"}]}]}}))

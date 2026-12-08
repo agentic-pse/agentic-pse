@@ -59,10 +59,12 @@ contents, and its effort evidence under
 
 ## Pre-Build review
 
-Invoke `pse:review` for an independent design-readiness checkpoint against the
-proposed plan. Review owns the readiness criteria and returns **Ready**,
+Under `gated` [workflow rigor](../../references/workflow/operating-model.md#workflow-rigor)
+or when the user requests it, invoke `pse:review` for an independent
+design-readiness checkpoint against the proposed plan; under `advisory`,
+continue to Build once the user accepts the plan. Review owns the readiness criteria and returns **Ready**,
 **Revise**, or **Block**. Design resolves required findings and records one
-concise disposition; only **Ready** permits Build. Reuse still-valid evidence
+concise disposition; when the checkpoint runs, only **Ready** permits Build. Reuse still-valid evidence
 and refresh only conclusions affected by a material correction.
 
 Activate [github-and-git](../../references/workflow/github-and-git.md) for plan

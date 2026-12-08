@@ -13,7 +13,7 @@ EXAMPLE = Path(__file__).resolve().parents[1] / "examples/eos-derivative-kernel"
 
 class EosDerivativeKernelExampleTest(unittest.TestCase):
     def test_tool_role_context_and_example_falsifiers_pass(self) -> None:
-        context = (EXAMPLE / "docs/scientific/CONTEXT.md").read_text(encoding="utf-8")
+        context = (EXAMPLE / "docs/pse/CONTEXT.md").read_text(encoding="utf-8")
         self.assertIn("repository role: tool", context)
         self.assertIn("## Package scope and public interface", context)
         self.assertIn("## Verification tiers and work-count gates", context)

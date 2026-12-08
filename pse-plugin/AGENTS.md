@@ -9,7 +9,7 @@ name is Agentic PSE.
 - Use scientific language: questions, equations, methods, reference cases, numerical behavior, uncertainty, evidence, interpretation, and claims.
 - Reject generic coverage targets and helper-by-helper test expansion. Tests protect front-door behavior, scientific doctrine, installation, and destructive-operation safeguards.
 - Keep the issue tracker and live Git state authoritative. Do not create a lifecycle database.
-- Standalone issues are normal. Every open issue belongs to one milestone under the shared milestone convention, reconciled by Setup; labels, Projects, issue relationships, and Actions remain optional repository context.
+- Keep the plugin about scientific and engineering work. Do not prescribe issue-tracker project management (milestones, labels, boards) or agent-harness control.
 - Match validation to the requested scope and honor explicit test waivers; report checks not run. Model-backed workflow and routing evaluation lives in a separate private evaluation harness and is never part of plugin validation.
 - Identify delivered plugin content by source commit and payload hash, not release numbers. No version bump, release tag, or benchmark score is required for merge. Verify installation when deployment is requested.
 - Keep tracked content fit for a public repository: no local home paths, credentials, private repository names, private benchmark material, or unpublished project data. Generalize field examples before committing them.

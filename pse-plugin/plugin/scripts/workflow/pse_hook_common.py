@@ -6,8 +6,11 @@ import re
 from typing import TypedDict
 
 
-CONTEXT = Path("docs/scientific/CONTEXT.md")
-ROLE_VALUES = {"analysis", "tool"}
+CONTEXT = Path("docs/pse/CONTEXT.md")
+LEGACY_CONTEXT = Path("docs/scientific/CONTEXT.md")
+CONTEXT_PATHS = (CONTEXT, LEGACY_CONTEXT)  # canonical first; repositories set up before the rename keep working
+RECORDS, LEGACY_RECORDS = CONTEXT.parent, LEGACY_CONTEXT.parent
+ROLE_VALUES = {"analysis", "tool", "hybrid"}
 ROLE_DECLARATION = re.compile(r"(?im)^[ \t]*repository[ \t]+role[ \t]*:[ \t]*([^\r\n]*?)[ \t]*$")
 LEGACY_DECLARATION = re.compile(r"(?im)^[ \t]*default[ \t]+deliverable[ \t]*:[ \t]*([^\r\n]*?)[ \t]*$")
 DECLARATION_LINE = re.compile(
@@ -34,6 +37,20 @@ def repository_role(context: Path) -> str | None:
     return role_state(context.read_text(encoding="utf-8"))["role"]
 
 
+def find_records_dir(root: Path) -> Path:
+    """The repository-relative records directory: `docs/pse`, else a legacy `docs/scientific`, else `docs/pse`."""
+    for context in CONTEXT_PATHS:
+        if (root / context).is_file():
+            return context.parent
+    return next((records for records in (RECORDS, LEGACY_RECORDS) if (root / records).is_dir()), RECORDS)
+
+
+def context_root(context: Path) -> Path:
+    """The project root owning a context file found by `nearest_context`."""
+    match = next((item for item in CONTEXT_PATHS if context.as_posix().endswith("/" + item.as_posix())), CONTEXT)
+    return context.parents[len(match.parts) - 1]
+
+
 def nearest_context(start: Path, boundary: Path) -> Path | None:
     """Return the nearest PSE context at or above start, stopping at boundary."""
     start = start.resolve()
@@ -43,12 +60,57 @@ def nearest_context(start: Path, boundary: Path) -> Path | None:
     except ValueError:
         return None
     for directory in (start, *start.parents):
-        candidate = directory / CONTEXT
-        if candidate.is_file():
-            return candidate
+        for context in CONTEXT_PATHS:
+            if (directory / context).is_file():
+                return directory / context
         if directory == boundary:
             break
     return None
+
+
+def declaration_pattern(key: str) -> re.Pattern:
+    """One whole `<key>: <value>` line, its value in group 1."""
+    words = r"[ \t]+".join(map(re.escape, key.split()))
+    return re.compile(r"(?im)^[ \t]*" + words + r"[ \t]*:[ \t]*([^\r\n]*?)[ \t]*(?:\r?\n|\Z)")
+
+
+def declared_value(text: str, key: str) -> str | None:
+    """The value of the last `<key>: <value>` line in CONTEXT.md, or None when undeclared."""
+    values = [value.strip().strip("`") for value in declaration_pattern(key).findall(text)]
+    return values[-1].casefold() if values and values[-1] else None
+
+
+def split_csv(value: str | None) -> list[str]:
+    return [item.strip() for item in (value or "").split(",") if item.strip()]
+
+
+class Settings(TypedDict):
+    packs: list[str] | None
+    include_skills: list[str]
+    exclude_skills: list[str]
+    workflow_rigor: str | None
+    prose_gate: str
+
+
+RIGOR_VALUES = ("advisory", "gated")
+PROSE_GATE_VALUES = ("off", "advisory", "block")
+
+
+def project_settings(text: str) -> Settings:
+    """Optional CONTEXT.md settings; every undeclared value keeps the pre-pack behavior of earlier repositories."""
+    packs = declared_value(text, "pse packs")
+    include, exclude = split_csv(declared_value(text, "pse include skills")), split_csv(declared_value(text, "pse exclude skills"))
+    packs = split_csv(packs) if packs is not None else None
+    rigor = declared_value(text, "workflow rigor")
+    gate = declared_value(text, "prose gate")
+    if rigor is not None and rigor not in RIGOR_VALUES:
+        raise ValueError(f"workflow rigor must be one of: {', '.join(RIGOR_VALUES)}")
+    if gate is not None and gate not in PROSE_GATE_VALUES:
+        raise ValueError(f"prose gate must be one of: {', '.join(PROSE_GATE_VALUES)}")
+    # Prose blocks by default only where writing skills are on, which includes every undeclared repository.
+    gate = gate or ("block" if "write" in resolve_pack_skills(packs, include, exclude) else "off")
+    return {"packs": packs, "include_skills": include, "exclude_skills": exclude,
+            "workflow_rigor": rigor, "prose_gate": gate}
 
 
 AGENT_ROLE_DECLARATION = re.compile(r"(?im)^[ \t]*agent[ \t]+role[ \t]*:[ \t]*([^\r\n]*?)[ \t]*$")
@@ -82,7 +144,8 @@ def agent_role(context: Path) -> str | None:
 BLOCK_BEGIN, BLOCK_END = "<!-- PSE:BEGIN PROTOCOL -->", "<!-- PSE:END PROTOCOL -->"
 # CSE is the plugin's former name; its blocks are replaced in place.
 BLOCK_MARKER = re.compile(r"<!-- (PSE|CSE):(BEGIN|END) PROTOCOL -->")
-ADOPTION_POINTER = "Use the source/data adoption recorded in `docs/scientific/CONTEXT.md`."
+ADOPTION_POINTER = "Use the source/data adoption recorded in `{records}/CONTEXT.md`."
+ADOPTION_POINTERS = {ADOPTION_POINTER.format(records=records.as_posix()) for records in (RECORDS, LEGACY_RECORDS)}
 ADOPTION_DECL = re.compile(r"(?mi)^source/data adoption:[ \t]*(none|zotero|project-data)[ \t]*$")
 
 
@@ -97,45 +160,70 @@ def load_packs() -> dict:
     return json.loads(workflow_asset("packs.json", "").read_text(encoding="utf-8"))
 
 
-def resolve_pack_skills(packs: list[str] | None = None) -> set[str]:
-    """Skills enabled by the named packs plus the always-on packs; None enables every pack."""
+def resolve_pack_skills(packs: list[str] | None = None, include: list[str] | tuple = (),
+                        exclude: list[str] | tuple = ()) -> set[str]:
+    """Skills enabled by the named packs plus the always-on packs, then the per-skill overrides.
+
+    None enables every pack except auto-suggested ones, which a repository turns on only by naming them.
+    """
     manifest = load_packs()["packs"]
     if unknown := set(packs or ()) - set(manifest):
         raise ValueError(f"unknown PSE pack: {', '.join(sorted(unknown))}")
-    return {skill for name, pack in manifest.items()
-            if packs is None or name in packs or pack["default"] == "always" for skill in pack["skills"]}
+    every = {skill for pack in manifest.values() for skill in pack["skills"]}
+    if unknown := (set(include) | set(exclude)) - every:
+        raise ValueError(f"unknown PSE skill: {', '.join(sorted(unknown))}")
+    enabled = {skill for name, pack in manifest.items()
+               if (packs is None and pack["default"] != "auto") or name in (packs or ()) or pack["default"] == "always"
+               for skill in pack["skills"]}
+    return (enabled | set(include)) - set(exclude)
 
 
-def scope_lines(text: str, packs: list[str] | None) -> str:
-    """Replace each line naming a disabled skill with the partial lines still valid for it, if any."""
-    if packs is None:
+def scope_lines(text: str, packs: list[str] | None, include: list[str] | tuple = (),
+                exclude: list[str] | tuple = (), *, route_orphans: bool = False) -> str:
+    """Replace each line naming a disabled skill with the partial lines still valid for it, if any.
+
+    With route_orphans, a skill enabled on its own outside every partial line gets a one-line route.
+    """
+    enabled, manifest = resolve_pack_skills(packs, include, exclude), load_packs()
+    disabled = {skill for pack in manifest["packs"].values() for skill in pack["skills"]} - enabled
+    if not disabled:
         return text
-    enabled, partial = resolve_pack_skills(packs), load_packs()["partial_lines"]
     lines = []
     for line in text.split("\n"):
         named = set(re.findall(r"pse:([a-z][a-z-]*)", line))
-        if named <= enabled:
+        if not named & disabled:
             lines.append(line)
         else:
-            lines.extend(item["text"] for item in partial if set(item["skills"]) <= named & enabled)
+            kept = [item for item in manifest["partial_lines"] if set(item["skills"]) <= named & enabled]
+            lines.extend(item["text"] for item in kept)
+            covered = {skill for item in kept for skill in item["skills"]}
+            lines.extend(f"pse:{skill} — enabled individually; its skill description says when to use it."
+                         for skill in sorted(named & enabled - covered) if route_orphans)
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines))
 
 
-def render_skill_routing(packs: list[str] | None = None) -> str:
+def render_skill_routing(packs: list[str] | None = None, include: list[str] | tuple = (),
+                         exclude: list[str] | tuple = ()) -> str:
     routing = workflow_asset("skill-routing.txt").read_text(encoding="utf-8")
     routes = "\n".join(line.strip() for line in routing.splitlines() if line.strip())
-    return "\n".join(f"- {line}" for line in scope_lines(routes, packs).split("\n"))
+    return "\n".join(f"- {line}" for line in scope_lines(routes, packs, include, exclude, route_orphans=True).split("\n"))
 
 
-def render_protocol(repository_role_value: str, agent_role_value: str, responsibilities: str = "",
-                    source_data_adoption: str | None = None, packs: list[str] | None = None) -> str:
+def render_protocol(repository_role_value: str, agent_role_value: str | None, responsibilities: str = "",
+                    source_data_adoption: str | None = None, packs: list[str] | None = None,
+                    include_skills: list[str] | tuple = (), exclude_skills: list[str] | tuple = (),
+                    records: str = RECORDS.as_posix()) -> str:
     # Scope the template before inserting the repository's own text, which is never filtered.
-    text = scope_lines(workflow_asset("protocol.md").read_text(encoding="utf-8").strip(), packs)
-    text = text.replace("{agent_role}", agent_role_value).replace("{repository_role}", repository_role_value)
-    text = text.replace("{skill_routing}", render_skill_routing(packs))
+    text = scope_lines(workflow_asset("protocol.md").read_text(encoding="utf-8").strip(), packs,
+                       include_skills, exclude_skills)
+    if not agent_role_value:
+        text = re.sub(r"(?m)^\*\*Agent role:\*\*[^\n]*\n", "", text)
+    text = text.replace("{agent_role}", agent_role_value or "").replace("{repository_role}", repository_role_value)
+    text = text.replace("{records}", records)
+    text = text.replace("{skill_routing}", render_skill_routing(packs, include_skills, exclude_skills))
     text = (text.replace("{responsibilities}", responsibilities.strip())
             if responsibilities.strip() else text.replace("{responsibilities}\n\n", ""))
-    pointer = ADOPTION_POINTER if source_data_adoption not in {None, "none"} else ""
+    pointer = ADOPTION_POINTER.format(records=records) if source_data_adoption not in {None, "none"} else ""
     text = text.replace("{source_data_adoption}", pointer) if pointer else text.replace("\n{source_data_adoption}\n", "")
     return f"{BLOCK_BEGIN}\n{text}\n{BLOCK_END}"
 
@@ -152,7 +240,7 @@ def managed_block(text: str) -> tuple[str | None, str]:
 
 def block_adoption(block: str, context_text: str = "") -> str | None:
     """An existing block keeps its own source/data pointer; CONTEXT.md names the adoption it points to."""
-    if ADOPTION_POINTER not in block.splitlines():
+    if not ADOPTION_POINTERS & set(block.splitlines()):
         return None
     declared = {value.casefold() for value in ADOPTION_DECL.findall(context_text)} - {"none"}
     # A pointer with no single declared adoption keeps the legacy Zotero reading.
@@ -172,7 +260,7 @@ def glossary_paths(root: Path) -> list[Path]:
             if not path.resolve().is_relative_to(root):
                 raise ValueError(f"glossary path escapes the repository: {link}")
             if not path.is_file():
-                continue  # Matt creates each vocabulary file lazily.
+                continue
             if path not in paths:
                 paths.append(path)
     return paths

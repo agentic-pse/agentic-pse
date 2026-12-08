@@ -105,7 +105,7 @@ print("F8")
             paths = [root / name for name in ('one.md', 'two.md', 'plot.py')]
             for path in paths:
                 path.write_text('ax.set(title="F2 F4-0 issue #13 docs/file.py")' if path.suffix == '.py' else 'F2 F4-0 issue #13 docs/file.py')
-            style = root / 'docs/scientific/writing/STYLE.md'
+            style = root / 'docs/pse/writing/STYLE.md'
             style.parent.mkdir(parents=True)
             style.write_text('''## One
 Sources: one.md; plot.py
