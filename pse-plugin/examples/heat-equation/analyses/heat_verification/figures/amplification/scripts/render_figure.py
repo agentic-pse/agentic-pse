@@ -16,7 +16,6 @@ plt.rcParams.update(
         "pdf.fonttype": 42,
         "axes.spines.top": False,
         "axes.spines.right": False,
-        "svg.hashsalt": "pse-heat-equation-example",
     }
 )
 fig, ax = plt.subplots(figsize=(6.4, 4.2), constrained_layout=True)
@@ -36,10 +35,9 @@ ax.axvline(0.5, color="#009E73", linewidth=1.2, linestyle="-.", label=r"$r=0.5$"
 ax.set(title=style["title"], xlabel=style["xlabel"], ylabel=style["ylabel"], ylim=(-3.2, 1.2))
 ax.grid(True, color="#d9d9d9", linewidth=0.7)
 ax.legend(frameon=False, ncol=2)
-for suffix, options in (
-    ("svg", {"metadata": {"Date": None}}),
-    ("png", {"dpi": 200, "metadata": {"Software": "pse-heat-equation-example"}}),
-    ("pdf", {"metadata": {"CreationDate": None, "ModDate": None}}),
-):
-    fig.savefig(OUTPUT / f"amplification.{suffix}", bbox_inches="tight", **options)
+fig.savefig(
+    OUTPUT / "amplification.pdf",
+    bbox_inches="tight",
+    metadata={"CreationDate": None, "ModDate": None},
+)
 plt.close(fig)

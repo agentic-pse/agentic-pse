@@ -50,9 +50,8 @@ its skills as `pse:<skill>` for Claude Code, Codex, Antigravity, and any agent o
   product specification changes the selection between two flash pressures.
   [Flash pressure selection](https://github.com/tannerpolley/agentic-pse/tree/main/pse-plugin/examples/flash-pressure-selection)
 
-Additional numerical-verification and LaTeX/Quarto typesetting references live
-under `pse-plugin/examples/` (`heat-equation` and
-`quarto-chemical-engineering-showcase`).
+An additional numerical-verification and manuscript example lives under
+`pse-plugin/examples/heat-equation`.
 
 ## Install
 

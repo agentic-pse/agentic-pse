@@ -6,7 +6,7 @@ and rendering scripts, exact plotted-data tables, and retained final figures. Re
 
 The current study is [heat_verification](heat_verification/README.md). Its
 figure-owned directories contain source scripts, editable plotting metadata,
-CSV outputs, and same-stem SVG, PNG, and PDF figures. Generation computes the
+CSV outputs, and same-stem PDF figures. Generation computes the
 scientific values. Rendering reads those retained values and never reruns the
 solvers.
 

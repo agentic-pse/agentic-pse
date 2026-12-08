@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from urllib.parse import unquote
 import unittest
 
 import yaml
@@ -18,6 +19,26 @@ SKILLS = {
     "review", "write", "prose", "audit", "zotero", "data", "digitize",
     "plot", "tikz", "flowsheet", "latex", "quarto", "beamer",
 }
+MARKDOWN_LINK = re.compile(r"\[[^\]\n]*\]\(<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\)")
+FENCE = re.compile(r"(?ms)^(```|~~~).*?^\1")
+
+
+def markdown_links(text: str) -> list[str]:
+    """Relative link targets outside code, so literal syntax such as `[text](target)` is ignored."""
+    prose = re.sub(r"`[^`\n]*`", "", FENCE.sub("", text))
+    return [target for target in MARKDOWN_LINK.findall(prose) if not re.match(r"[a-z][a-z0-9+.-]*:", target)]
+
+
+def heading_anchors(path: Path) -> set[str]:
+    """GitHub heading slugs, with -1, -2 suffixes for repeats, plus explicit HTML anchors."""
+    text = FENCE.sub("", path.read_text(encoding="utf-8"))
+    anchors = set(re.findall(r'<a\s+(?:id|name)="([^"]+)"', text))
+    repeats: dict[str, int] = {}
+    for heading in re.findall(r"(?m)^#{1,6}\s+(.+?)\s*#*\s*$", text):
+        slug = re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
+        anchors.add(f"{slug}-{repeats[slug]}" if slug in repeats else slug)
+        repeats[slug] = repeats.get(slug, 0) + 1
+    return anchors
 
 
 class PluginBehaviorTests(unittest.TestCase):
@@ -384,6 +405,49 @@ One | Two | Three | Four | Five
             self.assertIn(f"(../hosts/{host})", workflow)
         for host in ("antigravity.md", "claude.md", "codex.md"):
             self.assertIn("(stop-hooks.md)", (PLUGIN / "references/hosts" / host).read_text())
+
+    def test_every_pse_skill_reference_names_a_shipped_skill(self):
+        # Tests are excluded: they build stale names on purpose.
+        sources = [ROOT.parent / "README.md", ROOT / "README.md", ROOT / "AGENTS.md",
+                   *(path for base in (PLUGIN, ROOT / "docs", ROOT / "examples") for path in base.rglob("*")
+                     if path.is_file() and path.suffix in {".md", ".py", ".sh", ".json", ".yaml", ".yml", ".tex", ".typ", ".txt"})]
+        unknown = sorted(
+            f"{path.relative_to(ROOT.parent)}: pse:{name}"
+            for path in sources
+            for name in re.findall(r"(?<![\w/.-])pse:([a-z][a-z0-9_-]*)", path.read_text(encoding="utf-8", errors="replace"))
+            if name not in SKILLS
+        )
+        self.assertEqual([], unknown)
+
+    def test_skill_and_reference_links_resolve_and_every_reference_is_linked(self):
+        references = PLUGIN / "references"
+        checked = [*(PLUGIN / "skills").rglob("*.md"), *references.rglob("*.md"), PLUGIN / "README.md", PLUGIN / "BANNED.md"]
+        linkers = [*checked, ROOT / "README.md", ROOT / "AGENTS.md", ROOT.parent / "README.md"]
+        inbound = {path.resolve(): 0 for path in references.rglob("*") if path.is_file()}
+        broken = []
+        for source in linkers:
+            for target in markdown_links(source.read_text(encoding="utf-8")):
+                relative, _, anchor = unquote(target).partition("#")
+                destination = (source.parent / relative).resolve() if relative else source.resolve()
+                if destination != source.resolve() and destination in inbound:
+                    inbound[destination] += 1
+                if source not in checked:
+                    continue
+                label = f"{source.relative_to(ROOT)} -> {target}"
+                if not destination.exists():
+                    broken.append(f"{label}: missing file")
+                elif anchor and destination.suffix == ".md" and anchor not in heading_anchors(destination):
+                    broken.append(f"{label}: missing anchor")
+        self.assertEqual([], broken)
+        self.assertEqual([], sorted(str(path.relative_to(PLUGIN.resolve())) for path, count in inbound.items() if not count))
+
+    def test_link_helpers_ignore_code_and_number_repeated_headings(self):
+        text = "See `[text](target)` and\n```\n[a](b.md)\n```\n[real](x.md#y) and [web](https://example.org)."
+        self.assertEqual(["x.md#y"], markdown_links(text))
+        with tempfile.TemporaryDirectory() as directory:
+            page = Path(directory) / "page.md"
+            page.write_text("# Fit, then *check*\n## Notes\n## Notes\n```\n# not a heading\n```\n", encoding="utf-8")
+            self.assertEqual({"fit-then-check", "notes", "notes-1"}, heading_anchors(page))
 
     def test_active_payload_has_no_retired_namespaces_or_guards(self):
         text = "\n".join(path.read_text(errors="replace") for path in PLUGIN.rglob("*") if path.is_file()).casefold()

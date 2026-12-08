@@ -91,9 +91,10 @@ high-frequency component can alternate in sign.
 
 The public methods and oracles live in
 \texttt{src/heat\_verification/model.py}. The compact test matrix in
-\path{tests/test_scientific_behavior.py} protects the reference case,
-discrete-mode reproduction, exact boundaries, FTCS rejection, the stability
-versus monotonicity distinction, and entry into the second-order combined
-refinement regime.
+\path{pse-plugin/tests/test_heat_equation_example.py} protects discrete-mode
+reproduction, exact boundaries, FTCS rejection, the stability versus
+monotonicity distinction, the combined and isolated-temporal refinement
+orders, and agreement between the retained refinement table and a fresh
+calculation.
 
 \end{document}

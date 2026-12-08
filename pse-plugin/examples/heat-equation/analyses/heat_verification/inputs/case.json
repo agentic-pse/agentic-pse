@@ -19,17 +19,16 @@
     }
   },
   "commands": {
-    "generate": "uv run python analyses/heat_verification/scripts/generate_all.py",
-    "render": "uv run python analyses/heat_verification/scripts/render_all.py",
-    "validate": "uv run python analyses/heat_verification/scripts/validate_results.py"
+    "generate": "python analyses/heat_verification/scripts/generate_all.py",
+    "render": "python analyses/heat_verification/scripts/render_all.py",
+    "validate": "python analyses/heat_verification/scripts/validate_results.py"
   },
-  "measured_full_seconds": 15,
   "tracked_results": [
     "figures/solution_overlay/output/solution_overlay.csv",
     "figures/refinement/output/refinement.csv",
     "figures/amplification/output/amplification.csv",
-    "figures/solution_overlay/output/solution_overlay.svg",
-    "figures/refinement/output/refinement.svg",
-    "figures/amplification/output/amplification.svg"
+    "figures/solution_overlay/output/solution_overlay.pdf",
+    "figures/refinement/output/refinement.pdf",
+    "figures/amplification/output/amplification.pdf"
   ]
 }

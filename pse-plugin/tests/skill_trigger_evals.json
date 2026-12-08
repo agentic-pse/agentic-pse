@@ -38,6 +38,10 @@
         {
           "prompt": "Compile the journal article LaTeX PDF and fix the overfull hbox warnings in section 3.",
           "expected_skill": "latex"
+        },
+        {
+          "prompt": "Render this Quarto .qmd source to HTML and PDF views without rerunning the model.",
+          "expected_skill": "quarto"
         }
       ]
     },
@@ -51,6 +55,10 @@
         {
           "prompt": "Plan this study: define the thermodynamic model equations, correctness checks, and claim limits before coding.",
           "expected_skill": "design"
+        },
+        {
+          "prompt": "Why does my Newton solver diverge with NaNs after the first iteration? Reproduce the failure and probe it.",
+          "expected_skill": "diagnose"
         }
       ]
     },
@@ -64,6 +72,10 @@
         {
           "prompt": "Extract data points from this scanned XY figure image into a CSV table.",
           "expected_skill": "digitize"
+        },
+        {
+          "prompt": "Find the paper for this activity-coefficient correlation and check whether the equation is valid here.",
+          "expected_skill": "research"
         }
       ]
     },
@@ -90,6 +102,10 @@
         {
           "prompt": "Run the accepted sensitivity sweep and report what these results show for residuals and uncertainty.",
           "expected_skill": "analyze"
+        },
+        {
+          "prompt": "Implement the accepted Peng-Robinson flash model from the design handoff in Python code.",
+          "expected_skill": "build"
         }
       ]
     },
@@ -142,6 +158,10 @@
         {
           "prompt": "Draw a process flowsheet schematic of the distillation and recycle loop in Typst.",
           "expected_skill": "flowsheet"
+        },
+        {
+          "prompt": "Make a pgfplots figure of the retained conversion table inside the LaTeX manuscript.",
+          "expected_skill": "tikz"
         }
       ]
     },
@@ -172,6 +192,10 @@
         {
           "prompt": "Compile our standalone raw LaTeX manuscript .tex file into a paper PDF and fix overfull boxes.",
           "expected_skill": "latex"
+        },
+        {
+          "prompt": "Revise the Beamer slide deck and fix the overflowing frame in the conference talk.",
+          "expected_skill": "beamer"
         }
       ]
     },
@@ -185,6 +209,10 @@
         {
           "prompt": "Sync the Zotero bibliography, add this paper to our Zotero library, and OCR the PDF into Markdown.",
           "expected_skill": "zotero"
+        },
+        {
+          "prompt": "Where did this solubility table come from? Check this dataset's units and trace its lineage.",
+          "expected_skill": "data"
         }
       ]
     },
@@ -226,6 +254,10 @@
         {
           "prompt": "Draw a full process flowsheet diagram of the chemical plant using Typst and CeTZ process-symbols.",
           "expected_skill": "flowsheet"
+        },
+        {
+          "prompt": "Plot this CSV of measured conversion versus temperature as a Python Matplotlib figure.",
+          "expected_skill": "plot"
         }
       ]
     },

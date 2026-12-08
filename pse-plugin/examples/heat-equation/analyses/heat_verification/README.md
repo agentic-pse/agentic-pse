@@ -13,16 +13,17 @@ heat equation:
 
 All inputs and outputs are dimensionless. The generated CSV tables are the
 retained numerical record. Rendering reads those tables and does not rerun the
-solvers. Figures are emitted as SVG, PNG, and PDF. `inputs/case.json` retains
+solvers. Figures are emitted as PDF. `inputs/case.json` retains
 the reviewed calculation conditions, source identifiers, commands, and result
 paths with provenance.
 
-Run from the repository root:
+Run from the example root with NumPy, SciPy, pandas, Matplotlib, and PyYAML
+installed:
 
 ```bash
-uv run python analyses/heat_verification/scripts/generate_all.py
-uv run python analyses/heat_verification/scripts/render_all.py
-uv run python analyses/heat_verification/scripts/validate_results.py
+python analyses/heat_verification/scripts/generate_all.py
+python analyses/heat_verification/scripts/render_all.py
+python analyses/heat_verification/scripts/validate_results.py
 ```
 
 The combined refinement uses interval counts 10, 20, 40, 80, and 160 with

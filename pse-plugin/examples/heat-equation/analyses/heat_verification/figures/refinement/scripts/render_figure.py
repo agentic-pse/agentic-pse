@@ -16,7 +16,6 @@ plt.rcParams.update(
         "pdf.fonttype": 42,
         "axes.spines.top": False,
         "axes.spines.right": False,
-        "svg.hashsalt": "pse-heat-equation-example",
     }
 )
 fig, axes = plt.subplots(1, 2, figsize=(10.0, 4.2), constrained_layout=True)
@@ -37,10 +36,9 @@ for ax, study, x_column, x_label in (
 axes[0].set_title(style["combined_title"])
 axes[1].set_title(style["temporal_title"])
 fig.suptitle(style["title"])
-for suffix, options in (
-    ("svg", {"metadata": {"Date": None}}),
-    ("png", {"dpi": 200, "metadata": {"Software": "pse-heat-equation-example"}}),
-    ("pdf", {"metadata": {"CreationDate": None, "ModDate": None}}),
-):
-    fig.savefig(OUTPUT / f"refinement.{suffix}", bbox_inches="tight", **options)
+fig.savefig(
+    OUTPUT / "refinement.pdf",
+    bbox_inches="tight",
+    metadata={"CreationDate": None, "ModDate": None},
+)
 plt.close(fig)

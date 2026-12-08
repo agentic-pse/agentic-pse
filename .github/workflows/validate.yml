@@ -30,6 +30,16 @@ jobs:
       - name: Install validation dependencies
         run: python -m pip install --upgrade pip uv -r pse-plugin/requirements-validation.txt
 
+      - name: Install optional rendering and digitizing tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            texlive-latex-base texlive-pictures fonts-lmodern poppler-utils mupdf-tools
+          python -m pip install matplotlib opencv-python-headless
+          # The process-symbols build installs its pinned, digest-checked Typst; build in a copy.
+          cp -r pse-plugin/plugin/assets/visualize/process-symbols "$RUNNER_TEMP/process-symbols"
+          cd "$RUNNER_TEMP/process-symbols" && bash scripts/build.sh gallery.typ
+
       - name: Check public hygiene
         run: .github/check-public-hygiene.sh
 
@@ -42,6 +52,10 @@ jobs:
       - name: Run isolated installation tests
         working-directory: pse-plugin
         run: python -m unittest discover -s tests/integration -p 'test_installation.py' -v
+
+      - name: Run rendering checks
+        working-directory: pse-plugin
+        run: python -m unittest discover -s tests/integration -p 'test_rendering.py' -v
 
   zotero:
     runs-on: ubuntu-latest
