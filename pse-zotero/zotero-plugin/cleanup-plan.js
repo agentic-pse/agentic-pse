@@ -28,7 +28,7 @@
     ["Workflow — To Read", "status:to-read"],
     ["Workflow — Reading", "status:reading"],
     ["Workflow — Reviewed", "status:reviewed"],
-    ["Workflow — Key Papers", "priority:key"]
+    ["Priority — Key", "priority:key"]
   ];
 
   function asNumber(value) {

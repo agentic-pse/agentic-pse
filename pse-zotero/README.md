@@ -140,7 +140,7 @@ checkout, review `corpus-migrate --json`, then use `corpus-migrate --apply
 use the operation-specific `readiness` object instead of treating that flag as
 proof that every layer is usable. Its keys are `configuration`,
 `zotero_local_api`, `better_bibtex`, `retained_corpus`, `project_views`,
-`data`, `bibliography_export`, and `mathpix`. Each entry reports
+`project_libraries`, `data`, `bibliography_export`, and `mathpix`. Each entry reports
 `supported`, `configured`, `readable`, `live_available`, `ready`, and a
 concrete `reason`. The top-level `configured_paths`, `observed_live_checks`,
 `unverified_active_host`, and `identity` fields keep configured paths, live
@@ -324,7 +324,7 @@ writes.
 From this directory:
 
 ```bash
-python -m zotero_companion audit --json
+uv run pse-zotero audit --json
 ```
 
 The audit reports Zotero item/collection/tag counts and Markdown attachment
@@ -416,22 +416,20 @@ The first full-text evidence candidate is the active corpus's
 `wiki/papers/Figiel2025.md`.
 Its main article and supporting information already had companion Markdown
 attachments in Zotero, which are used directly by the repo evidence bundle.
-For future PDFs without companions, use the repository-local Mathpix workflow:
+For future PDFs without companions, preview the conversion of one confirmed
+Zotero PDF child, then apply the reviewed plan:
 
 ```bash
-python scripts/convert_with_mpx.py \
-  "/absolute/path/to/paper.pdf" \
-  --out "wiki/evidence/YEENX35P/paper.md" \
-  --format md \
-  --confirmed-no-companion
+uv run pse-zotero mathpix-convert PARENT_KEY PDF_KEY --json
+uv run pse-zotero mathpix-convert PARENT_KEY PDF_KEY --apply --json
 ```
 
 Read [.agents/skills/mathpix/SKILL.md](.agents/skills/mathpix/SKILL.md) before
 converting another scientific PDF. First inspect the Zotero parent's children
 and reuse any existing `.md`/`.mmd` attachment; an existing companion is
 authoritative and is copied exactly. Routine PDF conversion is forbidden. The
-wrapper requires the explicit no-companion confirmation and refuses OCR
-API-key billing.
+command requires recorded library consent, honors the deny lists, refuses a
+parent with a Markdown child, and refuses OCR API-key billing.
 
 For agents, `wiki-context` is the main retrieval seam. It returns project
 orientation, ranked source records, atomic claims, linked evidence files,

@@ -1,10 +1,14 @@
 import json
 import os
+import subprocess
+from pathlib import Path
 from urllib.parse import urlsplit
 
 import pytest
 
 from zotero_companion.writer import (
+    MANUAL_TAG_MAPPINGS,
+    WORKFLOW_SEARCHES,
     KeyFileError,
     WriterHTTPError,
     ZoteroLocalAPIWriter,
@@ -238,6 +242,17 @@ def test_search_plan_lists_only_missing_workflow_searches():
         "operator": "is",
         "value": "status:reading",
     }
+
+
+def test_addon_plan_matches_writer_searches_and_tag_mappings():
+    plan_js = Path(__file__).parents[1] / "zotero-plugin/cleanup-plan.js"
+    script = "process.stdout.write(JSON.stringify(require(process.argv[1])))"
+    addon = json.loads(
+        subprocess.check_output(["node", "-e", script, str(plan_js)], encoding="utf-8")
+    )
+
+    assert addon["WORKFLOW_SEARCHES"] == [list(pair) for pair in WORKFLOW_SEARCHES]
+    assert addon["MANUAL_TAG_MAPPINGS"] == [list(pair) for pair in MANUAL_TAG_MAPPINGS]
 
 
 def test_search_apply_uses_library_version_precondition(tmp_path):

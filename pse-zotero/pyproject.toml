@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,6 +7,8 @@ name = "pse-zotero"
 version = "1.0.0"
 description = "Source-linked research synthesis and scientific data companion for Zotero"
 requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = [
     "duckdb>=1.4,<2",
     "linkml>=1.9,<2",
