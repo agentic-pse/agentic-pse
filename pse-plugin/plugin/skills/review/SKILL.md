@@ -30,8 +30,10 @@ For tutorials and executable notebooks, activate
 [tutorials-and-notebooks](../../references/visualize/tutorials-and-notebooks.md).
 
 Review is independent of the two execution phases and occurs at two moments.
-Use a fresh reviewer for design readiness before Build and a separate fresh
-reviewer for delivered acceptance. Neither reviewer authored the material it
+Use a fresh reviewer for design readiness before Build, when
+[workflow rigor](../../references/workflow/operating-model.md#workflow-rigor)
+is `gated` or the user requests it, and a separate fresh reviewer for
+delivered acceptance. Neither reviewer authored the material it
 checks. Follow the [manuscript structure review](../../references/workflow/manuscript-review.md#manuscript-structure-review)
 where it specifies independent review jobs. Who reviews, and with
 which tools, is the user's choice.

@@ -57,6 +57,46 @@ jobs:
         working-directory: pse-plugin
         run: python -m unittest discover -s tests/integration -p 'test_rendering.py' -v
 
+  windows-validate:
+    runs-on: windows-latest
+    steps:
+      # Byte-for-byte fixtures and digests expect the committed LF line endings.
+      - name: Keep LF line endings
+        run: git config --global core.autocrlf false
+
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Report readiness
+        run: python pse-plugin/plugin/scripts/workflow/check_readiness.py --json
+
+      - name: Check the figure builder starts
+        run: python pse-plugin/plugin/assets/visualize/process-symbols/scripts/build.py --help
+
+      - name: Install flat packs and check readiness from the install
+        run: |
+          $ErrorActionPreference = "Stop"
+          $target = "$env:RUNNER_TEMP\pse-flat"
+          python install.py --layout flat --packs core,idaes --target $target
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($path in "pse-idaes\SKILL.md", "pse-shared") {
+            if (-not (Test-Path "$target\$path")) { throw "missing from flat install: $path" }
+          }
+          if (Test-Path "$target\pse-shared\assets\visualize\process-symbols") { throw "process-symbols installed without flowsheet" }
+          python "$target\pse-shared\scripts\workflow\check_readiness.py" --json
+
+      - name: Detect repository facts
+        run: python pse-plugin/plugin/scripts/workflow/setup_scientific_project.py --detect --repo .
+
+      - name: Run cross-platform tests
+        working-directory: pse-plugin
+        run: python -m unittest tests/test_readiness.py tests/test_packs.py tests/test_upstream_preflight.py tests/test_verify_citations.py tests/test_check_dataset.py tests/test_install_script.py -v
+
   zotero:
     runs-on: ubuntu-latest
     steps:

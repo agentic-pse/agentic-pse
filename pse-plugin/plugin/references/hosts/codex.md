@@ -85,6 +85,25 @@ copy. Both modes report the source commit and payload hash for content
 identity. They are not the ordinary offline source check and do not install
 hooks automatically.
 
+### Flat skills without the plugin
+
+To install only chosen feature packs, copy flat skills into the Codex user
+skills folder with the root `install.py` (any OS, Python 3.11+ standard
+library only; on native Windows run `py install.py`):
+
+```bash
+python3 install.py --layout flat --target ~/.codex/skills --packs core,study
+```
+
+Skills then appear as `pse-<skill>` (invoke `$pse-setup`) beside shared
+guidance in `pse-shared/`; each `agents/openai.yaml` prompt is rewritten to the
+same name. Rerun with other `--packs`, `--include-skills`, or
+`--exclude-skills` to add or remove skills; only folders recorded in the
+`pse-shared/.pse-install-manifest.json` are removed. The [generic host reference](generic.md#flat-layout-with-feature-packs)
+lists every option. Use either `pse@pse` or a flat install, not both. A flat
+install is not refreshed by `sync-live.sh`; rerun `install.py` after updating
+the checkout.
+
 ## Opt-in hooks and diagnostics
 
 Install, diagnose, and observe the hook as the shared

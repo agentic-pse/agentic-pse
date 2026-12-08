@@ -90,6 +90,25 @@ root, is a native metadata check;
 version or author warnings do not authorize adding release numbers to the PSE
 manifests.
 
+### Flat skills without the plugin
+
+To install only chosen feature packs, copy flat skills into a Claude Code
+skills folder with the root `install.py` (any OS, Python 3.11+ standard
+library only; on native Windows run `py install.py`):
+
+```bash
+python3 install.py --layout flat --target ~/.claude/skills --packs core,figures
+python3 install.py --layout flat --target <project>/.claude/skills --packs all
+```
+
+Skills then appear as `pse-<skill>` (invoke `/pse-setup`) beside shared
+guidance in `pse-shared/`. Rerun with other `--packs`, `--include-skills`, or
+`--exclude-skills` to add or remove skills; only folders recorded in the
+`pse-shared/.pse-install-manifest.json` are removed. The [generic host reference](generic.md#flat-layout-with-feature-packs)
+lists every option. Use either the plugin or a flat install, not both, or each
+skill is listed twice. A flat install is not refreshed by `sync-live.sh`; rerun
+`install.py` after updating the checkout.
+
 ## Opt-in hooks and diagnostics
 
 Install, diagnose, and observe the hook as the shared

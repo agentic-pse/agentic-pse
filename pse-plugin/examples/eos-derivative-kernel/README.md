@@ -23,7 +23,7 @@ compressibility, residual-energy, and fugacity-coefficient evaluator.
 ## Tool-role workflow
 
 1. **`pse:setup`** confirms `repository role: tool` and scaffolds the
-   package-focused [scientific context](docs/scientific/CONTEXT.md).
+   package-focused [scientific context](docs/pse/CONTEXT.md).
 2. **`pse:design` (Capability shape)** defines the governing Peng–Robinson
    equations, physical scaling tolerances, derivative falsifiers, boundary
    refusals, and deterministic work-count ceilings.

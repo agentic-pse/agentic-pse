@@ -19,7 +19,7 @@ BEGIN = "<!-- PSE:BEGIN PROTOCOL -->"
 END = "<!-- PSE:END PROTOCOL -->"
 ROLE = "chemical engineer and computational thermodynamics researcher"
 DUTIES = "Own the ePC-SAFT parameter decisions and their numerical evidence."
-LEGACY_POINTER = "Use the installed PSE skills and read docs/scientific/README.md before route selection."
+LEGACY_POINTER = "Use the installed PSE skills and read docs/pse/README.md before route selection."
 AGENT_ROLE = "chemical engineer and heat-transfer modeling researcher"
 
 
@@ -33,7 +33,7 @@ def load_module(name: str, path: Path):
 
 setup = load_module("setup_scientific_project", SCRIPT)
 
-ADOPTION_POINTER = "Use the source/data adoption recorded in `docs/scientific/CONTEXT.md`."
+ADOPTION_POINTER = "Use the source/data adoption recorded in `docs/pse/CONTEXT.md`."
 ROUTES = "\n".join(
     f"- {line.strip()}"
     for line in (ROOT / "plugin/assets/workflow/skill-routing.txt").read_text(encoding="utf-8").splitlines()
@@ -53,7 +53,7 @@ and numerical evidence before changing a calculation. Reuse accepted decisions.
 Use the installed PSE skills: before doing a stage's work, invoke its skill
 (Claude Code: the Skill tool; Codex: open its SKILL.md). A delegated task routes
 by its role, and a request that names `pse:<skill>` uses that skill. Read
-`docs/scientific/README.md` and the sections of `docs/scientific/CONTEXT.md`
+`docs/pse/README.md` and the sections of `docs/pse/CONTEXT.md`
 the task needs before selecting the evidence-justified route.
 
 {ROUTES}
@@ -81,7 +81,7 @@ class SetupReconciliationTests(unittest.TestCase):
         return (self.repo / "AGENTS.md").read_text(encoding="utf-8")
 
     def context(self) -> str:
-        return (self.repo / "docs/scientific/CONTEXT.md").read_text(encoding="utf-8")
+        return (self.repo / "docs/pse/CONTEXT.md").read_text(encoding="utf-8")
 
     def block(self, text: str) -> str:
         self.assertEqual(text.count(BEGIN), 1)
@@ -99,7 +99,7 @@ class SetupReconciliationTests(unittest.TestCase):
             f"# My project\n\nKeep the custom build notes.\n\n{LEGACY_POINTER}\n\nKeep this project-specific note.\n",
             encoding="utf-8",
         )
-        scientific = self.repo / "docs/scientific"
+        scientific = self.repo / "docs/pse"
         scientific.mkdir(parents=True)
         (scientific / "README.md").write_text("# Scientific project records\n", encoding="utf-8")
         (scientific / "CONTEXT.md").write_text(
@@ -118,17 +118,19 @@ class SetupReconciliationTests(unittest.TestCase):
         preview = run("--repo", str(self.repo), "--reconcile", "--role", "tool",
                       "--optional", "formulation,writing", cwd=self.repo)
         self.assertEqual(0, preview.returncode, preview.stderr)
-        self.assertIn("docs/scientific/CONTEXT.md", preview.stdout)
-        self.assertIn("docs/scientific/README.md", preview.stdout)
-        self.assertIn("docs/scientific/formulation.md", preview.stdout)
+        self.assertIn("docs/pse/CONTEXT.md", preview.stdout)
+        self.assertIn("docs/pse/README.md", preview.stdout)
+        self.assertIn("docs/pse/formulation.md", preview.stdout)
         self.assertIn("No files were written by this preview.", preview.stdout)
         self.assertFalse((self.repo / "AGENTS.md").exists())
-        self.assertFalse((self.repo / "docs/scientific/CONTEXT.md").exists())
+        self.assertFalse((self.repo / "docs/pse/CONTEXT.md").exists())
 
-        missing_agent = self.approve(role="tool")
-        self.assertEqual(1, missing_agent.returncode)
-        self.assertIn("agent role is required", missing_agent.stderr)
-        self.assertFalse((self.repo / "AGENTS.md").exists())
+        # The agent role is optional; its unfilled template stub is dropped rather than left for review.
+        no_agent = self.approve(role="tool")
+        self.assertEqual(0, no_agent.returncode, no_agent.stderr)
+        self.assertNotIn("**Agent role:**", self.agents())
+        self.assertNotIn("Setup records one `agent role:", self.context())
+        self.assertIn("workflow rigor: advisory", self.context())
 
         applied = self.approve("--agent-role", ROLE, "--responsibilities", DUTIES,
                                "--optional", "formulation,writing", role="tool")
@@ -153,20 +155,20 @@ class SetupReconciliationTests(unittest.TestCase):
         ):
             self.assertIn(heading, self.context())
         self.assertNotIn("## Question and intended use", self.context())
-        readme = (self.repo / "docs/scientific/README.md").read_text(encoding="utf-8")
+        readme = (self.repo / "docs/pse/README.md").read_text(encoding="utf-8")
         self.assertIn("Research before Design or Build", readme)
         self.assertIn("Diagnose first", readme)
-        self.assertTrue((self.repo / "docs/scientific/formulation.md").is_file())
-        self.assertTrue((self.repo / "docs/scientific/writing/STYLE.md").is_file())
+        self.assertTrue((self.repo / "docs/pse/formulation.md").is_file())
+        self.assertTrue((self.repo / "docs/pse/writing/STYLE.md").is_file())
         self.assertEqual(0, self.check().returncode)
 
         # Existing optional files and unrelated host configs are never overwritten.
-        (self.repo / "docs/scientific/formulation.md").write_text("# Custom formulation\n")
+        (self.repo / "docs/pse/formulation.md").write_text("# Custom formulation\n")
         before = (text, self.context())
         again = self.approve("--optional", "formulation,writing", role="tool")
         self.assertEqual(0, again.returncode, again.stderr)
         self.assertEqual((self.agents(), self.context()), before)
-        self.assertEqual("# Custom formulation\n", (self.repo / "docs/scientific/formulation.md").read_text())
+        self.assertEqual("# Custom formulation\n", (self.repo / "docs/pse/formulation.md").read_text())
         for config in configs:
             self.assertEqual("unrelated configuration; Setup must not parse or change it", config.read_text())
 
@@ -179,7 +181,7 @@ class SetupReconciliationTests(unittest.TestCase):
         self.assertEqual(2, no_mode.returncode)
 
         self.approve("--agent-role", AGENT_ROLE, role="tool")
-        context = self.repo / "docs/scientific/CONTEXT.md"
+        context = self.repo / "docs/pse/CONTEXT.md"
         for ambiguous in (
             "# Scientific context\nrepository role: report\n",
             "# Scientific context\nrepository role: analysis\nrepository role: tool\n",
@@ -203,8 +205,8 @@ class SetupReconciliationTests(unittest.TestCase):
                     target.write_text("# External\n", encoding="utf-8")
                     (escaped / "docs").symlink_to(ext_dir, target_is_directory=True)
                 else:
-                    (escaped / "docs/scientific").mkdir(parents=True)
-                    (escaped / "docs/scientific/CONTEXT.md").symlink_to(external)
+                    (escaped / "docs/pse").mkdir(parents=True)
+                    (escaped / "docs/pse/CONTEXT.md").symlink_to(external)
                     target = external
                 plan = setup.plan_reconciliation(escaped, "tool")
                 with self.assertRaises(setup.SetupError):
@@ -214,12 +216,12 @@ class SetupReconciliationTests(unittest.TestCase):
 
     def test_previews_and_reconciles_custom_agents_and_status_only(self):
         agents = self.repo / "AGENTS.md"
-        agents.write_text("# Repository\n\nKeep this guidance.\n\nUse PSE and read docs/scientific/CONTEXT.md.\n")
+        agents.write_text("# Repository\n\nKeep this guidance.\n\nUse PSE and read docs/pse/CONTEXT.md.\n")
         before = agents.read_text()
         report = setup.routing_report(self.repo, "analysis", AGENT_ROLE)
         self.assertEqual("insert", report["action"])
-        self.assertNotIn("Use PSE and read docs/scientific/CONTEXT.md.", report["proposed"])
-        self.assertIn("docs/scientific/README.md", report["proposed"])
+        self.assertNotIn("Use PSE and read docs/pse/CONTEXT.md.", report["proposed"])
+        self.assertIn("docs/pse/README.md", report["proposed"])
         self.assertIn("Keep this guidance.", report["proposed"])
 
         check = self.check()
@@ -238,7 +240,7 @@ class SetupReconciliationTests(unittest.TestCase):
         self.assertEqual(2, bad_status.returncode)
 
         agents.write_text(
-            "# Repository\n\nUse PSE and read docs/scientific/CONTEXT.md. "
+            "# Repository\n\nUse PSE and read docs/pse/CONTEXT.md. "
             "Keep the laboratory safety instructions in this paragraph.\n"
         )
         mixed = setup.routing_report(self.repo, "analysis", AGENT_ROLE)
@@ -278,7 +280,7 @@ class SetupReconciliationTests(unittest.TestCase):
             "|---|---|---|---|---|---|\n"
             "| heat token | flux | Prefer the scientific name. | manuscripts/* | heat token identifier | user correction |\n"
         )
-        (self.repo / "docs/scientific/CONTEXT.md").write_text(self.context() + prose_section, encoding="utf-8")
+        (self.repo / "docs/pse/CONTEXT.md").write_text(self.context() + prose_section, encoding="utf-8")
 
         plan = setup.plan_reconciliation(self.repo, "analysis")
         self.assertEqual({"GLOSSARY.md", "src/data/GLOSSARY.md"}, set(plan["glossaries"]))
@@ -366,7 +368,7 @@ class SetupReconciliationTests(unittest.TestCase):
             "\n## Source/data adoption\n\nsource/data adoption: zotero\n"
             f"\n## Agent role\n\nagent role: {ROLE}\n\n{DUTIES}\n"
         )
-        (self.repo / "docs/scientific/CONTEXT.md").write_text(context, encoding="utf-8")
+        (self.repo / "docs/pse/CONTEXT.md").write_text(context, encoding="utf-8")
         block = f"{BEGIN}\n{PRE_FEATURE_PROTOCOL}\n{END}"
         (self.repo / "AGENTS.md").write_text(f"# My project\n\n{block}\n", encoding="utf-8")
         check = self.check()
@@ -388,11 +390,6 @@ class SetupReconciliationTests(unittest.TestCase):
         check = self.check()
         self.assertEqual(1, check.returncode)
         self.assertIn("Managed PSE Protocol block: missing; agent role: missing", check.stdout)
-
-        refused = self.approve()
-        self.assertEqual(1, refused.returncode)
-        self.assertIn("agent role is required", refused.stderr)
-        self.assertIn(LEGACY_POINTER, self.agents())
 
         applied = self.approve("--agent-role", ROLE)
         self.assertEqual(0, applied.returncode, applied.stderr)
@@ -454,7 +451,7 @@ class SetupReconciliationTests(unittest.TestCase):
                 "--source-data-adoption", "none", cwd=analysis_repo,
             )
             self.assertEqual(0, analysis_run.returncode, analysis_run.stderr)
-            analysis_ctx = (analysis_repo / "docs/scientific/CONTEXT.md").read_text(encoding="utf-8")
+            analysis_ctx = (analysis_repo / "docs/pse/CONTEXT.md").read_text(encoding="utf-8")
             self.assertIn("repository role: analysis", analysis_ctx)
             self.assertIn("## Question and intended use", analysis_ctx)
             self.assertNotIn("## Package scope and public interface", analysis_ctx)
@@ -463,7 +460,7 @@ class SetupReconciliationTests(unittest.TestCase):
             # Planning without --role then approving as tool still scaffolds the tool template.
             plan = setup.plan_reconciliation(tool_repo)
             setup.apply_reconciliation(tool_repo, plan, "tool", ROLE, DUTIES, "project-data")
-            tool_ctx = (tool_repo / "docs/scientific/CONTEXT.md").read_text(encoding="utf-8")
+            tool_ctx = (tool_repo / "docs/pse/CONTEXT.md").read_text(encoding="utf-8")
             self.assertIn("repository role: tool", tool_ctx)
             self.assertIn("## Package scope and public interface", tool_ctx)
             self.assertIn("## Equations and derivative invariants", tool_ctx)
@@ -500,11 +497,11 @@ class SetupReconciliationTests(unittest.TestCase):
             self.context()
             + "\n## Glossary\n\n| Term | Meaning | Source |\n| --- | --- | --- |\n|  |  |  |\n"
             + "\n## Optional Snakemake adoption\n\nsnakemake adoption: deferred\n"
-            + "\n## Retained source records\n\n### docs/scientific/CONTEXT.md\n\n# Scientific context\n\nPrior retained notes.\n"
+            + "\n## Retained source records\n\n### docs/pse/CONTEXT.md\n\n# Scientific context\n\nPrior retained notes.\n"
         )
-        (self.repo / "docs/scientific/CONTEXT.md").write_text(context_text, encoding="utf-8")
+        (self.repo / "docs/pse/CONTEXT.md").write_text(context_text, encoding="utf-8")
         # Historical ADR that must never be modified.
-        adr = self.repo / "docs/scientific/decisions/0001-record.md"
+        adr = self.repo / "docs/pse/decisions/0001-record.md"
         adr.parent.mkdir(parents=True, exist_ok=True)
         adr_text = "# ADR 0001\n\nHistorical decision.\n"
         adr.write_text(adr_text, encoding="utf-8")
@@ -598,13 +595,13 @@ class SetupReconciliationTests(unittest.TestCase):
     def test_refresh_approve_refuses_dirty_tracked_tree_unless_allow_dirty(self):
         self._seed_drifted_git_repo()
         # Dirty a tracked file without committing it.
-        (self.repo / "docs/scientific/README.md").write_text("# Modified tracked file\n", encoding="utf-8")
+        (self.repo / "docs/pse/README.md").write_text("# Modified tracked file\n", encoding="utf-8")
         agents_before = self.agents()
 
         # Read-only preview works on dirty repo and reports dirty_tracked_files.
         preview = run("--repo", str(self.repo), "--refresh", "--json", cwd=self.repo)
         self.assertEqual(0, preview.returncode, preview.stderr)
-        self.assertEqual(["docs/scientific/README.md"], json.loads(preview.stdout)["dirty_tracked_files"])
+        self.assertEqual(["docs/pse/README.md"], json.loads(preview.stdout)["dirty_tracked_files"])
 
         # Apply without --allow-dirty refuses (exit 1) and does not mutate AGENTS.md.
         refused = run("--repo", str(self.repo), "--refresh", "--approve", cwd=self.repo)
@@ -620,7 +617,7 @@ class SetupReconciliationTests(unittest.TestCase):
 
     def test_refresh_approve_applies_safe_fixes_and_prunes_only_empty_hook_shells(self):
         context_before, claude_settings_before = self._seed_drifted_git_repo()
-        adr_path = self.repo / "docs/scientific/decisions/0001-record.md"
+        adr_path = self.repo / "docs/pse/decisions/0001-record.md"
         adr_before = adr_path.read_text(encoding="utf-8")
 
         # 1. Apply without --prune-empty-hooks: updates AGENTS.md and cleans .git/info/exclude, keeps hook shells & user prose.
@@ -674,20 +671,20 @@ class SetupReconciliationTests(unittest.TestCase):
 
     def test_refresh_reports_missing_core_readme_and_keeps_routing_satisfied_false(self):
         self._seed_drifted_git_repo()
-        (self.repo / "docs/scientific/README.md").unlink()
+        (self.repo / "docs/pse/README.md").unlink()
         self._git_commit_all("remove core readme")
 
         preview = run("--repo", str(self.repo), "--refresh", cwd=self.repo)
         self.assertEqual(0, preview.returncode, preview.stderr)
-        self.assertIn("missing core record: docs/scientific/README.md", preview.stdout)
+        self.assertIn("missing core record: docs/pse/README.md", preview.stdout)
         self.assertIn("Scaffold missing core scientific record(s)", preview.stdout)
 
         applied = run("--repo", str(self.repo), "--refresh", "--approve", "--json", cwd=self.repo)
         self.assertEqual(0, applied.returncode, applied.stderr)
         payload = json.loads(applied.stdout)
         self.assertFalse(payload["routing_satisfied"])
-        self.assertFalse(payload["after"]["agents_protocol"]["targets"]["docs/scientific/README.md"])
-        self.assertIn("docs/scientific/README.md", "\n".join(payload["next_steps"]))
+        self.assertFalse(payload["after"]["agents_protocol"]["targets"]["docs/pse/README.md"])
+        self.assertIn("docs/pse/README.md", "\n".join(payload["next_steps"]))
 
     def test_refresh_recreating_missing_agents_block_preserves_persisted_source_adoption(self):
         self.assertEqual(
@@ -696,7 +693,7 @@ class SetupReconciliationTests(unittest.TestCase):
         )
         # Remove the managed block, leaving only a legacy pointer paragraph while CONTEXT.md keeps zotero adoption.
         (self.repo / "AGENTS.md").write_text(
-            "# Project\n\nUse the installed PSE skills and read docs/scientific/CONTEXT.md.\n",
+            "# Project\n\nUse the installed PSE skills and read docs/pse/CONTEXT.md.\n",
             encoding="utf-8",
         )
         subprocess.run(["git", "init", "-q"], cwd=self.repo, check=True)
@@ -708,7 +705,7 @@ class SetupReconciliationTests(unittest.TestCase):
         self.assertEqual(0, applied.returncode, applied.stderr)
         payload = json.loads(applied.stdout)
         self.assertTrue(payload["routing_satisfied"])
-        self.assertIn("Use the source/data adoption recorded in `docs/scientific/CONTEXT.md`.", self.agents())
+        self.assertIn("Use the source/data adoption recorded in `docs/pse/CONTEXT.md`.", self.agents())
         self.assertEqual(0, self.check().returncode)
 
     def test_refresh_strips_retired_execution_mode_and_delegation_boilerplate(self):
@@ -836,13 +833,13 @@ class SetupReconciliationTests(unittest.TestCase):
         for _ in range(2):  # a rerun adds no duplicate exclude entries
             applied = self.approve("--fork-local", "--agent-role", ROLE)
             self.assertEqual(0, applied.returncode, applied.stderr)
-        self.assertTrue((self.repo / "docs/scientific/CONTEXT.md").is_file())
+        self.assertTrue((self.repo / "docs/pse/CONTEXT.md").is_file())
         self.assertIn(BEGIN, self.agents())
         self.assertEqual("", self._git("status", "--porcelain", "--untracked-files=all"))
         self.assertEqual(tracked, self._git("ls-files"))
         self.assertEqual("Upstream maintainer notes.\n", (self.repo / "CLAUDE.md").read_text(encoding="utf-8"))
         exclude = (self.repo / ".git/info/exclude").read_text(encoding="utf-8").splitlines()
-        for entry in ("/AGENTS.md", "/docs/scientific", "/.claude/settings.json"):
+        for entry in ("/AGENTS.md", "/docs/pse", "/.claude/settings.json"):
             self.assertEqual(1, exclude.count(entry), entry)
         self.assertNotIn("/CLAUDE.md", exclude)  # tracked upstream: excluding it would hide nothing
         refresh = run("--repo", str(self.repo), "--refresh", cwd=self.repo)
@@ -868,6 +865,256 @@ class SetupReconciliationTests(unittest.TestCase):
         self.assertEqual("project-data", block_adoption(block, self.context()))
         self.assertIsNone(block_adoption(block.replace(ADOPTION_POINTER, ""), self.context()))
         self.assertEqual(0, self.check().returncode)
+
+
+    def legacy_configured_repository(self) -> None:
+        """A repository configured before the rename: docs/scientific/, no PSE settings, tracked."""
+        from pse_hook_common import render_protocol
+
+        self._init_git_repo()
+        records = self.repo / "docs/scientific"
+        records.mkdir(parents=True)
+        (records / "README.md").write_text("# Scientific project records\n", encoding="utf-8")
+        (records / "CONTEXT.md").write_text(
+            f"# Scientific context\n\nrepository role: analysis\n\n## Agent role\n\nagent role: {ROLE}\n\n{DUTIES}\n\n"
+            "## Question and intended use\n\nCooling rate.\n", encoding="utf-8")
+        block = render_protocol("analysis", ROLE, DUTIES, records="docs/scientific")
+        (self.repo / "AGENTS.md").write_text(f"# Project\n\n{block}\n", encoding="utf-8")
+        (self.repo / "CLAUDE.md").write_text("@AGENTS.md\n", encoding="utf-8")
+        (self.repo / "NOTES.md").write_text("See docs/scientific/CONTEXT.md for the question.\n", encoding="utf-8")
+        self._git_commit_all("configured before the rename")
+
+    def test_legacy_records_directory_passes_routing_and_refresh_without_drift(self):
+        self.legacy_configured_repository()
+        self.assertEqual(0, self.check().returncode, self.check().stdout)
+        report = json.loads(run("--repo", str(self.repo), "--refresh", "--json", cwd=self.repo).stdout)
+        self.assertFalse(report["has_drift"], report)
+        self.assertEqual("docs/scientific", report["records_dir"])
+        self.assertEqual("ready", report["records_migration"]["status"])
+        self.assertTrue(any("--migrate-records-dir" in step for step in report["next_steps"]))
+        self.assertFalse((self.repo / "docs/pse").exists())
+        # Reconcile keeps writing to the legacy directory rather than splitting the records.
+        applied = self.approve("--packs", "core,study")
+        self.assertEqual(0, applied.returncode, applied.stderr)
+        self.assertFalse((self.repo / "docs/pse").exists())
+        self.assertIn("pse packs: core,study", (self.repo / "docs/scientific/CONTEXT.md").read_text())
+
+    def test_migrate_records_dir_previews_then_moves_tracked_and_untracked_records(self):
+        self.legacy_configured_repository()
+        (self.repo / "docs/scientific/scratch.md").write_text("Untracked note.\n", encoding="utf-8")
+        before = self._git("status", "--porcelain")
+        preview = run("--repo", str(self.repo), "--refresh", "--migrate-records-dir", cwd=self.repo)
+        self.assertEqual(0, preview.returncode, preview.stderr)
+        self.assertIn("No files were written by this preview.", preview.stdout)
+        self.assertIn("NOTES.md", preview.stdout)
+        self.assertEqual(before, self._git("status", "--porcelain"))
+        self.assertFalse((self.repo / "docs/pse").exists())
+
+        applied = run("--repo", str(self.repo), "--refresh", "--migrate-records-dir", "--approve", "--json", cwd=self.repo)
+        self.assertEqual(0, applied.returncode, applied.stderr)
+        result = json.loads(applied.stdout)
+        self.assertTrue(result["applied"])
+        self.assertFalse((self.repo / "docs/scientific").exists())
+        self.assertEqual("Untracked note.\n", (self.repo / "docs/pse/scratch.md").read_text())
+        status = self._git("status", "--porcelain")
+        self.assertIn("R  docs/scientific/CONTEXT.md -> docs/pse/CONTEXT.md", status)
+        self.assertIn("?? docs/pse/scratch.md", status)
+        self.assertIn("`docs/pse/CONTEXT.md`", self.agents())
+        self.assertNotIn("docs/scientific", self.agents())
+        self.assertEqual(["NOTES.md"], result["mentions"])  # user prose is listed, never rewritten
+        self.assertIn("docs/scientific/CONTEXT.md", (self.repo / "NOTES.md").read_text())
+        self.assertEqual(0, self.check().returncode)
+
+    def test_migrate_records_dir_in_a_local_footprint_updates_the_exclude_entry(self):
+        self._init_git_repo()
+        (self.repo / "README.md").write_text("# Upstream library\n", encoding="utf-8")
+        self._git_commit_all("upstream")
+        (self.repo / "docs/scientific").mkdir(parents=True)
+        self.assertEqual(0, self.approve("--footprint", "local").returncode)
+        exclude = self.repo / ".git/info/exclude"
+        self.assertIn("/docs/scientific", exclude.read_text().splitlines())
+        applied = run("--repo", str(self.repo), "--refresh", "--migrate-records-dir", "--approve", cwd=self.repo)
+        self.assertEqual(0, applied.returncode, applied.stderr)
+        lines = exclude.read_text().splitlines()
+        self.assertIn("/docs/pse", lines)
+        self.assertNotIn("/docs/scientific", lines)
+        self.assertTrue((self.repo / "docs/pse/CONTEXT.md").is_file())
+        self.assertEqual("", self._git("status", "--porcelain", "--untracked-files=all"))
+
+    def test_migrate_records_dir_reports_split_brain_and_changes_nothing(self):
+        self.legacy_configured_repository()
+        (self.repo / "docs/pse").mkdir()
+        (self.repo / "docs/pse/README.md").write_text("# New\n", encoding="utf-8")
+        result = run("--repo", str(self.repo), "--refresh", "--migrate-records-dir", "--approve", cwd=self.repo)
+        self.assertEqual(1, result.returncode)
+        self.assertIn("split-brain", result.stdout)
+        self.assertTrue((self.repo / "docs/scientific/CONTEXT.md").is_file())
+        self.assertEqual("# New\n", (self.repo / "docs/pse/README.md").read_text())
+
+    def detect(self, home: Path) -> dict:
+        result = subprocess.run([sys.executable, str(SCRIPT), "--repo", str(self.repo), "--detect"], cwd=self.repo,
+                                text=True, capture_output=True, check=False, env={**os.environ, "HOME": str(home)})
+        self.assertEqual(0, result.returncode, result.stderr)
+        return json.loads(result.stdout)
+
+    def test_detect_recommends_skills_only_for_an_upstream_ecosystem_repository(self):
+        home = Path(self.tmp.name + "-home")
+        self.addCleanup(shutil.rmtree, home, True)
+        (home / ".claude/skills/prommis-flowsheet").mkdir(parents=True)
+        self._init_git_repo()
+        self._git("remote", "add", "origin", "https://github.com/IDAES/idaes-pse.git")
+        (self.repo / ".github").mkdir()
+        (self.repo / ".github/PULL_REQUEST_TEMPLATE.md").write_text(
+            "## Checklist\n\n- [ ] I disclosed any use of LLMs or generative AI tools.\n", encoding="utf-8")
+        (self.repo / "pyproject.toml").write_text(
+            '[project]\nname = "idaes-pse"\ndependencies = ["pyomo>=6.7", "numpy"]\n', encoding="utf-8")
+        self._git_commit_all("upstream")
+        facts = self.detect(home)
+        self.assertEqual("skills-only", facts["recommended_footprint"])
+        self.assertEqual(["core", "idaes"], facts["recommended_packs"])
+        self.assertEqual(["IDAES"], facts["ecosystem_orgs"])
+        self.assertTrue(facts["pr_template_llm_disclosure"])
+        self.assertEqual(["idaes", "pyomo"], facts["python_stack"])
+        self.assertEqual(["prommis-flowsheet"], facts["prommis_skills"])
+        self.assertFalse(facts["tracks_agents_md"])
+        self.assertEqual(sys.platform, facts["os"])
+
+        exclude = self.repo / ".git/info/exclude"
+        before = (self._git("status", "--porcelain", "--untracked-files=all"), exclude.read_bytes())
+        applied = self.approve("--footprint", "skills-only")
+        self.assertEqual(0, applied.returncode, applied.stderr)
+        self.assertIn("skills-only", applied.stdout)
+        self.assertEqual(before, (self._git("status", "--porcelain", "--untracked-files=all"), exclude.read_bytes()))
+        self.assertFalse((self.repo / "docs").exists())
+
+    def test_detect_recommends_committed_records_for_a_standalone_repository(self):
+        self._init_git_repo()
+        (self.repo / "paper.tex").write_text("\\documentclass{article}\n", encoding="utf-8")
+        facts = self.detect(Path(self.tmp.name))
+        self.assertEqual("committed", facts["recommended_footprint"])
+        self.assertEqual(["core", "writing"], facts["recommended_packs"])
+        self.assertTrue(facts["latex"])
+
+    def test_switching_footprint_to_skills_only_never_deletes_records(self):
+        self.assertEqual(0, self.approve("--agent-role", ROLE).returncode)
+        before = {path: path.read_bytes() for path in self.repo.rglob("*") if path.is_file()}
+        switched = self.approve("--footprint", "skills-only")
+        self.assertEqual(0, switched.returncode, switched.stderr)
+        self.assertIn("existing records under docs/pse/ are kept", switched.stdout)
+        self.assertEqual(before, {path: path.read_bytes() for path in self.repo.rglob("*") if path.is_file()})
+
+    def test_pack_scoping_and_skill_overrides_render_without_false_drift(self):
+        from pse_hook_common import resolve_pack_skills
+
+        applied = self.approve("--packs", "core,study", "--include-skills", "plot", "--exclude-skills", "audit")
+        self.assertEqual(0, applied.returncode, applied.stderr)
+        context = self.context()
+        for line in ("pse packs: core,study", "pse include skills: plot", "pse exclude skills: audit"):
+            self.assertIn(line, context)
+        block = self.block(self.agents())
+        named = set(__import__("re").findall(r"pse:([a-z][a-z-]*)", block))
+        self.assertEqual(resolve_pack_skills(["core", "study"], ["plot"], ["audit"]), named)
+        self.assertEqual(0, self.check().returncode)
+        report = json.loads(run("--repo", str(self.repo), "--refresh", "--json", cwd=self.repo).stdout)
+        self.assertFalse(report["agents_protocol"]["drift"], report["agents_protocol"])
+        # Removing the line returns to every pack.
+        self.assertEqual(0, self.approve("--packs", "", "--include-skills", "", "--exclude-skills", "").returncode)
+        self.assertNotIn("pse packs:", self.context())
+        self.assertIn("pse:audit", self.agents())
+        refused = self.approve("--packs", "core,figure")
+        self.assertEqual(1, refused.returncode)
+        self.assertIn("unknown PSE pack: figure", refused.stderr)
+
+    def test_hybrid_role_rigor_and_prose_gate_settings_are_recorded(self):
+        applied = self.approve("--workflow-rigor", "gated", "--prose-gate", "advisory", role="hybrid")
+        self.assertEqual(0, applied.returncode, applied.stderr)
+        context = self.context()
+        self.assertIn("repository role: hybrid", context)
+        self.assertEqual(1, context.count("workflow rigor:"))
+        self.assertIn("## PSE settings\n\nworkflow rigor: gated\nprose gate: advisory\n", context)
+        self.assertIn("**Repository role:** hybrid.", self.agents())
+        self.assertNotIn("**Agent role:**", self.agents())
+        self.assertEqual(0, self.check().returncode)
+        # A later pass that omits the settings keeps them.
+        self.assertEqual(0, self.approve(role="hybrid").returncode)
+        self.assertEqual(context, self.context())
+
+    def test_instruction_targets_write_thin_pointers_and_preserve_existing_guidance(self):
+        (self.repo / "GEMINI.md").write_text("# Gemini\n\nKeep this.\n", encoding="utf-8")
+        for _ in range(2):  # a rerun adds no second pointer
+            applied = self.approve("--instruction-targets", "claude,copilot,cursor,gemini")
+            self.assertEqual(0, applied.returncode, applied.stderr)
+        self.assertEqual("@AGENTS.md\n", (self.repo / "CLAUDE.md").read_text())
+        gemini = (self.repo / "GEMINI.md").read_text()
+        self.assertTrue(gemini.startswith("# Gemini\n\nKeep this.\n\n"))
+        self.assertEqual(1, gemini.count("AGENTS.md"))
+        for path in (".github/copilot-instructions.md", ".cursor/rules/pse.mdc"):
+            self.assertIn("root `AGENTS.md`", (self.repo / path).read_text())
+        self.assertIn("alwaysApply: true", (self.repo / ".cursor/rules/pse.mdc").read_text())
+        self.assertIn(BEGIN, self.agents())
+
+    def test_instruction_target_none_writes_records_only(self):
+        applied = self.approve("--instruction-targets", "none")
+        self.assertEqual(0, applied.returncode, applied.stderr)
+        self.assertFalse((self.repo / "AGENTS.md").exists())
+        self.assertTrue((self.repo / "docs/pse/CONTEXT.md").is_file())
+        self.assertEqual(1, self.approve("--instruction-targets", "none,claude").returncode)
+
+    def test_recorded_instruction_target_none_is_not_drift_until_retracted(self):
+        gate = load_module("pse_test_gate", ROOT / "plugin/scripts/workflow/pse-test-gate.py")
+        context = self.repo / "docs/pse/CONTEXT.md"
+        for footprint in ("committed", "local"):
+            with self.subTest(footprint=footprint):
+                shutil.rmtree(self.repo)
+                self.repo.mkdir()
+                subprocess.run(["git", "init", "-q"], cwd=self.repo, check=True)
+                applied = self.approve("--footprint", footprint, "--instruction-targets", "none")
+                self.assertEqual(0, applied.returncode, applied.stderr)
+                self.assertIn("## PSE settings", self.context())
+                self.assertIn("\ninstruction targets: none\n", self.context())
+                # A later pass that omits the choice keeps it.
+                self.assertEqual(0, self.approve("--footprint", footprint).returncode)
+                self.assertFalse((self.repo / "AGENTS.md").exists())
+                routed = self.check()
+                self.assertEqual(0, routed.returncode, routed.stdout + routed.stderr)
+                report = setup.refresh_report(self.repo)
+                self.assertEqual("opted-out", report["agents_protocol"]["block"])
+                self.assertFalse(report["agents_protocol"]["drift"])
+                self.assertFalse(report["claude_md"]["drift"])
+                setup.apply_refresh(self.repo, allow_dirty=True)
+                self.assertFalse((self.repo / "AGENTS.md").exists())
+                self.assertEqual([], gate.setup_drift(self.repo, context))
+
+        self.assertEqual(0, self.approve("--instruction-targets", "agents").returncode)
+        self.assertNotIn("instruction targets", self.context())
+        self.block(self.agents())
+        (self.repo / "AGENTS.md").unlink()
+        self.assertEqual(1, self.check().returncode)
+        self.assertTrue(gate.setup_drift(self.repo, context))
+
+    def test_local_footprint_excludes_every_instruction_target_and_refuses_tracked_ones(self):
+        self._init_git_repo()
+        (self.repo / "README.md").write_text("# Upstream library\n", encoding="utf-8")
+        self._git_commit_all("upstream")
+        applied = self.approve("--footprint", "local", "--instruction-targets", "claude,copilot,cursor,gemini")
+        self.assertEqual(0, applied.returncode, applied.stderr)
+        self.assertEqual("", self._git("status", "--porcelain", "--untracked-files=all"))
+        exclude = (self.repo / ".git/info/exclude").read_text().splitlines()
+        for entry in ("/AGENTS.md", "/CLAUDE.md", "/GEMINI.md", "/.github/copilot-instructions.md",
+                      "/.cursor/rules/pse.mdc", "/docs/pse"):
+            self.assertIn(entry, exclude)
+
+        other = Path(self.tmp.name) / "tracked-gemini"
+        other.mkdir()
+        self.repo = other
+        self._init_git_repo()
+        (other / "GEMINI.md").write_text("# Upstream Gemini notes\n", encoding="utf-8")
+        self._git_commit_all("upstream")
+        refused = self.approve("--footprint", "local", "--instruction-targets", "gemini")
+        self.assertEqual(1, refused.returncode)
+        self.assertIn("will not modify tracked upstream files: GEMINI.md", refused.stderr)
+        self.assertEqual("# Upstream Gemini notes\n", (other / "GEMINI.md").read_text())
+        self.assertFalse((other / "docs").exists())
 
 
 class UserAgentsFilesTests(unittest.TestCase):

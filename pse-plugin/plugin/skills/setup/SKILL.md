@@ -21,39 +21,44 @@ silently install them.
 
 For record ownership, load [scientific-projects](../../references/workflow/scientific-projects.md);
 for analysis sets, load [analysis-sets](../../references/workflow/analysis-sets.md).
+For existing records, reconciliation, vocabulary, footprints, pack changes,
+records migration, or requested hooks, load
+[Setup maintenance](../../references/workflow/setup-maintenance.md) only for the
+applicable work; it owns preview, approval, and preservation rules.
 
-1. Inspect repository guidance, Git state, scientific records, vocabulary,
-   inputs, analyses, documents, and available commands. Recommend `analysis`
-   (a repository answering a scientific question) or `tool` (reusable scientific
-   software, inferred when package metadata or library modules are present),
-   with a reason. For existing records, reconciliation, vocabulary, tracker
-   reconciliation, upstream OSS forks, or requested hooks, load
-   [Setup maintenance](../../references/workflow/setup-maintenance.md) only
-   for the applicable work; it owns preview, approval, and preservation rules.
-2. **One-question fast path (default for fresh setups):** derive sensible
-   defaults from inspection — `analysis` unless a reusable package or library
-   is detected, inferred discipline and one-paragraph responsibilities,
-   `source/data adoption: none` unless a Zotero project library or managed data
-   directory is detected, and no hooks — and present them in a single
-   confirmation question (`Accept defaults` or `Customize`). Offer full field
-   customization only when the user asks to customize or when an existing
-   conflict requires resolution. Retain confirmed answers on later passes;
-   existing decisions survive omitted choices. Leave Snakemake unmentioned and
-   unconfigured unless the repository already contains a `Snakefile` or the
-   user explicitly asks for Snakemake. Use the shared
-   [decision-frontier rule](../../references/workflow/operating-model.md#decision-frontier-handoff-and-reference-reuse)
-   for unresolved material choices.
-3. Preview the exact files and guidance to be written before mutation, then
-   apply the confirmed choices after acceptance, with the commands and flags in
+1. **Detect.** Run
+   `python3 <plugin>/scripts/workflow/setup_scientific_project.py --repo <root> --detect`
+   and inspect repository guidance, Git state, records, inputs, analyses, and
+   documents. Detection is read-only and recommends a footprint and packs.
+2. **Interview in two or three questions**, asked together with native
+   structured input and a recommendation for each:
+   - **Footprint:** `skills-only` (writes nothing to the repository; the
+     recommendation for shared or upstream repositories), `local` (records kept
+     out of Git through `.git/info/exclude`), or `committed` (tracked records and
+     instruction files; the recommendation for standalone repositories).
+   - **Packs:** the detected `recommended_packs`, with optional added or removed
+     individual skills.
+   - **Only when records or hooks are chosen:** repository role (`analysis`,
+     `tool`, or `hybrid`, inferred from package metadata and purpose), optional
+     agent role, workflow rigor (`advisory` by default for new setups, or
+     `gated`), host instruction files, and hooks.
+   Retain confirmed answers on later passes; existing decisions survive omitted
+   choices. Leave Snakemake unmentioned unless the repository already contains
+   a `Snakefile` or the user asks for it.
+3. **Apply.** Toggle installed skills for the chosen packs with
+   `install.py --layout flat --packs <list>`. For `local` or `committed`,
+   preview, then apply after acceptance, with the commands in
    [Preview and apply](../../references/workflow/setup-maintenance.md#preview-and-apply).
-   Never hand-edit the generated `AGENTS.md` PSE Protocol block. For Claude
-   Code, preserve root `CLAUDE.md` guidance and ensure it imports `@AGENTS.md`
-   before claiming automatic guidance loading. Codex and Antigravity read root
-   `AGENTS.md` natively.
-4. Verify both core records are readable and `--check-routing` reports the
-   correct protocol and roles. Finish approved optional work using Setup
-   maintenance. Report the files, choices, missing capabilities, and next study
-   step (`pse:design`, or `pse:research` / `pse:diagnose` if needed).
+   Never hand-edit the generated `AGENTS.md` PSE Protocol block.
+4. **Verify.** For written records, confirm both core records are readable and
+   `--check-routing` reports the correct protocol. Report the footprint, files,
+   choices, missing capabilities, and next study step (`pse:design`, or
+   `pse:research` / `pse:diagnose` if needed).
+
+Re-running `pse:setup` changes packs or footprint the same way: reinstall
+skills with the new pack list and rewrite the `pse packs:` line in `CONTEXT.md`
+with `--reconcile`, which regenerates the `AGENTS.md` block. Switching to
+`skills-only` never deletes existing records.
 
 - **Refresh an existing project:** after a plugin update or to sweep setup
   drift in one preview-then-apply pass, follow

@@ -3,7 +3,7 @@ __pycache__/
 .venv/
 *.pyc
 *.pdf
-docs/scientific/.research/
+docs/pse/.research/
 
 # Retained PDFs belong to tracked worked examples and the shared process-symbols
 # library; each example's own ignore rules still exclude transient builds.

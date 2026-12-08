@@ -17,7 +17,7 @@ PLUGIN = ROOT / "plugin"
 SKILLS = {
     "setup", "research", "diagnose", "design", "build", "analyze",
     "review", "write", "prose", "audit", "zotero", "data", "digitize",
-    "plot", "tikz", "flowsheet", "latex", "quarto", "beamer",
+    "plot", "tikz", "flowsheet", "latex", "quarto", "beamer", "idaes",
 }
 MARKDOWN_LINK = re.compile(r"\[[^\]\n]*\]\(<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\)")
 FENCE = re.compile(r"(?ms)^(```|~~~).*?^\1")
@@ -105,7 +105,7 @@ print("F8")
             paths = [root / name for name in ('one.md', 'two.md', 'plot.py')]
             for path in paths:
                 path.write_text('ax.set(title="F2 F4-0 issue #13 docs/file.py")' if path.suffix == '.py' else 'F2 F4-0 issue #13 docs/file.py')
-            style = root / 'docs/scientific/writing/STYLE.md'
+            style = root / 'docs/pse/writing/STYLE.md'
             style.parent.mkdir(parents=True)
             style.write_text('''## One
 Sources: one.md; plot.py
@@ -551,6 +551,7 @@ One | Two | Three | Four | Five
             self.assertEqual(0, result.returncode, result.stderr)
             identity = json.loads(result.stdout)
             self.assertEqual(sorted(SKILLS), sorted(identity["payloadSkills"]))
+            self.assertEqual((PLUGIN / "packs.json").read_bytes(), (destination / "packs.json").read_bytes())
             style = Path("assets/visualize/project/matplotlib/pse.mplstyle")
             self.assertEqual((PLUGIN / style).read_bytes(), (destination / style).read_bytes())
             for script in (

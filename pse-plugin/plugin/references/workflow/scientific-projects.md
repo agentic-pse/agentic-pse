@@ -1,8 +1,23 @@
 # Scientific project records
 
-Use `docs/scientific/CONTEXT.md` as the short scientific map. It owns one
-investigator-confirmed `repository role: analysis` or `repository role: tool`;
+Use `docs/pse/CONTEXT.md` as the short scientific map. It owns one
+investigator-confirmed `repository role: analysis`, `tool`, or `hybrid`;
 Setup recommends a role from purpose and owners and confirms it on every run.
+An `agent role:` line with its responsibilities is optional.
+
+**One records directory, legacy still read:** PSE reads `docs/pse/` and, when
+that is absent, a repository's earlier `docs/scientific/` directory, so
+repositories set up before the rename keep working unchanged. Setup's
+`--refresh --migrate-records-dir` moves the legacy directory on approval; when
+both exist, PSE reads `docs/pse/` and the investigator merges the two by hand.
+
+**Settings are optional lines:** `CONTEXT.md` may record `pse packs: <csv>`,
+`pse include skills: <csv>`, `pse exclude skills: <csv>`, `workflow rigor:
+advisory | gated`, `prose gate: off | advisory | block`, and `instruction
+targets: none` (Setup writes no instruction file). An undeclared
+setting keeps the behavior the repository had before settings existed: every
+pack except auto-suggested ones, [gated rigor](operating-model.md#workflow-rigor),
+and a blocking prose gate whenever writing skills are on (otherwise `off`).
 Project vocabulary belongs in root `GLOSSARY.md`, using this format:
 
 ```markdown
@@ -27,7 +42,7 @@ it links, as well as any root glossary. A missing mapped file is absent because
 glossaries are created lazily. PSE never creates a map.
 
 A synonym with its own scope, exceptions, or other writing information is not
-vocabulary. Keep it in `docs/scientific/CONTEXT.md` under `## Prose avoid rules`,
+vocabulary. Keep it in `docs/pse/CONTEXT.md` under `## Prose avoid rules`,
 with Avoid, Prefer, Meaning, Scope, Exceptions, and Evidence columns. Separate
 scopes and exception phrases with semicolons; preserve extra columns during
 migration. This table owns project writing rules, not definitions.
@@ -61,12 +76,12 @@ entries, scopes, synonym-avoids, and the `## Prose avoid rules` table.
 The checker reports Avoid → Prefer with the rule locator; semantic review still decides
 whether wording is scientifically correct.
 
-The shared PSE-created record owner is `docs/scientific/`. Setup always creates
+The shared PSE-created record owner is `docs/pse/`. Setup always creates
 only `README.md` and `CONTEXT.md`. Optional formulation, methods, evidence,
 decisions, and writing records are Markdown. Manuscript sources and their
-bibliography stay below `docs/scientific/latex/` when writing is enabled;
+bibliography stay below `docs/pse/latex/` when writing is enabled;
 LaTeX is never used for a scientific record. Temporary source synthesis may
-use the ignored `docs/scientific/.research/` path.
+use the ignored `docs/pse/.research/` path.
 
 For an analysis role, emphasize data and source authority, retained analyses,
 results, figures, uncertainty, and validation. For a tool role,
@@ -113,7 +128,7 @@ reusable solver, cross-analysis owner, or hard-to-reverse dependency.
 
 ### One owner and sequence
 
-Store accepted records only under `docs/scientific/decisions/` in one numbered sequence
+Store accepted records only under `docs/pse/decisions/` in one numbered sequence
 across all kinds. Use names such as `0001-one-equation-owner.md`.
 Kinds do not create separate sequences. Superseded records stay in Git, link to
 the replacement, and their numbers are never reused.

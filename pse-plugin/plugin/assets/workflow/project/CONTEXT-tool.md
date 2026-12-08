@@ -37,10 +37,10 @@ this package.
 
 ## Scientific map
 
-- Formulation: `docs/scientific/formulation.md` when enabled
-- Methods: `docs/scientific/methods.md` when enabled
-- Verification, validation, and uncertainty: `docs/scientific/evidence.md` when enabled
-- Scientific decisions: `docs/scientific/decisions/` when enabled
+- Formulation: `docs/pse/formulation.md` when enabled
+- Methods: `docs/pse/methods.md` when enabled
+- Verification, validation, and uncertainty: `docs/pse/evidence.md` when enabled
+- Scientific decisions: `docs/pse/decisions/` when enabled
 - Zotero Companion: record the configured capability and project collection,
   or state that no Companion authority is configured
 

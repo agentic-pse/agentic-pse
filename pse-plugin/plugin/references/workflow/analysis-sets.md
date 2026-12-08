@@ -19,7 +19,7 @@ solely to match the default above.
 In the default layout, `inputs/` owns the exact retained calculation snapshot
 and provenance. An adopted layout assigns the same responsibilities to its
 established child names. Analysis scripts, results, figures, and substantive
-reports have no accepted owner under `docs/scientific/`. Create the
+reports have no accepted owner under `docs/pse/`. Create the
 named root only when a real scientific question and retained starting content
 exist. Create a subdirectory only when it contains retained content; do not add
 placeholder files. The main model, flowsheet, package,

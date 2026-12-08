@@ -17,7 +17,8 @@ import sys
 import time
 
 from pse_hook_common import (
-    agent_role_state, block_adoption, managed_block, nearest_context, render_protocol, repository_role, role_state,
+    CONTEXT_PATHS, agent_role_state, block_adoption, context_root, instruction_block_opted_out, managed_block,
+    nearest_context, project_settings, render_protocol, repository_role, role_state,
 )
 from check_prose import IDENTIFIER_SUFFIXES, identifier_warnings, violations
 
@@ -27,8 +28,9 @@ from check_prose import IDENTIFIER_SUFFIXES, identifier_warnings, violations
 RETIRED_EVENTS = {"SessionStart", "SubagentStart", "UserPromptSubmit"}
 MAX_INPUT_BYTES = 1024 * 1024
 SCHEMA_VERSION = 6
-ROLE_CORRECTION = ("Repository role is not confirmed in docs/scientific/CONTEXT.md; ask the investigator to run "
+ROLE_CORRECTION = ("Repository role is not confirmed in the PSE CONTEXT.md; ask the investigator to run "
                    "pse:setup.")
+RECORDS_PREFIXES = tuple(f"{context.parent.as_posix()}/" for context in CONTEXT_PATHS)
 CLAUDE_WRITE_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 ANTIGRAVITY_WRITE_TOOLS = {"write_file", "edit_file", "write_to_file", "replace_file_content",
                            "multi_replace_file_content"}
@@ -108,7 +110,7 @@ def project_at(cwd: str) -> tuple[Path, Path, Path] | None:
         return None
     repository = Path(result.stdout.strip()).resolve()
     found = nearest_context(Path(cwd), repository)
-    return (repository, found.parents[2], found) if found else None
+    return (repository, context_root(found), found) if found else None
 
 
 def state_path(event: dict[str, object], repository: Path, project: Path) -> Path:
@@ -123,7 +125,7 @@ def state_path(event: dict[str, object], repository: Path, project: Path) -> Pat
 
 
 def is_scientific_prose(path: Path, project: Path) -> bool:
-    """Return True for scientific/manuscript prose (.tex, .qmd, docs/scientific/**/*.md, analyses/**/*.md)."""
+    """Return True for scientific/manuscript prose (.tex, .qmd, records-directory or analyses/ Markdown)."""
     suffix = path.suffix.lower()
     if suffix in {".tex", ".qmd"}:
         return True
@@ -132,7 +134,7 @@ def is_scientific_prose(path: Path, project: Path) -> bool:
             relative = path.resolve().relative_to(project.resolve()).as_posix()
         except ValueError:
             return False
-        return relative.startswith(("docs/scientific/", "analyses/"))
+        return relative.startswith((*RECORDS_PREFIXES, "analyses/"))
     return False
 
 
@@ -368,23 +370,28 @@ def setup_drift(project: Path, context: Path) -> list[str]:
     drift = []
     agents = project / "AGENTS.md"
     block, status = managed_block(agents.read_text(encoding="utf-8", errors="replace") if agents.is_file() else "")
+    text = context.read_text(encoding="utf-8", errors="replace")
     if status == "missing":
-        drift.append("root AGENTS.md has no managed PSE Protocol block")
+        if not instruction_block_opted_out(text):
+            drift.append("root AGENTS.md has no managed PSE Protocol block")
     elif status == "malformed":
         drift.append("root AGENTS.md has duplicate or unmatched PSE Protocol markers")
     elif block.startswith("<!-- CSE:"):
         drift.append("root AGENTS.md still has a legacy CSE Protocol block")
     else:
-        text = context.read_text(encoding="utf-8", errors="replace")
         role, declared = role_state(text)["role"], agent_role_state(text)
-        if role and declared["role"]:
+        if role:
+            settings = project_settings(text)
+            records = context.parent.relative_to(project).as_posix()
             try:
-                expected = render_protocol(role, declared["role"], declared["responsibilities"], block_adoption(block, text))
+                expected = render_protocol(role, declared["role"], declared["responsibilities"], block_adoption(block, text),
+                                           settings["packs"], settings["include_skills"], settings["exclude_skills"],
+                                           records)
             except FileNotFoundError:
                 expected = block  # an incomplete runtime has nothing to compare against
             if block != expected:
                 drift.append("the managed PSE Protocol block in root AGENTS.md differs from the one the installed "
-                             "PSE renders from docs/scientific/CONTEXT.md")
+                             f"PSE renders from {records}/CONTEXT.md")
     return drift
 
 
@@ -409,11 +416,16 @@ def check(event: dict[str, object]) -> tuple[list[str], list[str], list[str]]:
                 reports.append(f"PSE setup drift: {'; '.join(drift)}. Ask the investigator to run a pse:setup "
                                "refresh; this hook changed no files.")
                 state["setup_drift_noted"] = True
-        except OSError as exc:
+        except (OSError, ValueError) as exc:
             advisories.append(f"PSE setup check did not run: {exc}")
     try:
-        written = session_writes(event, transcript) if transcript else None
-        if written is None and not state.get("transcript_noted"):
+        gate = project_settings(scientific_context.read_text(encoding="utf-8", errors="replace"))["prose_gate"]
+    except (OSError, ValueError) as exc:
+        gate = "block"
+        advisories.append(f"PSE settings unreadable, so the prose gate blocks as before: {exc}")
+    try:
+        written = session_writes(event, transcript) if transcript and gate != "off" else None
+        if written is None and gate != "off" and not state.get("transcript_noted"):
             reports.append("PSE could not read this session's transcript, so it skips the prose check until it can, "
                            "to avoid attributing other sessions' edits.")
             state["transcript_noted"] = True
@@ -430,7 +442,8 @@ def check(event: dict[str, object]) -> tuple[list[str], list[str], list[str]]:
                 scientific = [item for item in paths if is_scientific_prose(item, root)]
                 ordinary = [item for item in paths if not is_scientific_prose(item, root)]
                 if scientific:
-                    failures += violations(scientific, root=root)
+                    # `prose gate: advisory` reports scientific prose findings without returning the agent to work.
+                    (advisories if gate == "advisory" else failures).extend(violations(scientific, root=root))
                 if ordinary:
                     advisories += violations(ordinary, root=root)
                 advisories += identifier_warnings(paths, root=root)

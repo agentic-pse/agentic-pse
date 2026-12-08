@@ -84,18 +84,44 @@ agy plugin install agentic-pse/pse-plugin/plugin
 
 ### Any Agent / IDE (`SKILL.md` + `AGENTS.md`)
 
-Clone the repository and run the root `install.sh` helper to copy or symlink
-the plugin directory into any location your agent reads:
+Clone the repository and run the root `install.py` helper (Python 3.11+
+standard library only; `py install.py` on native Windows; `./install.sh`
+forwards to it):
 
 ```bash
 git clone https://github.com/tannerpolley/agentic-pse.git
 cd agentic-pse
-./install.sh --target ~/.local/share/agentic-pse
+python3 install.py --target ~/.local/share/agentic-pse
+python3 install.py --list-packs
+python3 install.py --layout flat --target ~/.claude/skills --packs core,idaes
 ```
 
-Use `--symlink` to track a checkout directly or point `--target` at a
-workspace skill directory (such as `.cursor/skills/pse`,
-`.opencode/skills/pse`, `.windsurf/skills/pse`, or `.github/skills/pse`).
+The default `plugin` layout copies the whole plugin directory; use `--symlink`
+to track a checkout directly, or point `--target` at a workspace skill
+directory (such as `.cursor/skills/pse` or `.github/skills/pse`). The `flat`
+layout writes one `pse-<skill>/` folder per selected skill plus `pse-shared/`
+into a skills root; `--packs`, `--include-skills`, and `--exclude-skills` choose
+the skills, and `core` is always installed.
+
+### Feature packs
+
+The 20 skills form six packs, owned by `packs.json`:
+
+| Pack | Skills |
+|---|---|
+| `core` (always on) | `setup`, `diagnose`, `build`, `review`, `research` |
+| `study` | `design`, `analyze`, `audit` |
+| `figures` | `plot`, `flowsheet` |
+| `sources` | `zotero`, `data`, `digitize` |
+| `writing` | `write`, `prose`, `latex`, `quarto`, `beamer`, `tikz` |
+| `idaes` (suggested when detected) | `idaes` |
+
+`pse:idaes` applies IDAES, PrOMMiS, WaterTAP, and PARETO conventions. Before an
+upstream commit or pull request,
+`python3 scripts/workflow/upstream_preflight.py --repo <checkout>` (add
+`--staged` before a commit) checks the branch against the gates that repository
+declares: test markers, license headers, local agent files, and the pull
+request template.
 
 The Claude Code and Codex marketplace commands load `pse-plugin/plugin/` from the repository-root
 catalog. See the [Claude Code](references/hosts/claude.md),
@@ -121,16 +147,17 @@ contacts no paid service. Readiness is reported across independent categories:
 | Category | External tools | What you can do |
 |---|---|---|
 | Core | Git and Python ≥ 3.11 | Setup, planning, Design, Build, Analyze, Review, `check_prose.py`, `check_dataset.py`, `verify_citations.py`, and `submission_preflight.py` |
-| Documents (Plain LaTeX) | LuaLaTeX and `latexmk` | Compile LaTeX articles (`pse:latex`) and TikZ figures (`pse:tikz`) |
+| Documents (Plain LaTeX) | Any of `lualatex`, `pdflatex`, `xelatex`, or `tectonic`; `latexmk`, `biber`/`bibtex`, and the LuaLaTeX + Biber house templates are reported separately | Compile LaTeX articles (`pse:latex`) and TikZ figures (`pse:tikz`) |
 | Documents (Quarto / Beamer / ChemE) | Quarto, `beamer.cls`, `mhchem.sty`, LaTeX toolchain check | Render Quarto manuscripts (`pse:quarto`) and slide decks (`pse:beamer`) |
-| Visuals & QA | `matplotlib`, `cv2`, PDF QA (`pdffonts`, `pdftotext`, `pdftoppm`, `mutool`), Typst + Latin Modern OTF | Publication plots (`pse:plot`), plot digitization (`pse:digitize`), `latex_visual_qa.py`, and process flowsheets (`pse:flowsheet`) |
+| Visuals & QA | `matplotlib`, `cv2`, PDF QA (`pdffonts`, `pdftotext`, `pdftoppm`, `mutool`), Typst 0.15 or newer (on `PATH` or the pinned copy) + Latin Modern OTF | Publication plots (`pse:plot`), plot digitization (`pse:digitize`), `latex_visual_qa.py`, and process flowsheets (`pse:flowsheet`) |
 | Sources | `pse-zotero`; optional Mathpix credentials | Local Zotero source lineage, evidence search, and bibliography export; standalone `verify_citations.py` and `check_dataset.py` work without Zotero |
 | Workflow automation (opt-in) | Snakemake | Optional step automation only when a repository uses a `Snakefile` or explicitly requests Snakemake |
 
 Running a project's model also requires that project's scientific software.
 The readiness report distinguishes an executable being present from a complete
 rendering toolchain or a configured source library. A missing category leaves
-independent work available.
+independent work available. A flat install without `flowsheet` omits the symbol
+library, and the report says so.
 
 ## Your first five minutes
 
@@ -138,14 +165,17 @@ You do not need to memorize commands—describe your goal in plain English or
 start with `/pse:setup` in Claude Code, `$pse:setup` in Codex, or
 `skills/setup/SKILL.md` in any other host.
 
-**One-question `pse:setup` fast path:** Setup inspects the repository, infers
-`analysis` (a study answering a question) or `tool` (reusable scientific
-software when package metadata or library modules are detected), and asks one
-confirmation question (`Accept defaults` or `Customize`). Defaults are no
-hooks, no source/data adoption, and no Snakemake. After preview and approval,
-Setup writes `docs/scientific/README.md`, `docs/scientific/CONTEXT.md` (using
-the `analysis` or `tool` template), and the managed protocol block in
-`AGENTS.md`. After a plugin update, ask your agent to refresh PSE setup to
+**Short `pse:setup` interview:** Setup detects the repository (remotes,
+Python stack, PR template, documents, existing records) and asks two or three
+questions: the footprint (`skills-only` writes nothing and is the
+default recommendation for shared upstream repositories; `local` keeps records
+out of Git; `committed` tracks them), the packs to enable, and, only when records are
+written, the repository role (`analysis`, `tool`, or `hybrid`), workflow rigor,
+and host instruction files. Defaults are no hooks, no source/data adoption, and
+no Snakemake. After preview and approval, Setup writes `docs/pse/README.md`,
+`docs/pse/CONTEXT.md`, and the managed protocol block in `AGENTS.md`.
+Repositories set up with the earlier `docs/scientific/` directory keep
+working. After a plugin update, ask your agent to refresh PSE setup to
 preview and apply mechanical setup upgrades cleanly in one pass.
 
 ### `tool` vs. `analysis` workflows side by side
@@ -226,8 +256,11 @@ interlock diagrams are outside scope.
 ## Platform support
 
 Validation and commands are tested on Linux in CI. macOS is supported (including
-native Apple Silicon and Intel Typst builds for process flowsheets and portable
-`install.sh`), and Windows is supported via WSL.
+native Apple Silicon and Intel Typst builds for process flowsheets). On native
+Windows, `install.py`, readiness and setup detection, `upstream_preflight.py`,
+and the `build.py` figure builder (alongside `build.sh`) run, with a Windows CI
+job; POSIX shell helpers (such as Quarto's `render.sh`) need Git Bash or WSL,
+and the optional Stop hooks are POSIX-only (use WSL).
 
 The [public source](https://github.com/tannerpolley/agentic-pse) identifies
 payloads by source commit and content hash. Contributor checks live in the
