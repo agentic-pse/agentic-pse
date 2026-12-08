@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import csv
 from collections import Counter
 from collections.abc import Iterable
 import hashlib
@@ -14,21 +13,7 @@ import subprocess
 from typing import Any
 
 from .config import CAPABILITIES, CompanionConfig, PROTOCOL_VERSION, config_payload
-from .scientific_data import ScientificDataError, search_registry
 from .wiki import _collect_evidence_chunks, verify_wiki
-
-
-_INVENTORY_NAMES = {
-    "catalog.json",
-    "inventory.csv",
-    "inventory.json",
-    "inventory.tsv",
-    "inventory.yaml",
-    "inventory.yml",
-    "manifest.json",
-    "registry-records.csv",
-    "source-files.csv",
-}
 
 
 def summarize_items(items: Iterable[dict[str, Any]]) -> dict[str, Any]:
@@ -285,123 +270,23 @@ def _project_libraries(observed: dict[str, Any]) -> dict[str, Any]:
     )
 
 
-def _hash_inventory_path(root: Path, inventory: Path, relative: str, expected: str) -> str | None:
-    if not relative or not expected:
-        return None
-    bases = [root, inventory.parent]
-    candidates = []
-    for base in bases:
-        candidate = (base / relative).resolve()
-        if candidate == root or root in candidate.parents:
-            candidates.append(candidate)
-    candidate = next((path for path in candidates if path.is_file()), candidates[0] if candidates else None)
-    if candidate is None:
-        return f"inventory path escapes data root: {relative}"
-    if not candidate.is_file():
-        return f"inventory file is missing: {relative}"
-    if hashlib.sha256(candidate.read_bytes()).hexdigest() != expected:
-        return f"data hash mismatch for {relative}"
-    return None
-
-
-def _inventory_errors(path: Path, root: Path) -> list[str]:
-    if path.suffix.casefold() not in {".json", ".csv", ".tsv"}:
-        return [] if path.stat().st_size else [f"data file is empty: {path}"]
-    try:
-        if path.suffix.casefold() == ".json":
-            value = json.loads(path.read_text(encoding="utf-8"))
-            if isinstance(value, list):
-                entries = value
-            elif isinstance(value, dict):
-                entries = []
-                for key in ("files", "resources", "datasets", "records"):
-                    if isinstance(value.get(key), list):
-                        entries.extend(value[key])
-            else:
-                entries = []
-            rows = [entry for entry in entries if isinstance(entry, dict)]
-        else:
-            with path.open(newline="", encoding="utf-8") as stream:
-                reader = csv.DictReader(stream, delimiter="\t" if path.suffix.casefold() == ".tsv" else ",")
-                if not reader.fieldnames:
-                    return [f"data inventory has no header: {path}"]
-                rows = list(reader)
-    except (OSError, UnicodeError, csv.Error, json.JSONDecodeError) as exc:
-        return [f"data inventory is unreadable ({path}): {exc}"]
-    errors = []
-    for row in rows:
-        relative = str(row.get("path") or row.get("source_path") or row.get("relative_path") or "").strip()
-        expected = str(row.get("sha256") or row.get("checksum") or "").strip()
-        if error := _hash_inventory_path(root, path, relative, expected):
-            errors.append(error)
-    return errors
-
-
-def _inventory_paths(root: Path) -> list[Path]:
-    paths = {path for name in _INVENTORY_NAMES for path in root.rglob(name) if path.is_file()}
-    return sorted(paths)
-
-
-def _data_readiness(config: CompanionConfig | None) -> dict[str, Any]:
+def _legacy_data(config: CompanionConfig | None) -> dict[str, Any] | None:
+    """Report retired registry/catalog files left on disk; never touches them."""
     if config is None:
-        return _status("configuration is not valid, so no data root is configured", configured=False, readable=False, ready=False, inventories=[])
-    root = config.data_root
-    if not root.is_dir():
-        return _status(f"configured data root is missing: {root}", configured=True, readable=False, ready=False, inventories=[], data_root=str(root))
-    try:
-        candidates = [root]
-        domains = root / "domains"
-        if domains.is_dir():
-            candidates.extend(path for path in sorted(domains.iterdir()) if path.is_dir())
-        packs = [
-            path for path in candidates
-            if (path / "normalized").exists() or (path / "source/registry").exists()
-        ]
-        inventories = []
-        errors = []
-        for pack in packs:
-            inventories.extend(
-                pack / "normalized" / name
-                for name in ("registry-records.csv", "source-files.csv")
-            )
-            try:
-                current = search_registry(pack / "source/registry", limit=None)
-                errors.extend(current["warnings"])
-                errors.extend(
-                    f"{packet['metadata_path']}: {error}"
-                    for packet in current["results"]
-                    for error in packet["integrity"]["errors"]
-                )
-                if not current["count"]:
-                    errors.append(f"Current registry authority has no readable records: {pack}")
-            except (OSError, ScientificDataError) as exc:
-                errors.append(f"{pack}: {exc}")
-        diagnostics = []
-        for path in _inventory_paths(root):
-            if path in inventories:
-                continue
-            if any(pack == path or pack in path.parents for pack in packs):
-                try:
-                    discrepancies = _inventory_errors(path, root)
-                except OSError as exc:
-                    discrepancies = [str(exc)]
-                diagnostics.append({"inventory": str(path), "errors": discrepancies})
-            else:
-                inventories.append(path)
-                errors.extend(_inventory_errors(path, root))
-    except OSError as exc:
-        return _status(f"configured data root is not readable: {exc}", configured=True, readable=False, ready=False, inventories=[], data_root=str(root))
-    details = {
-        "data_root": str(root),
-        "inventories": [str(path) for path in inventories],
-        "errors": errors,
-        "non_authoritative_inventories": diagnostics,
+        return None
+    candidates = (
+        config.corpus_root.parent / "catalog.duckdb",
+        config.corpus_root.parent / "catalog.html",
+        config.data_root,
+    )
+    present = [str(path) for path in candidates if path.exists()]
+    if not present:
+        return None
+    return {
+        "informational": True,
+        "paths": present,
+        "reason": "retired scientific-data registry or catalog files remain; see README for optional manual cleanup",
     }
-    if not inventories:
-        return _status(f"data root is present but no current inventory was found: {root}", configured=True, readable=True, ready=False, **details)
-    if errors:
-        return _status(f"data inventory is damaged: {errors[0]}", configured=True, readable=False, ready=False, **details)
-    return _status(f"data root and inventory are readable ({len(inventories)} file{'' if len(inventories) == 1 else 's'})", configured=True, readable=True, ready=True, **details)
 
 
 def _bibliography_readiness(config: CompanionConfig | None) -> dict[str, Any]:
@@ -478,7 +363,6 @@ def doctor_payload(
         "retained_corpus": _offline_corpus(config),
         "project_views": _project_views(config),
         "project_libraries": _project_libraries(project_libraries or {}),
-        "data": _data_readiness(config),
         "bibliography_export": _bibliography_readiness(config),
         "mathpix": mathpix_status,
     }
@@ -523,6 +407,8 @@ def doctor_payload(
             "readiness": readiness,
         }
     )
+    if legacy := _legacy_data(config):
+        payload["legacy_data"] = legacy
     # Keep the historical aggregate contract; operation readiness is separate.
     payload["ok"] = bool(zotero.get("ok") and better_bibtex.get("ok") and config_ready)
     return payload

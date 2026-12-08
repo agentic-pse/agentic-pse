@@ -19,22 +19,22 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_context_registry_paths_resolve_from_corpus_not_cwd(tmp_path, monkeypatch):
-    from test_scientific_data import _registry_fixture
     from test_wiki import snapshot
     from zotero_companion.wiki import context_pack, materialize_snapshot
 
-    registry, _ = _registry_fixture(tmp_path)
+    registry = tmp_path / "source" / "registry"
+    registry.mkdir(parents=True)
     wiki = tmp_path / "wiki"
     materialize_snapshot(snapshot(), wiki, apply=True)
     elsewhere = tmp_path / "unrelated"
     elsewhere.mkdir()
     monkeypatch.chdir(elsewhere)
-    for result in [
-        global_context(wiki, query="MEA", registry_root="source/registry"),
-        context_pack(wiki, project="epcsaft-equilibrium", query="MEA", registry_root="source/registry"),
-    ]:
-        assert result["data"]["registry_root"] == str(registry.resolve())
-        assert result["data"]["count"] == 1
+    result = global_context(wiki, query="MEA", registry_root="source/registry")
+    assert result["lint"]["registry_root"] == str(registry.resolve())
+    project = context_pack(wiki, project="epcsaft-equilibrium", query="MEA")
+    for context in (result, project):
+        assert "data" not in context
+    assert not any("data-search" in hint for hint in result["start_here"])
 
 
 def test_explicit_corpus_cli_does_not_load_another_corpus_config(tmp_path, monkeypatch, capsys):
@@ -52,7 +52,8 @@ def test_explicit_corpus_cli_does_not_load_another_corpus_config(tmp_path, monke
                                   "--wiki-root", str(wiki), "--query", "MEA", "--json"])
     assert cli.main() == 0
     result = json.loads(capsys.readouterr().out)
-    assert str(tmp_path / "data") in result["data"]["warnings"][0]
+    assert "data" not in result
+    assert not any("data-search" in hint for hint in result["start_here"])
 
 
 @pytest.mark.live
@@ -183,25 +184,6 @@ def test_global_context_accepts_an_explicit_read_only_freshness_probe(tmp_path):
     assert context["freshness"]["live_check"]["available"] is True
     assert "readiness" not in context
     assert context["read_only"] is True
-
-
-@pytest.mark.live
-def test_global_context_exposes_resolved_registry_packets():
-    from corpus_paths import REGISTRY_ROOT, WIKI_ROOT
-
-    context = global_context(
-        WIKI_ROOT,
-        query="MEA",
-        limit=8,
-        registry_root=REGISTRY_ROOT,
-    )
-
-    assert context["data"]["read_only"] is True
-    assert context["data"]["count"] == 8
-    assert all(
-        result["resources"][0]["path"].startswith(str(REGISTRY_ROOT.resolve()))
-        for result in context["data"]["results"]
-    )
 
 
 @pytest.mark.live

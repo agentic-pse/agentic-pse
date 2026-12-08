@@ -1,21 +1,14 @@
 # PSE Zotero
 
-PSE Zotero adds source-linked synthesis and scientific data to a local
-Zotero library. Zotero remains the authority for citations, collections, and
-attachments. PSE Zotero preserves exact source locators, typed scientific
-records, transformations, uncertainty, lineage, and domain data.
+PSE Zotero adds source-linked synthesis to a local Zotero library. Zotero
+remains the authority for citations, collections, and attachments. PSE Zotero
+preserves exact source locators, typed knowledge records, evidence passages,
+and lineage in a user-owned corpus under the configured XDG data directory,
+not in package content. The runtime uses only the Python standard library.
 
-The installable package contains the domain-neutral LinkML model in
-the packaged resource `zotero_companion/schemas/linkml/companion.yaml` and
-optional domain packs such as `thermophysical.yaml`. The active corpus
-is user-owned local state under the configured XDG data directory, not package
-content. LinkML validates retained record shape and DuckDB builds rebuildable
-indexes over declared CSV, Parquet, or JSON sources without becoming a second
-scientific authority.
-
-Each scientific project declares its own data authority, formats, lineage,
-retention, versioning, and recovery strategy. PSE Zotero does not prescribe a
-dataset versioning system.
+Scientific datasets live beside their consumer, in the project's own Git
+repository, and describe themselves. The PSE plugin owns that dataset
+convention; PSE Zotero does not store, register, or version datasets.
 
 ## Install the command
 
@@ -58,8 +51,8 @@ generated from the other, so a change to CLI behavior may need both updated.
 
 ## Contributor entry points
 
-Edit Python in `src/zotero_companion/`, packaged schemas in
-`src/zotero_companion/schemas/`, controlled examples in `examples/`, and the
+Edit Python in `src/zotero_companion/`, packaged JSON schemas in
+`src/zotero_companion/schemas/json/`, and the
 native Zotero add-on in `zotero-plugin/`. Run `scripts/validate.sh` for offline
 checks. `scripts/check-library.sh` is the explicit live-library/corpus check
 and reports missing prerequisites before it runs. See
@@ -69,65 +62,12 @@ and reports missing prerequisites before it runs. See
 ```bash
 uv run pse-zotero init --json
 uv run pse-zotero doctor --json
-uv run pse-zotero schema-validate examples/core-records.yaml --json
-uv run pse-zotero data-query \
-  "$HOME/.local/share/zotero-companion/corpus/data/domains/thermophysical/normalized/registry-records.csv" \
-  --sql "SELECT record_type, count(*) AS count FROM records GROUP BY record_type" --json
-uv run pse-zotero data-search "MEA density" --json
+uv run pse-zotero wiki-context --global --query "MEA density" --json
 ```
 
 `zotero-companion` remains a CLI alias, and existing
 `~/.config/zotero-companion` and `~/.local/share/zotero-companion` state stays
 in place. These compatibility identities require no migration.
-
-`data-search` is a read-only registry front door. It searches the normalized
-registry inventory, resolves each package's absolute resource paths, reports
-source-reported units and composition basis, and checks metadata/resource
-hashes when the normalized file inventory is available.
-
-For discovery, a package is registered by its metadata row in
-`normalized/registry-records.csv`; its metadata declares the resource paths
-and source locators, with units in metadata or table columns.
-`normalized/source-files.csv` supplies resource
-hashes (a resource may also declare its own hash). The existing
-`registry-migrate REGISTRY --companion-root CORPUS` command plans a snapshot
-from a Git-tracked thermophysical registry; after reviewing the plan, `--apply`
-copies source files and generates those inventories. It refuses an existing
-destination. `data-register PACKAGE [--apply] [--json]` incrementally registers
-one package in those same inventories, dry-running by default. It links an
-existing project-owned table or shared package in place, records its hashes and
-source metadata, and requires `--supersede ID` for a deliberate revision.
-Zotero attachment synchronization does not register numerical packages.
-
-After registration, `data-select RECORD_ID --resource RESOURCE --analysis ANALYSIS [--apply]` copies one verified resource into `ANALYSIS/inputs/` and writes an adjacent `<resource>.lineage.json`. Dry-run is the default; the snapshot and lineage retain the registered metadata, source locators, units/basis, review state, and SHA-256 identity. Existing snapshots are unchanged on repeat, while missing or changed resources and conflicting destinations are refused. If an identity has registered revisions, pass `--version` to choose one explicitly.
-
-For a package outside the configured registry, pass its inventory root
-explicitly:
-
-```bash
-uv run pse-zotero data-register path/to/dataset.json \
-  --registry-root "$HOME/.local/share/zotero-companion/corpus/data/domains/thermophysical/source/registry" \
-  --json
-
-uv run pse-zotero data-select ds:registered-mea-density \
-  --resource observations.csv \
-  --analysis analyses/mea-density \
-  --registry-root "$HOME/.local/share/zotero-companion/corpus/data/domains/thermophysical/source/registry" \
-  --apply --json
-```
-
-To check discovery and reuse without touching a live corpus, run:
-
-```bash
-uv run python -m pytest -q tests/test_scientific_data.py::test_cli_dataset_discovery_and_local_reuse
-```
-
-This fixture-only CLI smoke test searches a known dataset, checks its location,
-source locator, units, and hashes, copies the selected table into a temporary
-project, and queries known values from that local copy. It checks that the
-original fixture files remain unchanged and removes the temporary project.
-Passing establishes this software path; scientific suitability still depends
-on the selected dataset's quality, units, composition basis, and conditions.
 
 `init` is dry-run by default and reports current and proposed values. On a
 fresh workstation, review the proposal and pass `--corpus-root PATH` with
@@ -149,7 +89,7 @@ checkout, review `corpus-migrate --json`, then use `corpus-migrate --apply
 use the operation-specific `readiness` object instead of treating that flag as
 proof that every layer is usable. Its keys are `configuration`,
 `zotero_local_api`, `better_bibtex`, `retained_corpus`, `project_views`,
-`project_libraries`, `data`, `bibliography_export`, and `mathpix`. Each entry reports
+`project_libraries`, `bibliography_export`, and `mathpix`. Each entry reports
 `supported`, `configured`, `readable`, `live_available`, `ready`, and a
 concrete `reason`. The top-level `configured_paths`, `observed_live_checks`,
 `unverified_active_host`, and `identity` fields keep configured paths, live
@@ -157,12 +97,10 @@ probes, host uncertainty, and package/source/payload identity separate.
 The separate `acquisition` object reports configured token names and status,
 plus agent Connector status; it never includes token values.
 
-Data readiness checks both current normalized inventories for every declared
-registry pack and all standalone inventories outside those packs. Other nested
-inventories are reported in `readiness.data.non_authoritative_inventories`
-with their paths and discrepancies; their assertions do not gate current
-readiness. A nested file's bytes still must match when a current inventory
-declares its hash.
+When files from the retired scientific-data registry remain on disk, doctor adds
+an informational top-level `legacy_data` entry listing them. It never changes
+`ok` or any readiness entry, and no command deletes, moves, or rewrites those
+files.
 
 Better BibTeX and Zotero are live capabilities, not prerequisites for reading
 an intact retained corpus offline. A live library response does not certify a
@@ -170,11 +108,9 @@ project view or dataset. Mathpix readiness requires both the installed `mpx`
 capability and an explicit recorded consent decision; doctor never prints
 Mathpix credentials or makes a paid conversion call.
 
-The active corpus is project-owned state. The older registry-oriented examples
-above, including a separate thermophysical-data-registry or Git-tracked source,
-are historical compatibility paths, not requirements. A project chooses and
-records its own data authority, inventory, retention, versioning, and recovery
-policy. DataLad is not required.
+The active corpus is project-owned state. A project chooses and records its own
+data authority, retention, versioning, and recovery policy. DataLad is not
+required.
 
 Generated source metadata (`wiki/sources/`, `catalog.json`, `manifest.json`,
 triage data, and SQLite indexes) and evidence-sync indexes are rebuildable.
@@ -196,11 +132,9 @@ cp -a /path/to/selected-corpus/. "$copy_root/"
 (cd "$copy_root" && sha256sum -c expected.sha256 \
   && test -s wiki/projects/<project>.md \
   && test -s data/<dataset>.csv)
-uv run --project /path/to/pse-zotero pse-zotero data-query \
-  "$copy_root/data/<dataset>.csv" --sql "SELECT * FROM records LIMIT 1" --json
 ```
 
-Run one read-only `data-query` or the project's native reader against the copy,
+Run the project's native reader against the copy,
 compare one known value with the retained record, and discard the isolated
 directory after review. This verifies one curated record and one dataset
 without writing into the live corpus and does not require a new backup product
@@ -665,34 +599,16 @@ write. After attachment, `wiki-evidence-sync` can adopt the matching file and
 replace its pending declaration with the Zotero attachment key. Preview sync
 before applying it.
 
-### Cross-project scientific data catalog
+## Retired scientific-data files
 
-Values, units and sources are exact copies of what the files state. Kind labels
-and the choice of listed columns are automatic and approximate; the file path
-on each row is the authority. Remaining mislabels can be corrected when noticed.
+Earlier releases kept a scientific-data registry and a cross-project catalog
+under the data home. Existing machines may still hold
+`~/.local/share/zotero-companion/catalog.duckdb`, `catalog.html` beside it, and
+`corpus/data/`. Nothing removes them automatically; cleanup is optional and
+manual:
 
-Run `uv run pse-zotero data-catalog` to rebuild `catalog.duckdb` and
-`catalog.html` beside the configured corpus. Open the HTML file directly;
-it needs no server or network. Registered project repositories and the registry
-snapshot's dataset packages are read only. Add optional repositories with
-`paths.catalog_extra_roots = ["/absolute/repository"]` in config.toml (inside
-`[paths]`, use `catalog_extra_roots = [...]`), or repeat `--extra-root PATH`.
-Use `--output-dir PATH` for a disposable trial build outside the source roots.
-
-Query with `uv run pse-zotero data-query /path/to/catalog.duckdb --sql
-"SELECT project, kind, count(*) FROM datasets GROUP BY ALL" --json`.
-The catalog stores original value text, not converted numbers. `row` counts data
-records after the header (JSON parameters count extracted parameter records).
-`conditions` retains original row fields and their basis declarations; packet
-`units_basis` stays in `datasets.metadata`. Digitized tables follow the same
-mapping rules and their points carry kind `digitized`. Units come only from unit columns or sidecars (`unit_source` is
-`declared`); otherwise values keep the full column name as their property, the
-unit stays empty, and `unit_source` is `column name`. The page shows “in column
-name” for that unit and offers a `unit_source` filter. `mapped` means at least one value was mapped; it does not certify every
-column.
-Legacy or ambiguous tables remain listed with reasons. Binary `.xls` files are
-listed with unknown row counts; `.xlsx` worksheets are inventoried together.
-Generated analysis figure outputs are results, including their parameter JSON
-files. Results are never value-mapped; result files over 64 MiB are not hashed.
-Other result artifacts are summarized by analysis. Duplicate hashes are links,
-never deduplication. Missing roots fail the build; unreadable tables are reported.
+- `catalog.duckdb` and `catalog.html` were rebuildable caches that nothing reads
+  now; they are safe to delete.
+- `corpus/data/` may still back `registry_refs` in typed wiki records. Leave it
+  in place, or archive it and point `wiki-lint --registry-root` and
+  `wiki-manifest-lint --registry-root` at the archive.

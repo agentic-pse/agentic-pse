@@ -48,16 +48,7 @@ from .records import (
     search_records,
 )
 from .release import ReleaseError, release_plan
-from .registry_migration import RegistryMigrationError, build_registry_pack
 from .report import audit_payload, doctor_payload
-from .scientific_data import (
-    ScientificDataError,
-    query_table,
-    register_package,
-    search_registry,
-    select_resource,
-    validate_catalog,
-)
 from .source_ops import attachment_path, search_sources, source_children
 from .templates import paper_brief_template, record_template
 from .wiki import (
@@ -274,77 +265,6 @@ def main() -> int:
     corpus_migrate.add_argument("--source-root", type=Path, default=Path.cwd())
     corpus_migrate.add_argument("--apply", action="store_true")
     corpus_migrate.add_argument("--json", action="store_true")
-    schema_validate = subparsers.add_parser(
-        "schema-validate", help="validate scientific data against a LinkML class"
-    )
-    schema_validate.add_argument("data", type=Path)
-    schema_validate.add_argument(
-        "--schema", type=Path, help="explicit LinkML schema path (default: packaged companion schema)"
-    )
-    schema_validate.add_argument("--class", dest="target_class", default="CompanionCatalog")
-    schema_validate.add_argument("--json", action="store_true")
-    catalog = subparsers.add_parser("data-catalog", help="rebuild the read-only cross-project catalog and local page")
-    catalog.add_argument("--output-dir", type=Path)
-    catalog.add_argument("--extra-root", action="append", type=Path, default=[])
-    catalog.add_argument("--json", action="store_true")
-
-    data_query = subparsers.add_parser(
-        "data-query", help="run a bounded read-only DuckDB query over a retained table"
-    )
-    data_query.add_argument("table", type=Path)
-    data_query.add_argument("--sql", default="SELECT * FROM records")
-    data_query.add_argument("--limit", type=int, default=100)
-    data_query.add_argument("--json", action="store_true")
-    data_search = subparsers.add_parser(
-        "data-search", help="find retained scientific data packages and resolve their resources"
-    )
-    data_search.add_argument("query", nargs="?", default="", help="terms such as MEA density")
-    data_search.add_argument("--registry-root", type=Path, help="thermophysical registry root")
-    data_search.add_argument("--limit", type=int, default=20)
-    data_search.add_argument("--json", action="store_true")
-    data_register = subparsers.add_parser(
-        "data-register", help="plan or register one existing scientific data package"
-    )
-    data_register.add_argument("package", type=Path)
-    data_register.add_argument("--registry-root", type=Path, help="existing registry root")
-    data_register.add_argument("--supersede", help="explicitly supersede an existing record identity")
-    data_register.add_argument("--apply", action="store_true")
-    data_register.add_argument("--json", action="store_true")
-    data_select = subparsers.add_parser(
-        "data-select", help="plan or copy one verified registered resource into an analysis"
-    )
-    data_select.add_argument("record_id", help="registered package identity")
-    data_select.add_argument(
-        "--resource",
-        default="",
-        help="declared or registry-relative resource path (required for multiple resources)",
-    )
-    data_select.add_argument(
-        "--version",
-        default="",
-        help="registered package version when an identity has revisions",
-    )
-    data_select.add_argument(
-        "--analysis",
-        "--analysis-dir",
-        dest="analysis",
-        type=Path,
-        required=True,
-        help="analysis directory receiving inputs/",
-    )
-    data_select.add_argument("--registry-root", type=Path, help="existing registry root")
-    select_mode = data_select.add_mutually_exclusive_group()
-    select_mode.add_argument("--apply", action="store_true")
-    select_mode.add_argument("--dry-run", dest="apply", action="store_false")
-    data_select.set_defaults(apply=False)
-    data_select.add_argument("--json", action="store_true")
-    registry_migrate = subparsers.add_parser(
-        "registry-migrate", help="plan or create the thermophysical domain pack"
-    )
-    registry_migrate.add_argument("registry_root", type=Path)
-    registry_migrate.add_argument("--companion-root", type=Path, default=Path("."))
-    registry_migrate.add_argument("--apply", action="store_true")
-    registry_migrate.add_argument("--json", action="store_true")
     audit = subparsers.add_parser("audit", help="run a read-only Zotero inventory")
     audit.add_argument("--json", action="store_true", help="emit JSON")
     plugin_status = subparsers.add_parser("plugin-status", help="read background plugin status")
@@ -783,79 +703,6 @@ def main() -> int:
             parser.error(str(exc))
         emit_json(payload)
         return 0 if payload.get("ok", True) else 1
-    if args.command == "data-catalog":
-        from .catalog import build_catalog
-        try:
-            config = load_config()
-            registry = load_registry()
-            roots = [(slug, Path(entry["repository"])) for slug, entry in registry["projects"].items() if entry.get("repository")]
-            roots += [(path.name, path) for path in (*config.catalog_extra_roots, *args.extra_root)]
-            payload = build_catalog(roots, args.output_dir or config.corpus_root.parent, corpus=config.corpus_root)
-        except (ConfigError, ProjectError, OSError, ValueError) as exc:
-            parser.error(str(exc))
-        emit_json(payload)
-        return 0
-    if args.command in {
-        "schema-validate",
-        "data-query",
-        "data-search",
-        "data-register",
-        "data-select",
-        "registry-migrate",
-    }:
-        try:
-            if args.command == "schema-validate":
-                payload = validate_catalog(args.data, args.schema, args.target_class)
-            elif args.command == "data-query":
-                payload = query_table(args.table, args.sql, args.limit)
-            elif args.command == "data-search":
-                registry_root = args.registry_root
-                if registry_root is None:
-                    registry_root = (
-                        load_config().data_root
-                        / "domains"
-                        / "thermophysical"
-                        / "source"
-                        / "registry"
-                    )
-                payload = search_registry(
-                    registry_root,
-                    query=args.query,
-                    limit=args.limit,
-                )
-            elif args.command == "data-register":
-                payload = register_package(
-                    args.package,
-                    registry_root=args.registry_root,
-                    apply=args.apply,
-                    supersede=args.supersede,
-                )
-            elif args.command == "data-select":
-                registry_root = args.registry_root
-                if registry_root is None:
-                    registry_root = (
-                        load_config().data_root
-                        / "domains"
-                        / "thermophysical"
-                        / "source"
-                        / "registry"
-                    )
-                payload = select_resource(
-                    registry_root,
-                    args.record_id,
-                    args.analysis,
-                    resource=args.resource,
-                    version=args.version,
-                    apply=args.apply,
-                )
-            else:
-                payload = build_registry_pack(
-                    args.registry_root, args.companion_root, apply=args.apply
-                )
-        except (ScientificDataError, RegistryMigrationError, OSError, ValueError) as exc:
-            parser.error(str(exc))
-        emit_json(payload)
-        return 0 if payload.get("ok", True) else 1
     if args.command == "audit":
         try:
             payload = audit_payload(ZoteroLocalAPI())
@@ -990,8 +837,6 @@ def main() -> int:
                         project=args.project,
                         query=args.query,
                         limit=args.limit,
-                        registry_root=args.registry_root,
-                        data_root=args.wiki_root.parent / "data",
                         api=ZoteroLocalAPI(),
                     )
                 else:

@@ -319,11 +319,9 @@ cp -a /path/to/selected-corpus/. "$check/"
 (cd "$check" && sha256sum -c expected.sha256 \
   && test -s wiki/projects/<project>.md \
   && test -s data/<dataset>.csv)
-uv run --project /path/to/pse-zotero pse-zotero data-query \
-  "$check/data/<dataset>.csv" --sql "SELECT * FROM records LIMIT 1" --json
 ~~~
 
-Then run one read-only native data query against the copied dataset and compare
+Then run the project's native reader against the copied dataset and compare
 one known value with the copied curated record. This verifies one
 representative record and dataset without changing live state; record the
 result and discard the isolated copy after review.
@@ -536,9 +534,10 @@ all twenty tasks read-only. No vector,
 graph-database, MCP, or service layer is justified by this result.
 
 Measure retrieval recall, context size, answer audit time, stale-report volume,
-and query latency. On 2026-11-10 the owner chose a rebuildable DuckDB catalog
-and self-contained local HTML page for cross-project scientific data (#42).
-Repository files remain authoritative; the compiled catalog is disposable.
+and query latency. The 2026-11-10 DuckDB catalog and scientific-data registry
+(#42) were retired in #96 after an audit found no repository adoption;
+scientific datasets now live beside their consumer under the PSE plugin's
+in-repo dataset convention, and the runtime is standard-library only.
 Add vector or graph retrieval or a service layer only when measurements show
 the indexed Markdown/SQLite path is insufficient. Do not introduce infrastructure because the architecture
 looks fashionable.

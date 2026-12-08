@@ -3,7 +3,7 @@
 This repository holds every Agentic PSE project in one Git history.
 
 - `pse-plugin/` owns the PSE plugin: skills, references, assets, packaging, and Setup.
-- `pse-zotero/` owns the source-linked research and scientific data companion.
+- `pse-zotero/` owns the source-linked research companion for Zotero.
 - `.github/` owns the issue and pull request templates and the shared contributing and security files.
 
 Before changing a project, read its `AGENTS.md` when present and run its
