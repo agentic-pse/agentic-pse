@@ -816,6 +816,60 @@ class SetupReconciliationTests(unittest.TestCase):
             self.assertEqual(broken, self.agents())
 
 
+    def _git(self, *args: str) -> str:
+        res = subprocess.run(["git", *args], cwd=self.repo, text=True, capture_output=True, check=False)
+        self.assertEqual(0, res.returncode, res.stderr)
+        return res.stdout
+
+    def test_fork_local_setup_keeps_every_pse_file_out_of_upstream(self):
+        self._init_git_repo()
+        (self.repo / "README.md").write_text("# Upstream library\n", encoding="utf-8")
+        (self.repo / "CLAUDE.md").write_text("Upstream maintainer notes.\n", encoding="utf-8")
+        self._git_commit_all("upstream")
+        tracked = self._git("ls-files")
+
+        preview = run("--repo", str(self.repo), "--reconcile", "--fork-local", "--role", "analysis", cwd=self.repo)
+        self.assertEqual(0, preview.returncode, preview.stderr)
+        self.assertIn("Would add to .git/info/exclude", preview.stdout)
+        self.assertFalse((self.repo / "docs").exists())
+
+        for _ in range(2):  # a rerun adds no duplicate exclude entries
+            applied = self.approve("--fork-local", "--agent-role", ROLE)
+            self.assertEqual(0, applied.returncode, applied.stderr)
+        self.assertTrue((self.repo / "docs/scientific/CONTEXT.md").is_file())
+        self.assertIn(BEGIN, self.agents())
+        self.assertEqual("", self._git("status", "--porcelain", "--untracked-files=all"))
+        self.assertEqual(tracked, self._git("ls-files"))
+        self.assertEqual("Upstream maintainer notes.\n", (self.repo / "CLAUDE.md").read_text(encoding="utf-8"))
+        exclude = (self.repo / ".git/info/exclude").read_text(encoding="utf-8").splitlines()
+        for entry in ("/AGENTS.md", "/docs/scientific", "/.claude/settings.json"):
+            self.assertEqual(1, exclude.count(entry), entry)
+        self.assertNotIn("/CLAUDE.md", exclude)  # tracked upstream: excluding it would hide nothing
+        refresh = run("--repo", str(self.repo), "--refresh", cwd=self.repo)
+        self.assertIn(".git/info/exclude: clean", refresh.stdout)
+
+    def test_fork_local_setup_refuses_to_modify_tracked_upstream_guidance(self):
+        self._init_git_repo()
+        (self.repo / "AGENTS.md").write_text("# Upstream agent guidance\n", encoding="utf-8")
+        self._git_commit_all("upstream")
+        refused = self.approve("--fork-local", "--agent-role", ROLE)
+        self.assertEqual(1, refused.returncode)
+        self.assertIn("will not modify tracked upstream files: AGENTS.md", refused.stderr)
+        self.assertEqual("# Upstream agent guidance\n", self.agents())
+        self.assertFalse((self.repo / "docs").exists())
+        self.assertEqual("", self._git("status", "--porcelain", "--untracked-files=all"))
+
+    def test_existing_block_reports_the_project_data_adoption_context_declares(self):
+        from pse_hook_common import block_adoption
+
+        applied = self.approve("--agent-role", ROLE, "--source-data-adoption", "project-data")
+        self.assertEqual(0, applied.returncode, applied.stderr)
+        block = self.block(self.agents())
+        self.assertEqual("project-data", block_adoption(block, self.context()))
+        self.assertIsNone(block_adoption(block.replace(ADOPTION_POINTER, ""), self.context()))
+        self.assertEqual(0, self.check().returncode)
+
+
 class UserAgentsFilesTests(unittest.TestCase):
     def test_setup_and_refresh_leave_a_user_role_models_file_or_link_alone(self):
         for kind in ("file", "dangling link"):

@@ -82,6 +82,7 @@ BLOCK_BEGIN, BLOCK_END = "<!-- PSE:BEGIN PROTOCOL -->", "<!-- PSE:END PROTOCOL -
 # CSE is the plugin's former name; its blocks are replaced in place.
 BLOCK_MARKER = re.compile(r"<!-- (PSE|CSE):(BEGIN|END) PROTOCOL -->")
 ADOPTION_POINTER = "Use the source/data adoption recorded in `docs/scientific/CONTEXT.md`."
+ADOPTION_DECL = re.compile(r"(?mi)^source/data adoption:[ \t]*(none|zotero|project-data)[ \t]*$")
 
 
 def workflow_asset(name: str) -> Path:
@@ -114,9 +115,13 @@ def managed_block(text: str) -> tuple[str | None, str]:
     return text[markers[0].start():markers[1].end()], "present"
 
 
-def block_adoption(block: str) -> str | None:
-    """An existing block keeps its own source/data pointer: the adoption to render it with."""
-    return "zotero" if ADOPTION_POINTER in block.splitlines() else None
+def block_adoption(block: str, context_text: str = "") -> str | None:
+    """An existing block keeps its own source/data pointer; CONTEXT.md names the adoption it points to."""
+    if ADOPTION_POINTER not in block.splitlines():
+        return None
+    declared = {value.casefold() for value in ADOPTION_DECL.findall(context_text)} - {"none"}
+    # A pointer with no single declared adoption keeps the legacy Zotero reading.
+    return declared.pop() if len(declared) == 1 else "zotero"
 
 
 def glossary_paths(root: Path) -> list[Path]:

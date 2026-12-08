@@ -116,12 +116,25 @@ preference and must be reported.
 
 **Upstream open-source fork (non-invasive mode).** When contributing to an
 upstream repository (such as `idaes-pse` or another community library) whose
-maintainers do not adopt PSE records, never commit `AGENTS.md` or
-`docs/scientific/` to the upstream branch or pull request. Keep any local
-workflow notes or scratch files listed in `.git/info/exclude` (never modifying
-the tracked `.gitignore`), follow the upstream repository's own test runner,
-style, and pull-request conventions, and carry the scientific rationale in the
-pull-request description and tests.
+maintainers do not adopt PSE records, keep PSE scaffolding fork-local
+([Setup `--fork-local`](setup-maintenance.md#upstream-open-source-fork-non-invasive-mode))
+and listed in `.git/info/exclude`, never in the tracked `.gitignore`. Follow the
+upstream repository's own test runner, style, and pull-request conventions, and
+carry the scientific rationale in the pull-request description and tests.
+
+### Upstream PR preflight
+
+An upstream pull request carries only what its maintainers asked for, because
+anything else is noise they must review or strip. Before opening one, check:
+
+- **No AI co-author trailers.** Remove `Co-Authored-By` and generated-by lines
+  from commits and the description unless upstream policy requires disclosure.
+- **No local tracker identifiers.** Remove fork issue numbers, run labels,
+  internal slugs, and local paths; cite upstream issues only.
+- **Slim, verified diff.** Read `git diff <upstream>/<base>...HEAD` in full; drop
+  unrelated edits, formatting churn, and debug output, and run upstream's tests.
+- **Fork-local scaffolding stays excluded.** `git status` and the diff list no
+  `AGENTS.md`, `docs/scientific/`, hook configuration, or scratch file.
 
 Before direct integration, synchronize the clean default branch, run a
 nonmutating trial merge with `git merge-tree --write-tree`, perform the agreed

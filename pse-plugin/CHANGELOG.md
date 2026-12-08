@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Stop the prose Stop hook from blocking fitting `regression`, process routes,
+  and robustness to a named perturbation, and ignore Beamer overlay
+  specifications in slide scans. Add Setup `--fork-local`, which keeps all PSE
+  scaffolding in `.git/info/exclude`, and an upstream pull-request preflight.
+  Diagnose missing or unloadable `mutool` in readiness and visual QA, report
+  undefined LaTeX macros in submission preflight, add an optional ETD
+  accessibility checklist, and report the `project-data` adoption that
+  `CONTEXT.md` declares.
+
 - Keep repeated manuscript revision from drifting into an audit log: a
   subtraction and emphasis pass, a materiality bar for manuscript findings, a
   framing and currency check, and an Editorial Health Summary in
