@@ -6,10 +6,11 @@ corpus is user-owned state outside this checkout.
 
 ## Contributor routing
 
-- Change Python behavior in `src/zotero_companion/` and LinkML/JSON schemas in
-  `src/zotero_companion/schemas/`.
-- Use controlled examples in `examples/`. `wiki/` and `data/` are corpus state,
-  not package fixtures; do not delete them without checking their owner.
+- Change Python behavior in `src/zotero_companion/` and JSON schemas in
+  `src/zotero_companion/schemas/json/`. The runtime is standard-library only.
+- `wiki/` and any legacy `data/` are corpus state, not package fixtures; do not
+  delete them without checking their owner. Scientific datasets belong in the
+  consuming project's repository, not here.
 - Build the native Zotero add-on from `zotero-plugin/` with
   `uv run python scripts/build_plugin.py`.
 - Run `scripts/validate.sh` for offline package checks. Run
@@ -19,8 +20,8 @@ corpus is user-owned state outside this checkout.
 
 ## Using the runtime
 
-Before research that crosses Zotero evidence, equations, data, implementation,
-or validation, read the [runtime manual](.agents/skills/pse-zotero/SKILL.md). It
+Before research that crosses Zotero evidence, equations, implementation, or
+validation, read the [runtime manual](.agents/skills/pse-zotero/SKILL.md). It
 owns retrieval, evidence, curation, and maintenance. Before converting a PDF,
 read the [Mathpix gate](.agents/skills/mathpix/SKILL.md). Before external
 discovery or acquisition, read

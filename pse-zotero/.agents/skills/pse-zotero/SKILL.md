@@ -8,9 +8,9 @@ description: Use for research questions that may cross the local Zotero library,
 Run `pse-zotero doctor --json`, then use the configured corpus wiki as
 the first, read-only retrieval layer. Zotero owns
 the documents and bibliographic metadata; the wiki owns evidence navigation,
-curated records, relations, and synthesis. Each project selects the authority
-for reusable numerical data and parameter packages; a separate
-thermophysical-data-registry is optional, not a runtime requirement.
+curated records, relations, and synthesis. Scientific datasets live in the
+consuming project's repository under the PSE plugin's dataset convention;
+PSE Zotero does not store or register them.
 
 ## Default retrieval recipe
 
@@ -21,18 +21,15 @@ thermophysical-data-registry is optional, not a runtime requirement.
    `uv run pse-zotero wiki-context --global --query "<question>" --json`.
 3. Inspect `matched_source_keys`, `briefs`, `evidence_hits`, and
    `evidence_coverage`; report stale or unavailable `freshness` and inspect
-   evidence hashes, data integrity, and source locators. For a project view,
+   evidence hashes and source locators. For a project view,
    follow `project_context` to existing research, data and result decisions
    before proposing another study.
 4. Use `wiki-source KEY` for the bibliographic record and its `wiki.brief` /
    `wiki.evidence` routes, then `wiki-record-search`, `wiki-record`, and
    `wiki-lineage` for typed knowledge.
-5. Use the project's selected data-authority front door to discover retained
-   numerical packages. When that authority is the companion registry, use
-   `data-search "<species or property>" --json` and then `data-query` on an
-   exact returned resource path. Require verified integrity and inspect
-   quality, units, basis and source locators; unreviewed data is not
-   automatically an accepted project input.
+5. Find retained numerical data in the consuming project's repository
+   (`pse:data` in the PSE plugin). Inspect quality, units, basis and source
+   locators; unreviewed data is not automatically an accepted project input.
 6. Use `wiki-evidence KEY --query "<specific terms>"` for short,
    line-located companion passages before reading a full PDF.
 7. Use `zotero-search`, `zotero-children`, and `zotero-attachment-path` when
@@ -112,11 +109,9 @@ cp -a /path/to/selected-corpus/. "$check/"
 (cd "$check" && sha256sum -c expected.sha256 \
   && test -s wiki/projects/<project>.md \
   && test -s data/<dataset>.csv)
-uv run --project /path/to/pse-zotero pse-zotero data-query \
-  "$check/data/<dataset>.csv" --sql "SELECT * FROM records LIMIT 1" --json
 ```
 
-Run one read-only native data query against the copied dataset and compare one
+Run the project's native reader against the copied dataset and compare one
 known value with the copied record. Do not write the check into the live
 corpus; no new backup product or scheduler is required.
 

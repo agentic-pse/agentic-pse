@@ -50,7 +50,7 @@ def test_config_round_trip_and_private_permissions(tmp_path):
     assert payload["mode"] == "apply"
     assert loaded == config
     assert loaded.wiki_root.is_dir()
-    assert loaded.data_root.is_dir()
+    assert not loaded.data_root.exists()  # retired registry dir is never created
     if os.name != "nt":
         assert path.stat().st_mode & 0o077 == 0
 
@@ -168,6 +168,24 @@ def test_fresh_init_requires_explicit_corpus_and_consent(monkeypatch, capsys, tm
     assert applied["mode"] == "apply"
     assert load_config(path).corpus_root == corpus.resolve()
     assert load_config(path).mathpix_library_consent is False
+    assert not (corpus / "data").exists()
+
+
+def test_config_with_retired_catalog_extra_roots_still_loads(monkeypatch, capsys, tmp_path):
+    path = tmp_path / "config.toml"
+    path.write_text(
+        "version = 1\n\n[paths]\n"
+        f"corpus_root = {json.dumps(str(tmp_path / 'corpus'))}\n"
+        f"zotero_data_dir = {json.dumps(str(tmp_path / 'Zotero'))}\n"
+        f"bibliography_export = {json.dumps(str(tmp_path / 'Zotero/exports/references.bib'))}\n"
+        'catalog_extra_roots = ["/somewhere/else", 7]\n',
+        encoding="utf-8",
+    )
+    before = path.read_bytes()
+
+    assert load_config(path).corpus_root == (tmp_path / "corpus").resolve()
+    assert _init(monkeypatch, capsys, "--config", str(path), "--apply")["mode"] == "unchanged"
+    assert path.read_bytes() == before
 
 
 def test_init_update_preserves_unknown_toml_settings_and_comments(monkeypatch, capsys, tmp_path):

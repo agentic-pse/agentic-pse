@@ -90,7 +90,6 @@ class CompanionConfig:
     denied_tags: tuple[str, ...] = ("confidential", "proprietary", "restricted")
     denied_collections: tuple[str, ...] = ()
     vpn_connection: str | None = None
-    catalog_extra_roots: tuple[Path, ...] = ()
     contact_email: str | None = None
 
     @property
@@ -168,11 +167,7 @@ def _config_from_text(text: str) -> CompanionConfig:
         isinstance(value, str) for value in denied_collections
     ):
         raise ConfigError("PSE Zotero configuration mathpix.denied_collections must be an array of strings")
-    extra_roots = paths.get("catalog_extra_roots", [])
-    if not isinstance(extra_roots, list) or not all(isinstance(value, str) and value.strip() for value in extra_roots):
-        raise ConfigError("paths.catalog_extra_roots must be an array of nonempty paths")
     return CompanionConfig(
-        catalog_extra_roots=tuple(Path(value).expanduser().resolve() for value in extra_roots),
         corpus_root=Path(paths["corpus_root"]).expanduser().resolve(),
         zotero_data_dir=Path(paths["zotero_data_dir"]).expanduser().resolve(),
         bibliography_export=Path(paths["bibliography_export"]).expanduser().resolve(),
@@ -471,6 +466,5 @@ def write_config(
     path.parent.mkdir(parents=True, exist_ok=True)
     config.corpus_root.mkdir(parents=True, exist_ok=True)
     config.wiki_root.mkdir(parents=True, exist_ok=True)
-    config.data_root.mkdir(parents=True, exist_ok=True)
     _atomic_write_config(path, text, expected_sha256=expected_sha256)
     return config_payload(config, path, mode="apply")

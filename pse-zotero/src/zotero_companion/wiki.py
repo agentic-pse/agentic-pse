@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from .manifests import ManifestError, lint_manifests, manifest_lookup
-from .records import _registry_root, lint_records, search_records
+from .records import lint_records, search_records
 from .projects import collection_table, memberships
 
 WIKI_SCHEMA_VERSION = 1
@@ -2834,27 +2834,12 @@ def context_pack(
     project: str,
     query: str = "",
     limit: int = 12,
-    registry_root: str | Path | None = None,
-    data_root: str | Path | None = None,
     api: Any | None = None,
 ) -> dict[str, Any]:
     """Return a compact, provenance-linked project context pack for an agent."""
 
     project_path = Path(root) / PROJECT_DIRNAME / f"{project}.md"
     warnings: list[str] = []
-    resolved_registry_root = (
-        _registry_root(Path(root), registry_root)
-        if registry_root is not None
-        else (
-            Path(data_root)
-            / "domains"
-            / "thermophysical"
-            / "source"
-            / "registry"
-            if data_root is not None
-            else None
-        )
-    )
     project_text = ""
     if project_path.exists():
         project_text = project_path.read_text(encoding="utf-8")
@@ -2966,31 +2951,6 @@ def context_pack(
         knowledge_records = search_records(Path(root), query=query, limit=limit)
     if not knowledge_records:
         warnings.append("No typed knowledge records matched this project/query")
-    registry_context: dict[str, Any] = {
-        "registry_root": "",
-        "query": query,
-        "count": 0,
-        "total_matches": 0,
-        "results": [],
-        "warnings": ["No registry root was provided"],
-        "read_only": True,
-    }
-    registry_query = query or ("MEA" if project == "mea-thermodynamics" else "")
-    if resolved_registry_root is not None and registry_query:
-        try:
-            from .scientific_data import search_registry
-
-            registry_context = search_registry(
-                resolved_registry_root,
-                query=registry_query,
-                limit=limit,
-            )
-        except Exception as exc:  # pragma: no cover - defensive CLI boundary
-            registry_context["warnings"] = [f"Registry discovery unavailable: {exc}"]
-            warnings.append(registry_context["warnings"][0])
-    elif resolved_registry_root is not None:
-        registry_context["registry_root"] = str(Path(resolved_registry_root).expanduser().resolve())
-        registry_context["warnings"] = ["Registry discovery requires a query"]
     synthesis = []
     synthesis_path = Path(root) / "synthesis"
     if synthesis_path.exists():
@@ -3014,7 +2974,6 @@ def context_pack(
         "evidence": evidence,
         "evidence_hits": evidence_hits,
         "evidence_coverage": evidence_coverage_result,
-        "data": registry_context,
         "implementation": implementation,
         "knowledge_records": knowledge_records,
         "synthesis": synthesis[:limit],

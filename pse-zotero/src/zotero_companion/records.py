@@ -719,32 +719,6 @@ def global_context(
     warnings.extend(lint["warnings"])
     if not health["ok"]:
         warnings.append("Dependency health requires review before promoting this context")
-    registry_context: dict[str, Any] = {
-        "registry_root": "",
-        "query": query,
-        "count": 0,
-        "total_matches": 0,
-        "results": [],
-        "warnings": ["No registry root was provided"],
-        "read_only": True,
-    }
-    if resolved_registry_root is not None and query:
-        try:
-            from .scientific_data import search_registry
-
-            registry_context = search_registry(
-                resolved_registry_root,
-                query=query,
-                limit=limit,
-            )
-        except Exception as exc:  # pragma: no cover - defensive CLI boundary
-            registry_context["warnings"] = [f"Registry discovery unavailable: {exc}"]
-            warnings.append(registry_context["warnings"][0])
-    elif resolved_registry_root is not None:
-        registry_context["registry_root"] = str(
-            Path(resolved_registry_root).expanduser().resolve()
-        )
-        registry_context["warnings"] = ["Registry discovery requires a query"]
     return {
         "scope": "global",
         "start_here": [
@@ -753,7 +727,6 @@ def global_context(
             "wiki-evidence <ZOTERO_KEY> --query '<terms>' --json",
             "wiki-record-search '<terms>' --json",
             "wiki-lineage <RECORD_ID> --json",
-            "data-search '<terms>' --json",
             "wiki-health --json",
         ],
         "query": query,
@@ -778,7 +751,6 @@ def global_context(
         "briefs": briefs,
         "evidence_hits": evidence_hits,
         "evidence_coverage": evidence_coverage,
-        "data": registry_context,
         "project_manifests": [
             {key: value for key, value in manifest.items() if key != "_path"}
             for manifest in load_manifests(root)
