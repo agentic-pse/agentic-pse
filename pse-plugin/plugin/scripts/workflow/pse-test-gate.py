@@ -204,6 +204,12 @@ def written_prose(repository: Path, project: Path, since: float, named: set[Path
             start = (commit_at(worktree, branch, since) if branch else None) or head_at(worktree, since)
             anchors = [a for a in (integrated_line(worktree, branch), start) if a] or ["HEAD"]
             names = set(git(worktree, "ls-files", "--others", "--exclude-standard", "-z", "--", scope).split(b"\0"))
+            exclude = Path(git(worktree, "rev-parse", "--path-format=absolute", "--git-path", "info/exclude")
+                           .decode(errors="surrogateescape").strip())
+            if exclude.is_file():
+                # Fork-local Setup keeps PSE records out of upstream through info/exclude; they are still prose.
+                names |= set(git(worktree, "ls-files", "--others", "--ignored", f"--exclude-from={exclude}",
+                                 "-z", "--", scope).split(b"\0"))
             for anchor in anchors:
                 names |= set(git(worktree, "diff", "--name-only", "-z", anchor, "--", scope).split(b"\0"))
             for item in sorted(names - {b""}):
@@ -373,7 +379,7 @@ def setup_drift(project: Path, context: Path) -> list[str]:
         role, declared = role_state(text)["role"], agent_role_state(text)
         if role and declared["role"]:
             try:
-                expected = render_protocol(role, declared["role"], declared["responsibilities"], block_adoption(block))
+                expected = render_protocol(role, declared["role"], declared["responsibilities"], block_adoption(block, text))
             except FileNotFoundError:
                 expected = block  # an incomplete runtime has nothing to compare against
             if block != expected:

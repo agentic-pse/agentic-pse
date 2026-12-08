@@ -238,6 +238,68 @@ One | Two | Three | Four | Five
                 path.write_text(text + "\n", encoding="utf-8")
                 self.assertEqual(index >= len(allowed), bool(violations([path])), text)
 
+    def test_prose_check_retains_domain_regression_route_and_robustness(self):
+        sys.path.insert(0, str(PLUGIN / "scripts/workflow"))
+        from check_prose import violations
+
+        allowed = [
+            "We regressed the NRTL binary parameters to the VLE data.",
+            "Kinetic constants were regressed from the batch measurements.",
+            "The regression converged with R² = 0.98.",
+            "The regression reproduces the solubility data within 5 %.",
+            "The regression of the VLE data gave a complete result.",
+            "With the binary parameter fixed at zero, the regression reproduces the measurements.",
+            "We fix the binary interaction parameters and repeat the regression.",
+            "The regression of the isotherms breaks down above 5 bar.",
+            "The regression updated the fitted parameters.",
+            "The regression of the experiments is reported in the supplementary file.",
+            "The synthesis route gives complete conversion of propylene.",
+            "The hydroformylation-based route reaches a complete result.",
+            "The Haber-Bosch route gave the best result.",
+            "Robustness to feed composition was tested from 0.1 to 0.4 mole fraction.",
+            "Robust optimization handles the price uncertainty.",
+            "The controller is robust against a 10 % feed disturbance.",
+            "The controller is robust to changes in feed composition.",
+            "Robust to all feed compositions between 0.1 and 0.4.",
+            "The design is robust under all operating cases tested.",
+        ]
+        flagged = [
+            "The flash calculation regressed after the refactor.",
+            "The fitted model regression test failed after the commit.",
+            "The regression in convergence data after the update was fixed.",
+            "The patch introduced a regression that broke data export.",
+            "The parser update regressed parsing of the data files.",
+            "The route returned a complete result.",
+            "The Newton-Raphson route returned a complete result.",
+            "The solver is robust.",
+            "Its robustness is clear.",
+            "Robust against failures.",
+            "The solver is robust against all failures.",
+            "The model is robust with respect to everything.",
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            for index, text in enumerate(allowed + flagged):
+                for suffix in (".md", ".tex"):  # the Stop hook blocks on .tex
+                    path = Path(directory) / f"case{index}{suffix}"
+                    path.write_text(text + "\n", encoding="utf-8")
+                    self.assertEqual(index >= len(allowed), bool(violations([path], root=Path(directory))), text)
+
+    def test_beamer_overlays_and_column_widths_are_not_prose_numbers(self):
+        sys.path.insert(0, str(PLUGIN / "scripts/workflow"))
+        from check_prose import identifier_warnings
+
+        with tempfile.TemporaryDirectory() as directory:
+            deck = Path(directory) / "deck.tex"
+            deck.write_text(
+                "\\documentclass{beamer}\n\\begin{document}\n"
+                "\\begin{frame}<1-3>[t,label=fit]{Fitted activity model}\n"
+                "\\begin{columns}[T]\n\\begin{column}{0.48\\textwidth}\n"
+                "\\only<2>{Model curve} \\uncover<3->{Measured points} \\alert<2>{Deviation}\n"
+                "\\end{column}\n\\column{0.5\\textwidth} \\item<+-> Residual plot for F12\n"
+                "\\end{columns}\n\\end{frame}\n\\end{document}\n", encoding="utf-8")
+            warnings = identifier_warnings([deck], root=Path(directory))
+            self.assertEqual(["run/fit label 'F12'"], [w.split("warning: ")[1].split(" (")[0] for w in warnings], warnings)
+
     def test_prose_check_inline_backticks_diagnostic_status_and_banned_advisories(self):
         sys.path.insert(0, str(PLUGIN / "scripts/workflow"))
         from check_prose import banned_rules, violations

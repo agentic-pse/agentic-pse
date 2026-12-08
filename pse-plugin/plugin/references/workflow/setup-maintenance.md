@@ -89,10 +89,14 @@ a `Snakefile` or the investigator asks for Snakemake. Read
 
 When working in a fork of an upstream open-source repository (such as
 `idaes-pse`) where `AGENTS.md` and `docs/scientific/` must never be committed,
-skip scaffolding tracked PSE records altogether. List any local working notes
-in `.git/info/exclude` so `git status` stays clean, and follow upstream branch,
-test, and pull-request conventions (see
-[integration authority](github-and-git.md#integration-authority)).
+run reconciliation with `--fork-local`. Setup first lists root `AGENTS.md`,
+`docs/scientific/`, and repository hook configurations in `.git/info/exclude`,
+then writes the records, so `git status` stays clean and no PSE file can enter
+an upstream branch. It stops before any write when upstream already tracks
+`AGENTS.md` or a `docs/scientific/` file, and leaves other tracked paths such
+as `CLAUDE.md` unchanged and unexcluded; install hooks at user level when a
+hook configuration is tracked. Follow upstream branch, test, and pull-request
+conventions and the [upstream PR preflight](github-and-git.md#upstream-pr-preflight).
 
 ## Refresh an existing project
 

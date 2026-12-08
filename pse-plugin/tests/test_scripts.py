@@ -443,6 +443,35 @@ class ScriptBehaviorTests(unittest.TestCase):
                     self.assertIn("avoid 'schema'", result.get("reason", ""))
                 target.unlink()
 
+    def test_stop_hook_allows_domain_wording_in_decks_and_checks_fork_local_records(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.hook_fixture(root, "analysis")
+            transcript = root / "session.jsonl"
+            deck = root / "slides/deck.tex"
+            deck.parent.mkdir()
+            deck.write_text(
+                "\\begin{frame}<1-2>{Fit F12}\n"
+                "We regressed the NRTL parameters against the VLE data.\n"
+                "The synthesis route gives complete conversion.\n"
+                "Robustness to feed composition was tested.\n\\end{frame}\n", encoding="utf-8")
+            self.write_claude_transcript(transcript, root, [deck])
+            result = self.run_hook(root, "Stop", stop_hook_active=True, transcript_path=str(transcript))
+            self.assertNotIn("decision", result)
+            self.assertIn("run/fit label 'F12'", result.get("systemMessage", ""))
+            self.assertNotIn("avoid '", result.get("systemMessage", ""))
+
+            # Records kept out of upstream through .git/info/exclude are still this session's prose.
+            with (root / ".git/info/exclude").open("a", encoding="utf-8") as stream:
+                stream.write("/analyses/\n")
+            note = root / "analyses/fork.md"
+            note.parent.mkdir()
+            note.write_text("The schema changed.\n", encoding="utf-8")
+            self.write_claude_transcript(transcript, root, [note])
+            result = self.run_hook(root, "Stop", stop_hook_active=True, transcript_path=str(transcript))
+            self.assertEqual("block", result.get("decision"))
+            self.assertIn("avoid 'schema'", result.get("reason", ""))
+
     def test_install_pse_hooks_respects_agent_config_env_when_home_is_omitted(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

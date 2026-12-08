@@ -14,13 +14,13 @@ from typing import Iterable
 
 try:
     from .pse_hook_common import (
-        AGENT_ROLE_DECLARATION, DECLARATION_LINE, HEADING, ROLE_VALUES,
+        ADOPTION_DECL, AGENT_ROLE_DECLARATION, DECLARATION_LINE, HEADING, ROLE_VALUES,
         agent_role_state, block_adoption, glossary_paths, has_source, managed_block, markdown_tables,
         read_glossaries, render_protocol, repository_role, role_state,
     )
 except ImportError:
     from pse_hook_common import (
-        AGENT_ROLE_DECLARATION, DECLARATION_LINE, HEADING, ROLE_VALUES,
+        ADOPTION_DECL, AGENT_ROLE_DECLARATION, DECLARATION_LINE, HEADING, ROLE_VALUES,
         agent_role_state, block_adoption, glossary_paths, has_source, managed_block, markdown_tables,
         read_glossaries, render_protocol, repository_role, role_state,
     )
@@ -30,7 +30,6 @@ ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "assets" / "workflow" / "project"
 AGENT_ROLE_SECTION = re.compile(r"(?ms)^## Agent role[ \t]*\n.*?(?=^#{1,2}[ \t]|\Z)")
 ADOPTION_SECTION = re.compile(r"(?ms)^## Source/data adoption[ \t]*\n.*?(?=^#{1,2}[ \t]|\Z)")
-ADOPTION_DECL = re.compile(r"(?mi)^source/data adoption:[ \t]*(none|zotero|project-data)[ \t]*$")
 ADOPTION_VALUES = ("none", "zotero", "project-data")
 LEGACY_POINTER_RE = re.compile(
     r"use (?:the installed )?pse(?: skills?)? and read docs/scientific/(?:readme|context)\.md(?: before [^.]+)?\."
@@ -192,7 +191,7 @@ def routing_report(repo: Path, role: str | None = None, agent_role_value: str | 
     rendered_adoption = requested_adoption
     if rendered_adoption is None:
         if existing is not None:
-            rendered_adoption = block_adoption(existing)
+            rendered_adoption = block_adoption(existing, context_text)
         elif persisted_adoption in ("zotero", "project-data"):
             rendered_adoption = persisted_adoption
     rendered = (render_protocol(role, agent_role_value, responsibilities, rendered_adoption)
@@ -421,6 +420,34 @@ def normalize_exclude_entry(line: str) -> str:
     while entry.startswith("./"):
         entry = entry[2:]
     return entry.lstrip("/").rstrip("/")
+
+
+def fork_local_exclude(repo: Path, write: bool) -> tuple[list[str], list[str]]:
+    """Exclude PSE scaffolding in .git/info/exclude so a fork's upstream sees none of it.
+
+    Returns (entries added or to add, tracked paths left to upstream). Setup never edits a tracked
+    file in this mode, so tracked root guidance or scientific records stop it before any write.
+    """
+    repo = repo.resolve()
+    exclude = git_exclude_path(repo) if _git(repo, "rev-parse", "--git-dir").returncode == 0 else None
+    if exclude is None:
+        raise SetupError("--fork-local requires a Git checkout")
+    if exclude.is_symlink():
+        raise SetupError(f"git exclude target is a symlink: {exclude}")
+    tracked = _git(repo, "ls-files", "--", *sorted(MANAGED_EXCLUDE_PATHS)).stdout.split()
+    blocking = [path for path in tracked if path == "AGENTS.md" or path.startswith("docs/scientific/")]
+    if blocking:
+        raise SetupError("--fork-local will not modify tracked upstream files: " + ", ".join(blocking))
+    lines = exclude.read_text(encoding="utf-8").splitlines() if exclude.is_file() else []
+    present = {normalize_exclude_entry(line) for line in lines}
+    skipped = sorted(p for p in MANAGED_EXCLUDE_PATHS if any(t == p or t.startswith(p + "/") for t in tracked))
+    added = [f"/{path}" for path in sorted(MANAGED_EXCLUDE_PATHS - set(skipped)) if path not in present]
+    if write and added:
+        exclude.parent.mkdir(parents=True, exist_ok=True)
+        prefix = "\n" if lines and lines[-1].strip() else ""
+        with exclude.open("a", encoding="utf-8") as stream:
+            stream.write(prefix + "# PSE fork-local scaffolding\n" + "".join(f"{entry}\n" for entry in added))
+    return added, skipped
 
 
 def _has_legacy_pointer(text: str) -> bool:
@@ -828,6 +855,8 @@ def main() -> int:
     parser.add_argument("--source-data-adoption", choices=ADOPTION_VALUES,
                         help="record none, Zotero-curated sources, or project data adoption")
     parser.add_argument("--optional", default="", help="comma-separated optional records to scaffold if absent")
+    parser.add_argument("--fork-local", action="store_true",
+                        help="with --reconcile, keep all PSE scaffolding out of tracked files via .git/info/exclude")
     args = parser.parse_args()
     if args.status_only:
         if not args.check_routing or args.approve or args.reconcile or args.refresh:
@@ -841,6 +870,8 @@ def main() -> int:
         parser.error("--refresh and --reconcile cannot be combined")
     if args.refresh and any((args.role, args.agent_role, args.responsibilities, args.source_data_adoption, args.optional)):
         parser.error("--role, --agent-role, --responsibilities, --source-data-adoption, and --optional belong to --reconcile, not --refresh")
+    if args.fork_local and not args.reconcile:
+        parser.error("--fork-local requires --reconcile")
     if (args.allow_dirty or args.prune_empty_hooks or args.as_json) and not args.refresh:
         parser.error("--allow-dirty, --prune-empty-hooks, and --json require --refresh")
     if not (args.check_routing or args.reconcile or args.refresh):
@@ -869,6 +900,13 @@ def main() -> int:
     optional = [item for item in args.optional.split(",") if item]
     try:
         plan = plan_reconciliation(args.repo, args.role, args.source_data_adoption, optional)
+        if args.fork_local:
+            # Exclude before any record exists, so no PSE file ever appears in git status.
+            added, skipped = fork_local_exclude(args.repo, write=args.approve)
+            verb = "Added" if args.approve else "Would add"
+            print(f"Fork-local: {verb} to .git/info/exclude: {', '.join(added) or 'nothing (already excluded)'}")
+            if skipped:
+                print(f"Fork-local: tracked upstream, left unchanged and not excluded: {', '.join(skipped)}")
         if args.approve:
             print(apply_reconciliation(args.repo, plan, args.role, args.agent_role, args.responsibilities,
                                        args.source_data_adoption)["plan"], end="")
