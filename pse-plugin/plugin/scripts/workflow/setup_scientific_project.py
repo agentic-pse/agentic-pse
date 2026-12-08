@@ -16,32 +16,26 @@ from typing import Iterable
 try:
     from .pse_hook_common import (
         AGENT_ROLE_DECLARATION, DECLARATION_LINE, HEADING, ROLE_VALUES,
-        agent_role_state, glossary_paths, has_source, markdown_tables,
-        read_glossaries, repository_role, role_state,
+        agent_role_state, block_adoption, glossary_paths, has_source, managed_block, markdown_tables,
+        read_glossaries, render_protocol, repository_role, role_state,
     )
 except ImportError:
     from pse_hook_common import (
         AGENT_ROLE_DECLARATION, DECLARATION_LINE, HEADING, ROLE_VALUES,
-        agent_role_state, glossary_paths, has_source, markdown_tables,
-        read_glossaries, repository_role, role_state,
+        agent_role_state, block_adoption, glossary_paths, has_source, managed_block, markdown_tables,
+        read_glossaries, render_protocol, repository_role, role_state,
     )
 
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "assets" / "workflow" / "project"
-PROTOCOL_TEMPLATE = ROOT / "assets" / "workflow" / "protocol.md"
-SKILL_ROUTING = ROOT / "assets" / "workflow" / "skill-routing.txt"
 ROLE_MODELS_TEMPLATE = ROOT / "assets" / "workflow" / "role-models.json"
 ROLE_MODELS_LINK = ".agents/role-models.json"
 ROLE_PROFILE = Path(".agents/role-profiles/pse.json")  # relative to the user's home
-BLOCK_BEGIN, BLOCK_END = "<!-- PSE:BEGIN PROTOCOL -->", "<!-- PSE:END PROTOCOL -->"
-# CSE is the plugin's former name; its blocks are replaced in place.
-BLOCK_MARKER = re.compile(r"<!-- (PSE|CSE):(BEGIN|END) PROTOCOL -->")
 AGENT_ROLE_SECTION = re.compile(r"(?ms)^## Agent role[ \t]*\n.*?(?=^#{1,2}[ \t]|\Z)")
 ADOPTION_SECTION = re.compile(r"(?ms)^## Source/data adoption[ \t]*\n.*?(?=^#{1,2}[ \t]|\Z)")
 ADOPTION_DECL = re.compile(r"(?mi)^source/data adoption:[ \t]*(none|zotero|project-data)[ \t]*$")
 ADOPTION_VALUES = ("none", "zotero", "project-data")
-ADOPTION_POINTER = "Use the source/data adoption recorded in `docs/scientific/CONTEXT.md`."
 LEGACY_POINTER_RE = re.compile(
     r"use (?:the installed )?pse(?: skills?)? and read docs/scientific/(?:readme|context)\.md(?: before [^.]+)?\."
 )
@@ -138,31 +132,6 @@ def set_source_data_adoption(text: str, value: str) -> str:
     return text.rstrip() + f"\n\n{section}"
 
 
-def render_protocol(repository_role_value: str, agent_role_value: str, responsibilities: str = "",
-                    source_data_adoption: str | None = None) -> str:
-    if source_data_adoption is not None and source_data_adoption not in ADOPTION_VALUES:
-        raise SetupError("source/data adoption must be one of: " + ", ".join(ADOPTION_VALUES))
-    text = PROTOCOL_TEMPLATE.read_text(encoding="utf-8").strip()
-    text = text.replace("{agent_role}", agent_role_value).replace("{repository_role}", repository_role_value)
-    routes = [line.strip() for line in SKILL_ROUTING.read_text(encoding="utf-8").splitlines() if line.strip()]
-    text = text.replace("{skill_routing}", "\n".join(f"- {line}" for line in routes))
-    text = (text.replace("{responsibilities}", responsibilities.strip())
-            if responsibilities.strip() else text.replace("{responsibilities}\n\n", ""))
-    pointer = ADOPTION_POINTER if source_data_adoption not in {None, "none"} else ""
-    text = text.replace("{source_data_adoption}", pointer) if pointer else text.replace("\n{source_data_adoption}\n", "")
-    return f"{BLOCK_BEGIN}\n{text}\n{BLOCK_END}"
-
-
-def managed_block(text: str) -> tuple[str | None, str]:
-    """Return (existing PSE or legacy CSE block or None, status) where status is missing|present|malformed."""
-    markers = list(BLOCK_MARKER.finditer(text))
-    if not markers:
-        return None, "missing"
-    if [m.groups() for m in markers] not in ([(name, "BEGIN"), (name, "END")] for name in ("PSE", "CSE")):
-        return None, "malformed"
-    return text[markers[0].start():markers[1].end()], "present"
-
-
 FENCED_BLOCK_RE = re.compile(r"(?m)(^[ \t]*(?:`{3,}|~{3,})[^\n]*\n[\s\S]*?^[ \t]*(?:`{3,}|~{3,})[ \t]*(?:\n|\Z))")
 
 
@@ -200,6 +169,8 @@ def insert_block(before: str, block: str) -> str:
 
 def routing_report(repo: Path, role: str | None = None, agent_role_value: str | None = None,
                    responsibilities: str | None = None, source_data_adoption: str | None = None) -> dict:
+    if source_data_adoption is not None and source_data_adoption not in ADOPTION_VALUES:
+        raise SetupError("source/data adoption must be one of: " + ", ".join(ADOPTION_VALUES))
     repo = repo.resolve()
     agents = repo / "AGENTS.md"
     if agents.exists() and not agents.is_file():
@@ -225,7 +196,7 @@ def routing_report(repo: Path, role: str | None = None, agent_role_value: str | 
     rendered_adoption = requested_adoption
     if rendered_adoption is None:
         if existing is not None:
-            rendered_adoption = "zotero" if ADOPTION_POINTER in existing.splitlines() else None
+            rendered_adoption = block_adoption(existing)
         elif persisted_adoption in ("zotero", "project-data"):
             rendered_adoption = persisted_adoption
     rendered = (render_protocol(role, agent_role_value, responsibilities, rendered_adoption)

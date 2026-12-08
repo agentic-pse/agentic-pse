@@ -118,6 +118,8 @@ safe to repeat, and registers only `Stop`. Installing or removing also drops the
 versions. At Stop, the hook checks terminology on
 scientific prose this session wrote, reports advisories on other prose edits and
 reader-facing identifiers, and notes an unconfirmed repository role once. It
+also notes once per session, without editing files, a managed `AGENTS.md` block
+that needs a Setup refresh or a broken `.agents/role-models.json` link. It
 dates the session from its transcript and compares against what Git held then, so no session-start hook is needed. A changed installed runtime requires
 the explicit `--replace-runtime` guard. Plugin discovery, native registration,
 enabled state, active-session loading, trust, and observed hook execution are

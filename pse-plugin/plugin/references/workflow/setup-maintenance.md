@@ -138,7 +138,9 @@ In the material-choice round, diagnose the selected host and actual checkout:
 `scripts/workflow/install_pse_hooks.py --diagnose --agent <host> --repo <root>`,
 where `<host>` is `claude`, `codex`, or `antigravity`.
 Explain once that PSE registers one Stop hook, which checks the prose a session
-wrote; installed files establish neither trust
+wrote and notes once per session, without editing files, a managed `AGENTS.md`
+block that needs a Setup refresh or a broken `.agents/role-models.json` link;
+installed files establish neither trust
 nor scientific truth. On explicit opt-in use `--agent <host> --user` once per
 host for all PSE repositories and worktrees, preserving unrelated settings. Move
 an existing repository registration with `--remove --repo <root>` so it does not

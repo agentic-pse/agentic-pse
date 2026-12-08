@@ -16,6 +16,8 @@ NOW = int(time.time())
 # Fixture commits predate the session, so its start can be read back from the reflog's whole seconds.
 BEFORE_SESSION = {**os.environ, "GIT_COMMITTER_DATE": f"@{NOW - 3600} +0000", "GIT_AUTHOR_DATE": f"@{NOW - 3600} +0000"}
 SESSION_START = {"type": "user", "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(NOW - 1800))}
+sys.path.insert(0, str(ROOT / "plugin/scripts/workflow"))
+from pse_hook_common import render_protocol  # noqa: E402
 
 
 def setUpModule() -> None:
@@ -115,6 +117,9 @@ class ScriptBehaviorTests(unittest.TestCase):
             + (f"\n## Agent role\n\nagent role: {agent}\n\nOwn the numerical evidence.\n" if agent else ""),
             encoding="utf-8",
         )
+        # A current block keeps setup-drift notices out of the other behaviors under test.
+        (root / "AGENTS.md").write_text(
+            render_protocol(role, agent or "numerical scientist", "Own the numerical evidence.") + "\n", encoding="utf-8")
         self.git_fixture(root)
 
     def run_hook(self, project: Path, event: str, **values: object) -> dict[str, object]:
@@ -569,6 +574,89 @@ class ScriptBehaviorTests(unittest.TestCase):
             self.assertNotIn("decision", first)
             self.assertEqual({}, self.run_hook(project, "Stop", transcript_path=transcript))
 
+    def test_installed_hook_reports_setup_drift_once_per_session_without_editing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            project, home = root / "repo", root / "home"
+            project.mkdir()
+            self.hook_fixture(project, "analysis")
+            installed = self.run_script("plugin/scripts/workflow/install_pse_hooks.py",
+                                        "--home", str(home), "--agent", "claude", "--user")
+            self.assertEqual(0, installed.returncode, installed.stderr)
+            runtime = home / ".local/share/pse/hooks"
+            transcript = str(self.write_claude_transcript(root / "session.jsonl", project, []))
+            agents = project / "AGENTS.md"
+
+            def stop(session: str) -> str:
+                result = subprocess.run(
+                    [sys.executable, str(runtime / "pse-test-gate.py"), "Stop"], cwd=project, text=True,
+                    capture_output=True, input=json.dumps(
+                        {"cwd": str(project), "session_id": session, "transcript_path": transcript}))
+                self.assertEqual(0, result.returncode, result.stderr)
+                output = json.loads(result.stdout) if result.stdout else {}
+                self.assertNotIn("decision", output)
+                return output.get("systemMessage", "")
+
+            def setup(*arguments: str) -> None:
+                applied = self.run_script("plugin/scripts/workflow/setup_scientific_project.py",
+                                          "--repo", str(project), *arguments)
+                self.assertEqual(0, applied.returncode, applied.stdout + applied.stderr)
+
+            # What Setup writes is what the installed runtime expects, with and without the adoption pointer.
+            for adoption in ("none", "zotero"):
+                setup("--reconcile", "--approve", "--role", "analysis", "--source-data-adoption", adoption)
+                with self.subTest(current=adoption):
+                    self.assertEqual("", stop(f"current-{adoption}"))
+            current = agents.read_text(encoding="utf-8")
+            stale = current.replace("Do not invent physical results.", "Invent freely.")
+            self.assertNotEqual(current, stale)
+            for name, text, expected in (
+                ("stale", stale, "differs from"),
+                ("absent", None, "no managed PSE Protocol block"),
+                ("unmanaged", "# Project\n", "no managed PSE Protocol block"),
+                ("unmatched", current.replace("<!-- PSE:END PROTOCOL -->", ""), "unmatched"),
+                ("legacy", current.replace("<!-- PSE:", "<!-- CSE:"), "legacy CSE"),
+            ):
+                agents.unlink(missing_ok=True)
+                if text is not None:
+                    agents.write_text(text, encoding="utf-8")
+                with self.subTest(drift=name):
+                    first = stop(name)
+                    self.assertIn(expected, first)
+                    self.assertIn("pse:setup", first)
+                    self.assertEqual("", stop(name))
+                    self.assertEqual(text, agents.read_text(encoding="utf-8") if agents.exists() else None)
+
+            # Without a confirmed agent role the content cannot be compared, but a missing block still shows.
+            context = project / "docs/scientific/CONTEXT.md"
+            confirmed = context.read_text(encoding="utf-8")
+            context.write_text("# Scientific context\n\nrepository role: analysis\n", encoding="utf-8")
+            agents.write_text(stale, encoding="utf-8")
+            self.assertEqual("", stop("unresolved"))
+            agents.unlink()
+            self.assertIn("no managed PSE Protocol block", stop("unresolved"))
+            context.write_text(confirmed, encoding="utf-8")
+
+            # Role models: absent and regular files are silent; only a dangling link is reported.
+            agents.write_text(current, encoding="utf-8")
+            link = project / ".agents/role-models.json"
+            link.unlink(missing_ok=True)
+            self.assertEqual("", stop("no-role-models"))
+            link.parent.mkdir(exist_ok=True)
+            link.write_text("{}\n", encoding="utf-8")
+            self.assertEqual("", stop("regular-role-models"))
+            link.unlink()
+            link.symlink_to(root / "gone.json")
+            self.assertIn(".agents/role-models.json is a broken symlink", stop("broken-role-models"))
+            self.assertEqual("", stop("broken-role-models"))
+            self.assertTrue(link.is_symlink())
+            link.unlink()
+
+            # An incomplete runtime skips the comparison instead of failing.
+            agents.write_text(stale, encoding="utf-8")
+            (runtime / "pse-protocol.md").unlink()
+            self.assertEqual("", stop("no-template"))
+
     def test_nested_pse_and_non_pse_paths_keep_project_discovery(self):
         with tempfile.TemporaryDirectory() as directory:
             repository = Path(directory)
@@ -593,6 +681,7 @@ class ScriptBehaviorTests(unittest.TestCase):
             project = root / "repo"
             project.mkdir()
             self.hook_fixture(project, "analysis")
+            (project / "AGENTS.md").unlink()
             result = subprocess.run(
                 [sys.executable, str(ROOT / "plugin/scripts/workflow/install_pse_hooks.py"),
                  "--home", str(root / "home"), "--agent", "codex", "--diagnose", "--repo", str(project)],

@@ -1,4 +1,4 @@
-"""Shared PSE hook project discovery."""
+"""Shared PSE hook project discovery and managed AGENTS.md block rendering."""
 
 from pathlib import Path
 import re
@@ -76,6 +76,47 @@ def agent_role_state(text: str) -> AgentRoleState:
 def agent_role(context: Path) -> str | None:
     """Return the sole confirmed agent role, or None if unresolved."""
     return agent_role_state(context.read_text(encoding="utf-8"))["role"]
+
+
+BLOCK_BEGIN, BLOCK_END = "<!-- PSE:BEGIN PROTOCOL -->", "<!-- PSE:END PROTOCOL -->"
+# CSE is the plugin's former name; its blocks are replaced in place.
+BLOCK_MARKER = re.compile(r"<!-- (PSE|CSE):(BEGIN|END) PROTOCOL -->")
+ADOPTION_POINTER = "Use the source/data adoption recorded in `docs/scientific/CONTEXT.md`."
+
+
+def workflow_asset(name: str) -> Path:
+    """The `pse-` copy beside an installed hook runtime, else the plugin's own workflow asset."""
+    installed = Path(__file__).with_name(f"pse-{name}")
+    return installed if installed.is_file() else Path(__file__).resolve().parents[2] / "assets/workflow" / name
+
+
+def render_protocol(repository_role_value: str, agent_role_value: str, responsibilities: str = "",
+                    source_data_adoption: str | None = None) -> str:
+    text = workflow_asset("protocol.md").read_text(encoding="utf-8").strip()
+    text = text.replace("{agent_role}", agent_role_value).replace("{repository_role}", repository_role_value)
+    routing = workflow_asset("skill-routing.txt").read_text(encoding="utf-8")
+    routes = [line.strip() for line in routing.splitlines() if line.strip()]
+    text = text.replace("{skill_routing}", "\n".join(f"- {line}" for line in routes))
+    text = (text.replace("{responsibilities}", responsibilities.strip())
+            if responsibilities.strip() else text.replace("{responsibilities}\n\n", ""))
+    pointer = ADOPTION_POINTER if source_data_adoption not in {None, "none"} else ""
+    text = text.replace("{source_data_adoption}", pointer) if pointer else text.replace("\n{source_data_adoption}\n", "")
+    return f"{BLOCK_BEGIN}\n{text}\n{BLOCK_END}"
+
+
+def managed_block(text: str) -> tuple[str | None, str]:
+    """Return (existing PSE or legacy CSE block or None, status) where status is missing|present|malformed."""
+    markers = list(BLOCK_MARKER.finditer(text))
+    if not markers:
+        return None, "missing"
+    if [m.groups() for m in markers] not in ([(name, "BEGIN"), (name, "END")] for name in ("PSE", "CSE")):
+        return None, "malformed"
+    return text[markers[0].start():markers[1].end()], "present"
+
+
+def block_adoption(block: str) -> str | None:
+    """An existing block keeps its own source/data pointer: the adoption to render it with."""
+    return "zotero" if ADOPTION_POINTER in block.splitlines() else None
 
 
 def glossary_paths(root: Path) -> list[Path]:

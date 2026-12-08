@@ -15,6 +15,8 @@ GATE = ROOT / "plugin/scripts/workflow/pse-test-gate.py"
 INSTALLER = ROOT / "plugin/scripts/workflow/install_pse_hooks.py"
 NOW = int(time.time())
 BEFORE_SESSION = {**os.environ, "GIT_COMMITTER_DATE": f"@{NOW - 3600} +0000", "GIT_AUTHOR_DATE": f"@{NOW - 3600} +0000"}
+sys.path.insert(0, str(GATE.parent))
+from pse_hook_common import render_protocol  # noqa: E402
 
 
 class AntigravityHookTests(unittest.TestCase):
@@ -27,6 +29,8 @@ class AntigravityHookTests(unittest.TestCase):
         (self.project / "docs/scientific").mkdir(parents=True)
         (self.project / "docs/scientific/CONTEXT.md").write_text("# Scientific context\n\nrepository role: analysis\n")
         (self.project / "analyses").mkdir()
+        # A current block keeps setup-drift notices out of the other behaviors under test.
+        (self.project / "AGENTS.md").write_text(render_protocol("analysis", "numerical scientist") + "\n")
         git = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com"]
         for command in (["git", "init", "-q", "-b", "main"], [*git, "add", "-A"], [*git, "commit", "-qm", "fixture"]):
             subprocess.run(command, cwd=self.project, check=True, env=BEFORE_SESSION)
@@ -132,6 +136,18 @@ class AntigravityHookTests(unittest.TestCase):
         self.assertEqual("continue", output["decision"])
         self.assertIn("pse:setup", output["reason"])
         self.assertIn("final reply", output["reason"])
+        self.assertEqual(({}, ""), self.stop())
+
+    def test_setup_drift_continues_the_agent_once_after_it_can_be_delivered(self):
+        self.transcript()
+        (self.project / "AGENTS.md").unlink()
+        output, errors = self.stop(continuationActive=True)
+        self.assertEqual({}, output)
+        self.assertIn("PSE setup drift", errors)
+        output, _ = self.stop()
+        self.assertEqual("continue", output["decision"])
+        self.assertIn("pse:setup", output["reason"])
+        self.assertFalse((self.project / "AGENTS.md").exists())
         self.assertEqual(({}, ""), self.stop())
 
     def test_advisories_alone_do_not_continue_the_agent(self):
