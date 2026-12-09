@@ -98,9 +98,30 @@ def _index_tree(root: Path) -> dict[str, tuple[str, str]]:
     return tree
 
 
-def _snapshot(repo: Path | str, staged: bool) -> tuple[Path, dict[str, tuple[str, str]]]:
-    root = Path(_git(repo, "rev-parse", "--show-toplevel").decode("utf-8").rstrip("\r\n"))
-    return root, _index_tree(root) if staged else _commit_tree(root, _commit(root, "HEAD"))
+def _scope_tree(tree: dict[str, tuple[str, str]], prefix: str) -> dict[str, tuple[str, str]]:
+    if not prefix:
+        return tree
+    lead = prefix + "/"
+    return {path[len(lead):]: entry for path, entry in tree.items() if path.startswith(lead)}
+
+
+def _snapshot(repo: Path | str, staged: bool,
+              project: Path | str | None = None) -> tuple[Path, Path, str, dict[str, tuple[str, str]]]:
+    toplevel = Path(_git(repo, "rev-parse", "--show-toplevel").decode("utf-8").rstrip("\r\n"))
+    prefix = ""
+    root = toplevel
+    if project is not None:
+        resolved_top = toplevel.resolve()
+        resolved_proj = Path(project).resolve()
+        try:
+            rel = resolved_proj.relative_to(resolved_top)
+        except ValueError as exc:
+            raise RuntimeError(f"project directory {project!r} is outside Git repository {toplevel}") from exc
+        if rel.parts:
+            prefix = rel.as_posix()
+            root = toplevel / rel
+    raw = _index_tree(toplevel) if staged else _commit_tree(toplevel, _commit(toplevel, "HEAD"))
+    return toplevel, root, prefix, _scope_tree(raw, prefix)
 
 
 # Inventory schema.
@@ -349,23 +370,26 @@ def _enrolled_findings(root: Path, tree: dict, authority: dict, base: dict | Non
 
 # Public API.
 
-def load_authority(repo: Path | str = ".", staged: bool = False) -> dict | None:
+def load_authority(repo: Path | str = ".", staged: bool = False,
+                   project: Path | str | None = None) -> dict | None:
     """Return the schema-checked inventory, or None when the repository is not enrolled."""
-    root, tree = _snapshot(repo, staged)
+    _, root, _, tree = _snapshot(repo, staged, project)
     return _read_authority(root, tree) if INVENTORY in tree else None
 
 
-def compute_fingerprint(repo: Path | str, study_id: str, staged: bool = False) -> str:
+def compute_fingerprint(repo: Path | str, study_id: str, staged: bool = False,
+                        project: Path | str | None = None) -> str:
     """SHA-256 over the sorted (role, logical key, blob id) rows of a study's current section."""
-    root, tree = _snapshot(repo, staged)
+    _, root, _, tree = _snapshot(repo, staged, project)
     return _digest(study_id, _study(_read_authority(root, tree), study_id), tree)
 
 
-def resolve_artifact(repo: Path | str, study_id: str, key: str, tier: str = "any", staged: bool = False) -> dict:
+def resolve_artifact(repo: Path | str, study_id: str, key: str, tier: str = "any", staged: bool = False,
+                     project: Path | str | None = None) -> dict:
     """Return the record for one logical key; a current key resolves only while its review holds."""
     if tier not in ("current", "supporting", "any"):
         raise ValueError(f"unknown tier: {tier}")
-    root, tree = _snapshot(repo, staged)
+    _, root, _, tree = _snapshot(repo, staged, project)
     study = _study(_read_authority(root, tree), study_id)
     matches = [item for item in _artifacts(study) if item[1] == key and tier in ("any", item[0])]
     if not matches:
@@ -394,22 +418,23 @@ def resolve_artifact(repo: Path | str, study_id: str, key: str, tier: str = "any
             "absolute_path": str(disk_path), "blob": tree[path][1], **context}
 
 
-def validate_repository(repo: Path | str = ".", staged: bool = False, base_ref: str | None = None) -> dict:
+def validate_repository(repo: Path | str = ".", staged: bool = False, base_ref: str | None = None,
+                        project: Path | str | None = None) -> dict:
     """Check one tree. Legacy output roots are frozen only when there is a base to compare against."""
-    root, tree = _snapshot(repo, staged)
+    toplevel, root, prefix, tree = _snapshot(repo, staged, project)
     base = None
     if base_ref is not None:
-        commit = _commit(root, base_ref)
+        commit = _commit(toplevel, base_ref)
         if commit is None:
             raise RuntimeError(f"--base-ref is not a commit: {base_ref}")
-        if _commit(root, "HEAD") is not None:
+        if _commit(toplevel, "HEAD") is not None:
             try:
-                commit = _git(root, "merge-base", commit, "HEAD").decode("ascii").strip()
+                commit = _git(toplevel, "merge-base", commit, "HEAD").decode("ascii").strip()
             except RuntimeError as exc:
                 raise RuntimeError(f"--base-ref {base_ref!r} has no common ancestor with HEAD") from exc
-        base = _commit_tree(root, commit)
+        base = _scope_tree(_commit_tree(toplevel, commit), prefix)
     elif staged:
-        base = _commit_tree(root, _commit(root, "HEAD"))
+        base = _scope_tree(_commit_tree(toplevel, _commit(toplevel, "HEAD")), prefix)
 
     findings = []
     for path, (mode, _) in tree.items():
@@ -434,6 +459,8 @@ def validate_repository(repo: Path | str = ".", staged: bool = False, base_ref: 
 def main(argv: list[str] | None = None) -> int:
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--repo", default=".", metavar="PATH", help="Git working tree (default: .)")
+    common.add_argument("--project", default=None, metavar="PATH",
+                        help="scope checks to a nested project directory inside the Git repository")
     common.add_argument("--staged", action="store_true", help="inspect the index instead of the HEAD commit")
     parser = argparse.ArgumentParser(description=f"Check {INVENTORY} against Git (read-only).")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -452,12 +479,12 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if args.command == "fingerprint":
-            print(compute_fingerprint(args.repo, args.study, args.staged))
+            print(compute_fingerprint(args.repo, args.study, args.staged, args.project))
         elif args.command == "resolve":
-            record = resolve_artifact(args.repo, args.study, args.key, args.tier, args.staged)
+            record = resolve_artifact(args.repo, args.study, args.key, args.tier, args.staged, args.project)
             print(json.dumps(record, indent=2) if args.json else record["path"])
         else:
-            report = validate_repository(args.repo, args.staged, args.base_ref)
+            report = validate_repository(args.repo, args.staged, args.base_ref, args.project)
             if args.json:
                 print(json.dumps(report, indent=2))
             else:

@@ -168,6 +168,28 @@ class AntigravityHookTests(unittest.TestCase):
         self.assertEqual(current, agents.read_text())
         self.assertEqual(({}, ""), self.stop())
 
+    def test_clearing_authority_violation_during_non_continuing_stop_rearms_later_turns(self):
+        self.transcript()
+        scratch = self.project / ".pse-runs/vapor/1/cases.csv"
+        scratch.parent.mkdir(parents=True)
+        scratch.write_text("case,status\n1,failed\n")
+        subprocess.run(["git", "add", "-f", ".pse-runs/vapor/1/cases.csv"], cwd=self.project, check=True)
+
+        # Turn 1: authority violation reported and stored in state.
+        first, _ = self.stop()
+        self.assertEqual("continue", first.get("decision"))
+        self.assertIn("PSE analysis authority", first["reason"])
+
+        # Continuation sub-turn (can_continue=False): violation is cleared; clearing must persist.
+        subprocess.run(["git", "rm", "-q", "--cached", ".pse-runs/vapor/1/cases.csv"], cwd=self.project, check=True)
+        self.assertEqual(({}, ""), self.stop(continuationActive=True))
+
+        # Turn 2: re-introducing the same violation must be reported again, not suppressed by stale state.
+        subprocess.run(["git", "add", "-f", ".pse-runs/vapor/1/cases.csv"], cwd=self.project, check=True)
+        second, _ = self.stop()
+        self.assertEqual("continue", second.get("decision"))
+        self.assertIn("PSE analysis authority", second["reason"])
+
     def test_advisories_alone_do_not_continue_the_agent(self):
         plot = self.project / "plot.py"
         plot.write_text('ax.set_title("F2")\n')

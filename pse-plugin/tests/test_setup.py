@@ -634,6 +634,79 @@ class SetupReconciliationTests(unittest.TestCase):
         self.assertEqual(before, subprocess.run(["git", "status", "--porcelain", "--ignored"], cwd=self.repo,
                                                 text=True, capture_output=True).stdout)
 
+    def test_nested_brownfield_root_staged_study_and_monorepo_project_scoping(self):
+        authority_mod = load_module("check_analysis_authority_setup_test",
+                                    ROOT / "plugin/scripts/workflow/check_analysis_authority.py")
+        gate = load_module("pse_test_gate_setup_test", ROOT / "plugin/scripts/workflow/pse-test-gate.py")
+
+        # 1. Nested brownfield root (analyses/prototypes/foo) and newly staged study must not trigger false unenrolled warnings.
+        self._init_git_repo()
+        self.assertEqual(0, self.approve().returncode)
+        fit = self.repo / "analyses/prototypes/foo/results/fit.csv"
+        fit.parent.mkdir(parents=True, exist_ok=True)
+        fit.write_text("x\n1\n", encoding="utf-8")
+        doc = {"schema": 1, "studies": {"foo": {
+            "root": "analyses/prototypes/foo",
+            "supporting": {"fit": {"path": "analyses/prototypes/foo/results/fit.csv", "reader": "notebook"}},
+        }}}
+        (self.repo / "analyses/authority.json").write_text(json.dumps(doc, indent=2), encoding="utf-8")
+        self._git_commit_all("enroll brownfield")
+        report = setup.refresh_report(self.repo)["analysis_authority"]
+        self.assertEqual((True, [], []), (report["enrolled"], report["findings"], report["unenrolled_studies"]))
+
+        # Staging a newly promoted study alongside authority.json before committing stays consistent with HEAD.
+        new_fit = self.repo / "analyses/new-study/results/table.csv"
+        new_fit.parent.mkdir(parents=True, exist_ok=True)
+        new_fit.write_text("x\n2\n", encoding="utf-8")
+        doc["studies"]["new"] = {
+            "root": "analyses/new-study",
+            "supporting": {"table": {"path": "analyses/new-study/results/table.csv", "reader": "notebook"}},
+        }
+        (self.repo / "analyses/authority.json").write_text(json.dumps(doc, indent=2), encoding="utf-8")
+        subprocess.run(["git", "add", "analyses/new-study", "analyses/authority.json"], cwd=self.repo, check=True)
+        staged_report = setup.refresh_report(self.repo)["analysis_authority"]
+        self.assertEqual([], staged_report["unenrolled_studies"])
+
+        # 2. Monorepo nested PSE project scopes Setup and Stop hook checks to the nested project only.
+        mono = Path(self.tmp.name) / "monorepo"
+        nested = mono / "nested"
+        nested.mkdir(parents=True)
+        subprocess.run(["git", "init", "-q"], cwd=mono, check=True)
+        (mono / "other/.snakemake").mkdir(parents=True)
+        (mono / "other/.snakemake/log").write_text("noise\n", encoding="utf-8")
+        (nested / "analyses/fit/results").mkdir(parents=True)
+        (nested / "analyses/fit/results/fit.csv").write_text("x\n1\n", encoding="utf-8")
+        self.assertEqual(0, run("--repo", str(nested), "--reconcile", "--approve", "--role", "analysis",
+                                "--agent-role", ROLE, cwd=nested).returncode)
+        subprocess.run(["git", "add", "-A", "-f"], cwd=mono, check=True)
+        subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com",
+                        "commit", "-qm", "monorepo"], cwd=mono, check=True)
+        nested_report = setup.refresh_report(nested)["analysis_authority"]
+        self.assertEqual((False, [], ["analyses/fit"]),
+                         (nested_report["enrolled"], nested_report["findings"], nested_report["unenrolled_studies"]))
+
+        nested_doc = {"schema": 1, "studies": {"fit": {
+            "root": "analyses/fit",
+            "current": {"intended_use": "Report fit", "review": "PR 5",
+                        "artifacts": {"fit": "analyses/fit/results/fit.csv"}, "fingerprint": "pending"},
+        }}}
+        (nested / "analyses/authority.json").write_text(json.dumps(nested_doc, indent=2), encoding="utf-8")
+        subprocess.run(["git", "add", "-A"], cwd=mono, check=True)
+        nested_doc["studies"]["fit"]["current"]["fingerprint"] = authority_mod.compute_fingerprint(
+            nested, "fit", staged=True, project=nested)
+        (nested / "analyses/authority.json").write_text(json.dumps(nested_doc, indent=2), encoding="utf-8")
+        subprocess.run(["git", "add", "-A"], cwd=mono, check=True)
+        subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com",
+                        "commit", "-qm", "enroll nested"], cwd=mono, check=True)
+        self.assertIsNone(gate.authority_report(nested))
+
+        extra = nested / "analyses/fit/results/option_2.csv"
+        extra.write_text("x\n9\n", encoding="utf-8")
+        subprocess.run(["git", "add", str(extra)], cwd=mono, check=True)
+        hook_msg = gate.authority_report(nested) or ""
+        self.assertIn("analyses/fit/results/option_2.csv", hook_msg)
+        self.assertNotIn("other/.snakemake/log", hook_msg)
+
     def test_refresh_approve_refuses_dirty_tracked_tree_unless_allow_dirty(self):
         self._seed_drifted_git_repo()
         # Dirty a tracked file without committing it.

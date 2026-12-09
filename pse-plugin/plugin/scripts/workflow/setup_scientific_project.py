@@ -731,17 +731,21 @@ def _audit_analysis_authority(repo: Path) -> dict:
                  else "local" if (repo / records / "CONTEXT.md").is_file() else "skills-only")
     report = {"drift": False, "footprint": footprint, "enrolled": False, "findings": [], "unenrolled_studies": []}
     try:
-        checked = validate_repository(repo)
+        checked = validate_repository(repo, project=repo)
         roots: set[str] = set()
         if checked["enrolled"]:
             try:
-                roots = {study["root"] for study in load_authority(repo)["studies"].values()}
+                roots = {study["root"] for study in load_authority(repo, project=repo)["studies"].values()}
             except AuthorityError:
                 pass  # the findings already say why the inventory cannot be read
     except (OSError, RuntimeError) as exc:
         return {**report, "error": str(exc)}
-    tracked = _git(repo, "ls-files", "-z", "--full-name", "--", ":(top)analyses").stdout.split("\0")
-    folders = {"/".join(name.split("/")[:2]) for name in tracked if name.count("/") >= 2}
+    head = _git(repo, "rev-parse", "--verify", "--quiet", "HEAD^{commit}")
+    tracked = (_git(repo, "ls-tree", "-r", "--name-only", "-z", "HEAD", "--", "analyses").stdout.split("\0")
+               if head.returncode == 0 else [])
+    root_prefixes = tuple(root.removesuffix("/") + "/" for root in roots)
+    folders = {"/".join(name.split("/")[:2]) for name in tracked
+               if name.count("/") >= 2 and not name.startswith(root_prefixes)}
     report.update(drift=bool(checked["findings"]), enrolled=checked["enrolled"], findings=checked["findings"],
                   unenrolled_studies=sorted(folder for folder in folders - roots
                                             if not folder.split("/")[1].startswith(("_", "."))))

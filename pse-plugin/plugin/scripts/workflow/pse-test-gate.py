@@ -443,12 +443,12 @@ def setup_report(project: Path, context: Path, *, refresh: bool = False) -> str 
     return f"PSE setup drift: {drift}. Ask the investigator to run a pse:setup refresh; this hook changed no files."
 
 
-def authority_report(repository: Path) -> str | None:
+def authority_report(project: Path) -> str | None:
     """One line on the staged tree's analysis authority findings, or None when it passes."""
     if validate_repository is None:
         return ("PSE analysis authority check unavailable: the installed hook runtime lacks "
                 "check_analysis_authority.py; rerun install_pse_hooks.py with --replace-runtime.")
-    findings = validate_repository(repository, staged=True)["findings"]
+    findings = validate_repository(project, staged=True, project=project)["findings"]
     if not findings:
         return None
     shown = "; ".join(f"{item['path']}: {item['message']}" for item in findings[:10])
@@ -480,11 +480,12 @@ def check(event: dict[str, object]) -> tuple[list[str], list[str], list[str]]:
                 state["setup_drift_noted"] = True
         except (OSError, ValueError, HookError, subprocess.TimeoutExpired) as exc:
             advisories.append(f"PSE setup check did not run: {exc}")
+    authority_cleared = False
     try:
         # Reads Git objects, not the transcript, so every session sees the same verdict; a new verdict is shown once.
-        report = authority_report(repository)
+        report = authority_report(project)
         if report is None:
-            state.pop("authority_noted", None)
+            authority_cleared = state.pop("authority_noted", None) is not None
         elif state.get("authority_noted") != report:
             reports.append(report)
             state["authority_noted"] = report
@@ -525,6 +526,14 @@ def check(event: dict[str, object]) -> tuple[list[str], list[str], list[str]]:
     if event.get("can_continue", True):  # otherwise no notice is delivered now; the next turn shows it
         try:
             save(path, state)
+        except OSError as exc:
+            advisories.append(f"PSE could not save its session state: {exc}")
+    elif authority_cleared:
+        # Clearing stale suppression when the staged tree recovers must persist even on non-continuing Stops.
+        try:
+            persisted = load_state(path, transcript)
+            if persisted.pop("authority_noted", None) is not None:
+                save(path, persisted)
         except OSError as exc:
             advisories.append(f"PSE could not save its session state: {exc}")
     return failures, reports, advisories

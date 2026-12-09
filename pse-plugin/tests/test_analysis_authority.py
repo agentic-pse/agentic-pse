@@ -468,6 +468,37 @@ class Failing(Repo):
                                     env={**os.environ, "GIT_CEILING_DIRECTORIES": str(Path(directory).parent)})
         self.assertEqual(2, result.returncode, result.stdout)
 
+    def test_nested_project_scopes_checks_without_leaking_siblings(self):
+        nested = self.root / "nested"
+        self.write({
+            "other/.snakemake/log": "noise\n",
+            "nested/analyses/fit/results/fit.csv": TABLE,
+            "nested/analyses/fit/scripts/fit.py": "print('fit')\n",
+        })
+        self.git("add", "-A", "-f")
+        document = {"schema": 1, "studies": {"fit": {
+            "root": "analyses/fit",
+            "current": {"intended_use": "Report fit", "review": "PR 9",
+                        "artifacts": {"fit": "analyses/fit/results/fit.csv"}, "fingerprint": "pending"},
+        }}}
+        self.write({"nested/analyses/authority.json": json.dumps(document, indent=2)})
+        self.git("add", "-A", "-f")
+        document["studies"]["fit"]["current"]["fingerprint"] = authority.compute_fingerprint(
+            nested, "fit", staged=True, project=nested)
+        self.write({"nested/analyses/authority.json": json.dumps(document, indent=2)})
+        self.commit()
+
+        report = authority.validate_repository(nested, project=nested)
+        self.assertEqual((True, True, []), (report["ok"], report["enrolled"], report["findings"]))
+        resolved = authority.resolve_artifact(nested, "fit", "fit", project=nested)
+        self.assertEqual((nested / "analyses/fit/results/fit.csv").resolve(),
+                         Path(resolved["absolute_path"]).resolve())
+
+        self.stage({"nested/analyses/fit/results/option_2.csv": "x\n"})
+        staged = authority.validate_repository(nested, staged=True, project=nested)
+        self.assertFalse(staged["ok"])
+        self.assertEqual(["analyses/fit/results/option_2.csv"], [item["path"] for item in staged["findings"]])
+
 
 if __name__ == "__main__":
     unittest.main()
