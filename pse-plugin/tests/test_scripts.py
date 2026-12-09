@@ -650,7 +650,7 @@ class ScriptBehaviorTests(unittest.TestCase):
             stale = current.replace("Do not invent physical results.", "Invent freely.")
             self.assertNotEqual(current, stale)
             for name, text, expected in (
-                ("stale", stale, "differs from"),
+                ("stale", stale, "because it has uncommitted local edits"),
                 ("absent", None, "no managed PSE Protocol block"),
                 ("unmanaged", "# Project\n", "no managed PSE Protocol block"),
                 ("unmatched", current.replace("<!-- PSE:END PROTOCOL -->", ""), "unmatched"),
@@ -682,6 +682,114 @@ class ScriptBehaviorTests(unittest.TestCase):
             agents.write_text(stale, encoding="utf-8")
             (runtime / "pse-protocol.md").unlink()
             self.assertEqual("", stop("no-template"))
+
+    def test_stop_hook_refreshes_only_a_stale_managed_block_that_git_can_restore(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            project = root / "repo"
+            project.mkdir()
+            self.hook_fixture(project, "analysis")
+            agents = project / "AGENTS.md"
+            transcript = str(self.write_claude_transcript(root / "session.jsonl", project, []))
+
+            def stop(session: str) -> str:
+                result = self.run_hook(project, "Stop", session_id=session, transcript_path=transcript)
+                self.assertNotIn("decision", result)
+                return result.get("systemMessage", "")
+
+            def git(*arguments: str) -> None:
+                subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", *arguments],
+                               cwd=project, check=True, env=BEFORE_SESSION)
+
+            def commit(content: bytes) -> None:
+                agents.unlink(missing_ok=True)
+                agents.write_bytes(content)
+                git("add", "-A")
+                git("commit", "-qm", "case", "--allow-empty")
+
+            block = agents.read_bytes().removesuffix(b"\n")
+            stale = block.replace(b"Do not invent physical results.", b"Invent freely.")
+            self.assertNotEqual(block, stale)
+
+            # CRLF endings, a non-UTF-8 byte, and no final newline outside the markers survive byte for byte.
+            head, tail = b"# Project \xe9\r\n\r\n", b"\r\n\r\nKeep my notes."
+            commit(head + stale.replace(b"\n", b"\r\n") + tail)
+            agents.chmod(0o640)
+            self.assertIn("refreshed the managed PSE Protocol block in root AGENTS.md from docs/pse/CONTEXT.md",
+                          stop("clean"))
+            refreshed = head + block.replace(b"\n", b"\r\n") + tail
+            self.assertEqual(refreshed, agents.read_bytes())
+            self.assertEqual(0o640, agents.stat().st_mode & 0o777)
+            self.assertEqual([], list(project.glob("*.tmp")))
+            written = agents.stat().st_mtime_ns
+            self.assertEqual("", stop("clean"))
+            self.assertEqual("", stop("next-session"))
+            self.assertEqual(written, agents.stat().st_mtime_ns)
+
+            old, edited = stale + b"\n", stale + b"\n\nLocal edit.\n"
+
+            def kept(session: str, reason: str) -> None:
+                with self.subTest(case=session):
+                    content = agents.read_bytes()
+                    first = stop(session)
+                    self.assertIn("PSE setup drift", first)
+                    self.assertIn(reason, first)
+                    self.assertEqual("", stop(session))
+                    self.assertEqual(content, agents.read_bytes())
+
+            commit(old)
+            agents.write_bytes(edited)
+            kept("unstaged", "uncommitted local edits")
+            git("add", "AGENTS.md")
+            kept("staged", "uncommitted local edits")
+            agents.write_bytes(old)  # the staged edit differs from both HEAD and the working file
+            kept("staged-only", "uncommitted local edits")
+
+            commit(old)
+            git("update-index", "--assume-unchanged", "AGENTS.md")
+            agents.write_bytes(edited)
+            kept("assume-unchanged", "uncommitted local edits")
+            git("update-index", "--no-assume-unchanged", "AGENTS.md")
+
+            commit(old)
+            git("rm", "-q", "--cached", "AGENTS.md")
+            git("commit", "-qm", "untrack")
+            kept("untracked", "not committed in Git")
+
+            commit(old)
+            (project / "GUIDE.md").write_bytes(old)
+            agents.unlink()
+            agents.symlink_to("GUIDE.md")
+            git("add", "-A")
+            git("commit", "-qm", "link")
+            kept("symlink", "it is a symlink")
+            self.assertTrue(agents.is_symlink())
+
+            commit(old)
+            if os.geteuid():  # root ignores the mode that stands in for a read-only checkout
+                project.chmod(0o555)
+                try:
+                    kept("read-only", "could not be written")
+                finally:
+                    project.chmod(0o755)
+
+            # Markers the hook cannot trust are left alone even in a clean committed file.
+            for name, content, reason in (
+                ("unmanaged", b"# Project\n", "no managed PSE Protocol block"),
+                ("unmatched", old.replace(b"<!-- PSE:END PROTOCOL -->", b""), "unmatched"),
+                ("legacy", old.replace(b"<!-- PSE:", b"<!-- CSE:"), "legacy CSE"),
+            ):
+                commit(content)
+                kept(name, reason)
+
+            # Ambiguous agent role declarations must not silently strip the role from AGENTS.md.
+            commit(block + b"\n")
+            context = project / "docs/pse/CONTEXT.md"
+            original_context = context.read_text(encoding="utf-8")
+            context.write_text(original_context + "\nagent role: solver engineer\nagent role: data curator\n",
+                               encoding="utf-8")
+            kept("ambiguous-role", "ambiguous or duplicate agent role")
+            context.write_text(original_context, encoding="utf-8")
 
     def test_records_discovery_prefers_docs_pse_and_falls_back_to_docs_scientific(self):
         with tempfile.TemporaryDirectory() as directory:
