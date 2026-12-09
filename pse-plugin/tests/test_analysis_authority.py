@@ -113,8 +113,9 @@ class Passing(Repo):
         result = self.cli("resolve", "--study", "vapor", "--key", "fit")
         self.assertEqual((0, FIT), (result.returncode, result.stdout.strip()), result.stderr)
         record = json.loads(self.cli("resolve", "--study", "vapor", "--key", "replay", "--json").stdout)
-        self.assertEqual(("supporting", REPLAY, "regression replay"),
-                         (record["tier"], record["path"], record["reader"]))
+        self.assertEqual(("supporting", REPLAY, "regression replay", str(self.root / REPLAY)),
+                         (record["tier"], record["path"], record["reader"], record["absolute_path"]))
+        self.assertEqual(str(self.root.resolve()), str(Path(record["repo_root"]).resolve()))
         result = self.cli("resolve", "--study", "vapor", "--key", "replay", "--tier", "current")
         self.assertEqual(1, result.returncode)
         self.assertIn("no current artifact", result.stderr)
@@ -145,6 +146,31 @@ class Passing(Repo):
         self.commit()
         self.assertEqual("", self.messages(base_ref=base))
         self.assertEqual(2, self.cli("validate", "--base-ref", "no-such-ref").returncode)
+
+    def test_legacy_subtree_inside_enrolled_results_allows_existing_and_freezes_additions(self):
+        legacy_dir = f"{ROOT}/results/old"
+        self.write({f"{legacy_dir}/run1.csv": "a\n1\n", f"{legacy_dir}/plot.py": "print('old')\n"})
+        self.enroll(legacy_output_roots=[legacy_dir])
+        base = self.git("rev-parse", "HEAD")
+
+        # Existing undeclared legacy files (including old scripts) pass until retired.
+        for options in ({}, {"staged": True}, {"base_ref": base}):
+            self.assertEqual("", self.messages(**options))
+
+        # Unchecked freeze is surfaced when no base or --staged is given.
+        plain = self.cli("validate")
+        self.assertEqual(0, plain.returncode, plain.stdout)
+        self.assertIn("legacy freeze unchecked", plain.stdout)
+        report = json.loads(self.cli("validate", "--json").stdout)
+        self.assertEqual((True, False), (report["has_legacy_roots"], report["legacy_freeze_checked"]))
+
+        # Newly added files inside the legacy subtree fail staged and --base-ref checks.
+        self.stage({f"{legacy_dir}/run2.csv": "a\n2\n", f"{legacy_dir}/new.py": "print('new')\n"})
+        self.assert_fails(f"{legacy_dir}/run2.csv", "legacy output root", staged=True)
+        self.assert_fails(f"{legacy_dir}/new.py", "legacy output root", staged=True)
+        self.commit()
+        self.assert_fails(f"{legacy_dir}/run2.csv", "legacy output root", base_ref=base)
+        self.assert_fails(f"{legacy_dir}/new.py", "legacy output root", base_ref=base)
 
     def test_base_ref_compares_from_the_merge_base(self):
         self.write({"legacy/kept.csv": "1\n"})
@@ -206,6 +232,46 @@ class Failing(Repo):
             entry["supporting"]["runner"] = {"path": f"{ROOT}/results/run.sh", "reader": "x"}
         self.enroll(edit)
         self.assert_fails(f"{ROOT}/results/run.sh", "code does not belong")
+
+    def test_listing_output_only_as_input_does_not_satisfy_results_coverage(self):
+        draft = f"{ROOT}/results/draft_v7.csv"
+
+        def edit(entry):
+            self.write({draft: "x" * 200})
+            entry["current"]["inputs"]["draft"] = draft
+
+        self.enroll(edit)
+        self.assert_fails(draft, "no exact entry")
+
+    def test_resolve_rejects_modified_or_missing_working_tree_file(self):
+        self.enroll()
+        self.write({FIT: TABLE.replace("10.1", "99.9")})
+        result = self.cli("resolve", "--study", "vapor", "--key", "fit")
+        self.assertEqual(1, result.returncode)
+        self.assertIn("working-tree bytes differ", result.stderr)
+
+        # Staging without committing still fails default (HEAD) resolve.
+        self.git("add", FIT)
+        result = self.cli("resolve", "--study", "vapor", "--key", "fit")
+        self.assertEqual(1, result.returncode)
+        self.assertIn("working-tree bytes differ", result.stderr)
+
+        # Deleting the file on disk fails too.
+        self.git("reset", "-q", "--hard")
+        (self.root / FIT).unlink()
+        result = self.cli("resolve", "--study", "vapor", "--key", "fit")
+        self.assertEqual(1, result.returncode)
+        self.assertIn("missing or not a regular file", result.stderr)
+
+    def test_intent_to_add_file_fails_staged_validation(self):
+        document = self.enroll()
+        pending = f"{ROOT}/results/pending.csv"
+        self.write({pending: "a\n1\n"})
+        self.git("add", "-N", pending)
+        document["studies"]["vapor"]["supporting"]["pending"] = {"path": pending, "reader": "audit"}
+        self.write({"analyses/authority.json": json.dumps(document)})
+        self.git("add", "analyses/authority.json")
+        self.assert_fails(pending, "not tracked", staged=True)
 
     def test_stale_directory_symlink_and_mistyped_root_entries_fail(self):
         document = self.enroll()
@@ -323,7 +389,7 @@ class Failing(Repo):
         # Bad staged bytes hidden behind a restored working copy.
         self.stage({FIT: "case,status,P_kPa\n1,passed,99\n"})
         self.write({FIT: TABLE})
-        self.assert_fails("analyses/authority.json", "fingerprint is stale", staged=True)
+        self.assert_fails("analyses/authority.json", "fingerprint is stale.*fingerprint --staged", staged=True)
         self.assertEqual("", self.messages())  # the commit is still good
         self.git("reset", "-q", "--hard")
 

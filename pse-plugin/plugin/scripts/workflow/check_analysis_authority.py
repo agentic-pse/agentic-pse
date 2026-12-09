@@ -51,7 +51,8 @@ def _fail(message: str, path: str = INVENTORY) -> NoReturn:
 def _git(root: Path | str, *arguments: str) -> bytes:
     result = subprocess.run(["git", "-C", str(root), *arguments], capture_output=True, check=False)
     if result.returncode:
-        raise RuntimeError(f"git {arguments[0]} failed: {result.stderr.decode(errors='replace').strip()}")
+        detail = result.stderr.decode(errors="replace").strip() or f"exit {result.returncode}"
+        raise RuntimeError(f"git {arguments[0]} failed: {detail}")
     return result.stdout
 
 
@@ -76,8 +77,25 @@ def _commit_tree(root: Path, commit: str | None) -> dict[str, tuple[str, str]]:
 
 
 def _index_tree(root: Path) -> dict[str, tuple[str, str]]:
-    return {path: (meta[0] if meta[2] == "0" else UNMERGED, meta[1]) for meta, path in
-            _records(_git(root, "ls-files", "--stage", "-z"))}
+    # git ls-files --stage includes intent-to-add placeholders that git commit omits.
+    head = _commit_tree(root, _commit(root, "HEAD"))
+    staged_status = _git(root, "diff", "--cached", "--name-status", "--no-renames", "-z").split(b"\0")
+    added_or_modified: set[str] = set()
+    deleted: set[str] = set()
+    for index in range(0, len(staged_status) - 1, 2):
+        status = staged_status[index].decode("ascii", errors="replace")
+        name = staged_status[index + 1].decode("utf-8", errors="backslashreplace")
+        if status.startswith("D"):
+            deleted.add(name)
+        else:
+            added_or_modified.add(name)
+    tree: dict[str, tuple[str, str]] = {}
+    for meta, path in _records(_git(root, "ls-files", "--stage", "-z")):
+        if meta[2] != "0":
+            tree[path] = (UNMERGED, meta[1])
+        elif path in added_or_modified or (path in head and path not in deleted):
+            tree[path] = (meta[0], meta[1])
+    return tree
 
 
 def _snapshot(repo: Path | str, staged: bool) -> tuple[Path, dict[str, tuple[str, str]]]:
@@ -267,11 +285,11 @@ def _size_problem(root: Path, blob: str, path: str, limits: dict) -> str | None:
     return f"has {size} bytes, over {cap} {limits[cap]}" if size > limits[cap] else None
 
 
-def _enrolled_findings(root: Path, tree: dict, authority: dict, base: dict | None) -> list[dict]:
+def _enrolled_findings(root: Path, tree: dict, authority: dict, base: dict | None, staged: bool) -> list[dict]:
     findings: list[dict] = []
     limits = {**LIMITS, **authority.get("limits", {})}
     owners: dict[str, list[str]] = {}
-    declared: set[str] = set()
+    inputs: set[str] = set()
 
     for study_id, study in authority["studies"].items():
         # A mistyped root would otherwise switch coverage off without a message.
@@ -290,7 +308,7 @@ def _enrolled_findings(root: Path, tree: dict, authority: dict, base: dict | Non
             problem = _file_problem(tree, path)
             if problem:
                 findings.append(_finding(path, problem))
-        declared.update(_inputs(study).values())
+        inputs.update(_inputs(study).values())
         if "current" in study:
             try:
                 digest = _digest(study_id, study, tree)
@@ -298,27 +316,32 @@ def _enrolled_findings(root: Path, tree: dict, authority: dict, base: dict | Non
                 pass  # the missing or irregular members are reported above
             else:
                 if digest != study["current"]["fingerprint"]:
+                    cmd = "fingerprint --staged" if staged else "fingerprint"
                     findings.append(_finding(INVENTORY, f"study {study_id!r} current fingerprint is stale: reviewed "
-                                                        "bytes or keys changed; re-review, then record the output of "
-                                                        "the fingerprint command"))
+                                                        f"bytes or keys changed; re-review, then record the output of "
+                                                        f"`{cmd}`"))
 
     for path, claims in owners.items():
         if len(claims) > 1:
             findings.append(_finding(path, f"duplicate artifact ownership: {', '.join(claims)}"))
-    declared.update(owners)
+    owned = set(owners)
+    declared = owned | inputs
+    legacy = tuple(value.removesuffix("/") + "/" for value in authority.get("legacy_output_roots", []))
 
     output_dirs = {f"{study['root']}/{name}" for study in authority["studies"].values() for name in OUTPUT_DIRS}
     for path in tree:
         if path in output_dirs:
             findings.append(_finding(path, "must be a directory, not a file or symlink"))
         elif any(path.startswith(directory + "/") for directory in output_dirs):
+            # Undeclared files inside a frozen legacy subtree wait for staged/base-ref retirement.
+            if path not in owned and path.startswith(legacy):
+                continue
             if path.lower().endswith(CODE_SUFFIXES):
                 findings.append(_finding(path, "code does not belong under results/ or figures/"))
-            if path not in declared:
+            if path not in owned:
                 findings.append(_finding(path, f"tracked output has no exact entry in {INVENTORY}"))
 
     if base is not None:
-        legacy = tuple(value.removesuffix("/") + "/" for value in authority.get("legacy_output_roots", []))
         findings += [_finding(path, f"new file under a legacy output root has no entry in {INVENTORY}")
                      for path in tree if path.startswith(legacy) and path not in base and path not in declared]
     return findings
@@ -360,7 +383,15 @@ def resolve_artifact(repo: Path | str, study_id: str, key: str, tier: str = "any
         context = {"intended_use": current["intended_use"], "review": current["review"]}
     else:
         context = {"reader": study["supporting"][key]["reader"]}
-    return {"study": study_id, "key": key, "tier": found, "path": path, "blob": tree[path][1], **context}
+    disk_path = root / path
+    if not staged:
+        if disk_path.is_symlink() or not disk_path.is_file():
+            _fail("working-tree file is missing or not a regular file", path)
+        working_blob = _git(root, "hash-object", "--", str(disk_path)).decode("ascii").strip()
+        if working_blob != tree[path][1]:
+            _fail("working-tree bytes differ from committed blob; restore or commit and re-review before use", path)
+    return {"study": study_id, "key": key, "tier": found, "path": path, "repo_root": str(root),
+            "absolute_path": str(disk_path), "blob": tree[path][1], **context}
 
 
 def validate_repository(repo: Path | str = ".", staged: bool = False, base_ref: str | None = None) -> dict:
@@ -372,7 +403,10 @@ def validate_repository(repo: Path | str = ".", staged: bool = False, base_ref: 
         if commit is None:
             raise RuntimeError(f"--base-ref is not a commit: {base_ref}")
         if _commit(root, "HEAD") is not None:
-            commit = _git(root, "merge-base", commit, "HEAD").decode("ascii").strip()
+            try:
+                commit = _git(root, "merge-base", commit, "HEAD").decode("ascii").strip()
+            except RuntimeError as exc:
+                raise RuntimeError(f"--base-ref {base_ref!r} has no common ancestor with HEAD") from exc
         base = _commit_tree(root, commit)
     elif staged:
         base = _commit_tree(root, _commit(root, "HEAD"))
@@ -384,12 +418,16 @@ def validate_repository(repo: Path | str = ".", staged: bool = False, base_ref: 
         if SCRATCH_DIRS.intersection(path.split("/")) or path.startswith(SITE_PREFIX):
             findings.append(_finding(path, "scratch or generated output must not be tracked"))
     enrolled = INVENTORY in tree
+    has_legacy = False
     if enrolled:
         try:
-            findings += _enrolled_findings(root, tree, _read_authority(root, tree), base)
+            authority = _read_authority(root, tree)
+            has_legacy = bool(authority.get("legacy_output_roots"))
+            findings += _enrolled_findings(root, tree, authority, base, staged)
         except AuthorityError as exc:
             findings += exc.findings
     return {"ok": not findings, "enrolled": enrolled, "mode": "staged" if staged else "tracked",
+            "legacy_freeze_checked": base is not None, "has_legacy_roots": has_legacy,
             "findings": findings}
 
 
@@ -426,7 +464,10 @@ def main(argv: list[str] | None = None) -> int:
                 for item in report["findings"]:
                     print(f"error: {item['path']}: {item['message']}")
                 state = "enrolled" if report["enrolled"] else f"not enrolled (no tracked {INVENTORY})"
-                print(f"{len(report['findings'])} error(s); {state}; {report['mode']} tree")
+                freeze = ""
+                if report.get("has_legacy_roots") and not report.get("legacy_freeze_checked"):
+                    freeze = "; legacy freeze unchecked (pass --base-ref or --staged)"
+                print(f"{len(report['findings'])} error(s); {state}; {report['mode']} tree{freeze}")
             return 0 if report["ok"] else 1
     except AuthorityError as exc:
         if getattr(args, "json", False):
