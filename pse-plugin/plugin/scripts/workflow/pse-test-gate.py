@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check scientific prose and refresh or report PSE setup drift when an agent stops.
+"""Check scientific prose, report analysis authority findings, and refresh or report PSE setup drift at Stop.
 
 The file name predates this scope; installed registrations and Codex trust entries refer to it.
 """
@@ -23,6 +23,11 @@ from pse_hook_common import (
     nearest_context, project_settings, render_protocol, repository_role, role_state,
 )
 from check_prose import IDENTIFIER_SUFFIXES, identifier_warnings, violations
+
+try:
+    from check_analysis_authority import validate_repository
+except ImportError:  # a runtime installed before the checker shipped
+    validate_repository = None
 
 
 # Registrations from earlier versions may still name these events. They must stay silent successes:
@@ -438,6 +443,20 @@ def setup_report(project: Path, context: Path, *, refresh: bool = False) -> str 
     return f"PSE setup drift: {drift}. Ask the investigator to run a pse:setup refresh; this hook changed no files."
 
 
+def authority_report(project: Path) -> str | None:
+    """One line on the staged tree's analysis authority findings, or None when it passes."""
+    if validate_repository is None:
+        return ("PSE analysis authority check unavailable: the installed hook runtime lacks "
+                "check_analysis_authority.py; rerun install_pse_hooks.py with --replace-runtime.")
+    findings = validate_repository(project, staged=True, project=project)["findings"]
+    if not findings:
+        return None
+    shown = "; ".join(f"{item['path']}: {item['message']}" for item in findings[:10])
+    more = f"; and {len(findings) - 10} more" if len(findings) > 10 else ""
+    return (f"PSE analysis authority: {len(findings)} finding(s) in the staged tree: {shown}{more}. "
+            "Run check_analysis_authority.py validate --staged for the full list; this hook changed no files.")
+
+
 def check(event: dict[str, object]) -> tuple[list[str], list[str], list[str]]:
     """Prose that must be fixed, one-time notices the reader must see, and advisories."""
     failures: list[str] = []
@@ -461,6 +480,17 @@ def check(event: dict[str, object]) -> tuple[list[str], list[str], list[str]]:
                 state["setup_drift_noted"] = True
         except (OSError, ValueError, HookError, subprocess.TimeoutExpired) as exc:
             advisories.append(f"PSE setup check did not run: {exc}")
+    authority_cleared = False
+    try:
+        # Reads Git objects, not the transcript, so every session sees the same verdict; a new verdict is shown once.
+        report = authority_report(project)
+        if report is None:
+            authority_cleared = state.pop("authority_noted", None) is not None
+        elif state.get("authority_noted") != report:
+            reports.append(report)
+            state["authority_noted"] = report
+    except (OSError, RuntimeError) as exc:
+        advisories.append(f"PSE analysis authority check did not run: {exc}")
     try:
         gate = project_settings(scientific_context.read_text(encoding="utf-8", errors="replace"))["prose_gate"]
     except (OSError, ValueError) as exc:
@@ -496,6 +526,14 @@ def check(event: dict[str, object]) -> tuple[list[str], list[str], list[str]]:
     if event.get("can_continue", True):  # otherwise no notice is delivered now; the next turn shows it
         try:
             save(path, state)
+        except OSError as exc:
+            advisories.append(f"PSE could not save its session state: {exc}")
+    elif authority_cleared:
+        # Clearing stale suppression when the staged tree recovers must persist even on non-continuing Stops.
+        try:
+            persisted = load_state(path, transcript)
+            if persisted.pop("authority_noted", None) is not None:
+                save(path, persisted)
         except OSError as exc:
             advisories.append(f"PSE could not save its session state: {exc}")
     return failures, reports, advisories

@@ -18,6 +18,16 @@ needed. It stays silent outside a repository with `docs/pse/CONTEXT.md` (or a
 legacy `docs/scientific/CONTEXT.md`). A block that Setup recorded as unwanted
 (`instruction targets: none`) is not drift.
 
+**Authority comes from Git, not the transcript:** the hook also runs the
+[analysis authority check](../workflow/analysis-sets.md#analysis-authority) on
+the staged tree, whatever the prose gate or workflow rigor, and reports
+findings such as a force-added `.pse-runs/` file, an unlisted file under an
+enrolled `results/`, or a stale fingerprint. Because it reads Git objects, a
+session without a readable transcript gets the same verdict. Each new verdict
+is reported once per session and never blocks; repository CI is the merge
+gate. A runtime installed before the checker shipped reports that it is
+missing until `--replace-runtime` updates it.
+
 **Refresh only what Git can restore:** when the managed block in root
 `AGENTS.md` differs from the rendered one, the hook rewrites that block alone,
 provided the file is committed with no staged or unstaged edit, so no

@@ -8,7 +8,7 @@ metadata:
   pse-tags: "workflow"
   pse-routing:
     direct: [operating-model, scientific-method]
-    conditional: [code-surface-review, github-and-git, scientific-projects, dependent-scientific-changes, numerical-testing, failure-triage, streamlining, flowsheets, thermodynamics-and-properties, estimation-and-surrogates, dynamics-and-tea]
+    conditional: [analysis-sets, code-surface-review, github-and-git, scientific-projects, dependent-scientific-changes, numerical-testing, failure-triage, streamlining, flowsheets, thermodynamics-and-properties, estimation-and-surrogates, dynamics-and-tea]
 ---
 
 # Design work
@@ -33,7 +33,9 @@ domains; and [dynamics-and-tea](../../references/workflow/dynamics-and-tea.md)
 for DAE index, dynamic optimization, TEA cost basis, or LCA boundaries.
 
 Define the question, model, assumptions, inputs, domain, method, sources,
-reference cases, outputs, claims, limitations, and checks. Name a correctness
+reference cases, outputs, claims, limitations, and checks. For a study, name
+its study ID, intended result and use, and the compact case record to
+preserve, under [analysis authority](../../references/workflow/analysis-sets.md#analysis-authority). Name a correctness
 check where code correctness is at stake and the comparisons a result will be
 reported against under the
 [tolerance rule](../../references/workflow/numerical-testing.md#tolerances).

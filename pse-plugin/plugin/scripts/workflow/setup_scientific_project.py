@@ -21,6 +21,7 @@ try:
         markdown_tables, project_settings, read_glossaries, render_protocol, repository_role, resolve_pack_skills,
         role_state, split_csv,
     )
+    from .check_analysis_authority import INVENTORY, AuthorityError, load_authority, validate_repository
 except ImportError:
     from pse_hook_common import (
         ADOPTION_DECL, AGENT_ROLE_DECLARATION, DECLARATION_LINE, HEADING, LEGACY_RECORDS, LLM_DISCLOSURE_RE,
@@ -29,6 +30,7 @@ except ImportError:
         markdown_tables, project_settings, read_glossaries, render_protocol, repository_role, resolve_pack_skills,
         role_state, split_csv,
     )
+    from check_analysis_authority import INVENTORY, AuthorityError, load_authority, validate_repository
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -719,6 +721,37 @@ def _audit_obsolete_snakemake(repo: Path, context_text: str) -> dict:
     }
 
 
+def _audit_analysis_authority(repo: Path) -> dict:
+    """Read-only authority findings on the committed tree and tracked study folders under analyses/ it does not list.
+
+    Setup never writes the inventory and never guesses a tier; enrollment happens when a study's result is promoted.
+    """
+    records = find_records_dir(repo)
+    footprint = ("committed" if is_git_tracked(repo, f"{records.as_posix()}/CONTEXT.md")
+                 else "local" if (repo / records / "CONTEXT.md").is_file() else "skills-only")
+    report = {"drift": False, "footprint": footprint, "enrolled": False, "findings": [], "unenrolled_studies": []}
+    try:
+        checked = validate_repository(repo, project=repo)
+        roots: set[str] = set()
+        if checked["enrolled"]:
+            try:
+                roots = {study["root"] for study in load_authority(repo, project=repo)["studies"].values()}
+            except AuthorityError:
+                pass  # the findings already say why the inventory cannot be read
+    except (OSError, RuntimeError) as exc:
+        return {**report, "error": str(exc)}
+    head = _git(repo, "rev-parse", "--verify", "--quiet", "HEAD^{commit}")
+    tracked = (_git(repo, "ls-tree", "-r", "--name-only", "-z", "HEAD", "--", "analyses").stdout.split("\0")
+               if head.returncode == 0 else [])
+    root_prefixes = tuple(root.removesuffix("/") + "/" for root in roots)
+    folders = {"/".join(name.split("/")[:2]) for name in tracked
+               if name.count("/") >= 2 and not name.startswith(root_prefixes)}
+    report.update(drift=bool(checked["findings"]), enrolled=checked["enrolled"], findings=checked["findings"],
+                  unenrolled_studies=sorted(folder for folder in folders - roots
+                                            if not folder.split("/")[1].startswith(("_", "."))))
+    return report
+
+
 def _refresh_next_steps(report: dict, *, applied: bool = False) -> list[str]:
     steps: list[str] = []
     proto = report["agents_protocol"]
@@ -761,6 +794,16 @@ def _refresh_next_steps(report: dict, *, applied: bool = False) -> list[str]:
                      "(preview), then `--refresh --migrate-records-dir --approve`.")
     elif migration["status"] == "split-brain":
         steps.append(migration["detail"])
+    authority = report["analysis_authority"]
+    if authority["drift"]:
+        steps.append(f"Resolve the {INVENTORY} findings with the study owner (`check_analysis_authority.py validate`); "
+                     "Setup never edits analyses/.")
+    if authority["unenrolled_studies"]:
+        where = {"committed": "on its next promotion",
+                 "local": "only if the repository's owners accept a tracked inventory, since it is visible upstream",
+                 "skills-only": "only if the owners later accept a tracked inventory"}[authority["footprint"]]
+        steps.append(f"Optionally enroll {', '.join(authority['unenrolled_studies'])} in {INVENTORY} {where}; "
+                     "the study owner names each tier.")
     steps.append(f"Run `python3 scripts/workflow/install_pse_hooks.py --diagnose --repo {report['repository']}` to check user-level hook runtime/status-message drift.")
     return steps
 
@@ -793,6 +836,7 @@ def refresh_report(repo: Path) -> dict:
     context_stubs = _audit_context_stubs(context_text)
     hook_shells = _audit_hook_shells(repo)
     obsolete_snakemake = _audit_obsolete_snakemake(repo, context_text)
+    analysis_authority = _audit_analysis_authority(repo)
     report = {
         "mode": "refresh",
         "applied": False,
@@ -808,6 +852,7 @@ def refresh_report(repo: Path) -> dict:
             context_stubs["drift"],
             hook_shells["drift"],
             obsolete_snakemake["drift"],
+            analysis_authority["drift"],
         )),
         "agents_protocol": agents_protocol,
         "claude_md": claude_md,
@@ -815,6 +860,7 @@ def refresh_report(repo: Path) -> dict:
         "context_stubs": context_stubs,
         "hook_shells": hook_shells,
         "obsolete_snakemake": obsolete_snakemake,
+        "analysis_authority": analysis_authority,
     }
     report["next_steps"] = _refresh_next_steps(report, applied=False)
     return report
@@ -952,9 +998,16 @@ def refresh_text(result: dict) -> str:
         lines.append(f"   - preserved config with empty hooks and other user settings: {rel}")
     for item in snake["matches"]:
         lines.append(f"   - obsolete Snakemake boilerplate (no Snakefile present; review item): {item}")
+    authority = report["analysis_authority"]
+    state = authority.get("error") or ("enrolled" if authority["enrolled"] else f"not enrolled (no tracked {INVENTORY})")
+    lines.append(f"6. Analysis authority: {state}; {len(authority['findings'])} finding(s)")
+    for item in authority["findings"]:
+        lines.append(f"   - {item['path']}: {item['message']}")
+    for folder in authority["unenrolled_studies"]:
+        lines.append(f"   - unenrolled study folder (enrollment preview): {folder}")
     migration = report["records_migration"]
     if migration["status"] != "none":
-        lines.append(f"6. Records directory: {report['records_dir']} ({migration['detail']})")
+        lines.append(f"7. Records directory: {report['records_dir']} ({migration['detail']})")
     if proto["diff"] and not applied:
         lines += ["", "Proposed AGENTS.md diff:", proto["diff"].rstrip("\n")]
     lines += ["", "Next steps:", *[f"- {step}" for step in result["next_steps"]]]
@@ -1102,6 +1155,7 @@ def detect(repo: Path) -> dict:
         "quarto": any(name.endswith(".qmd") for name in files),
         "records": {RECORDS.as_posix(): (repo / RECORDS).is_dir(), LEGACY_RECORDS.as_posix(): (repo / LEGACY_RECORDS).is_dir()},
         "prommis_skills": skills,
+        "analysis_authority": _audit_analysis_authority(repo),
         "recommended_footprint": "skills-only" if shared else "committed",
         "recommended_packs": packs,
     }

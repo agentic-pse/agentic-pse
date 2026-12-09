@@ -6,6 +6,13 @@ belongs to Review.
 
 ## Hunt list
 
+When [`analyses/authority.json`](analysis-sets.md#analysis-authority) exists,
+start there: run `check_analysis_authority.py validate`, then trace each entry
+to its reader. Report live files with no reader, tracked outputs the inventory
+does not list, paths with more than one owner, and copies left in the live
+tree after their [archive ref](github-and-git.md#retire-work-reversibly) was
+verified.
+
 Hunt for:
 
 - `replace`: durable names or glossary terms without a domain source, unless

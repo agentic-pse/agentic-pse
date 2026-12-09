@@ -683,6 +683,68 @@ class ScriptBehaviorTests(unittest.TestCase):
             (runtime / "pse-protocol.md").unlink()
             self.assertEqual("", stop("no-template"))
 
+    def test_installed_hook_reports_authority_findings_from_git_without_a_transcript(self):
+        for rigor in ("gated", "advisory"):
+            with self.subTest(rigor=rigor), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                project, home = root / "repo", root / "home"
+                project.mkdir()
+                self.hook_fixture(project, "analysis", settings=f"\nworkflow rigor: {rigor}\nprose gate: off\n")
+                installed = self.run_script("plugin/scripts/workflow/install_pse_hooks.py",
+                                            "--home", str(home), "--agent", "claude", "--user")
+                self.assertEqual(0, installed.returncode, installed.stderr)
+                runtime = home / ".local/share/pse/hooks"
+
+                def stop(session: str) -> str:
+                    # No transcript_path: the verdict comes from Git objects alone.
+                    result = subprocess.run([sys.executable, str(runtime / "pse-test-gate.py"), "Stop"], cwd=project,
+                                            input=json.dumps({"cwd": str(project), "session_id": session}),
+                                            text=True, capture_output=True)
+                    self.assertEqual(0, result.returncode, result.stderr)
+                    output = json.loads(result.stdout) if result.stdout else {}
+                    self.assertNotIn("decision", output)
+                    return output.get("systemMessage", "")
+
+                def git(*arguments: str) -> None:
+                    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *arguments],
+                                   cwd=project, check=True, capture_output=True)
+
+                self.assertEqual("", stop("clean"))
+                scratch = project / ".pse-runs/fit/1/cases.csv"
+                scratch.parent.mkdir(parents=True)
+                scratch.write_text("case,status\n1,failed\n")
+                (project / ".gitignore").write_text(".pse-runs/\n")
+                git("add", "-f", ".gitignore", str(scratch))
+                first = stop("scratch")
+                self.assertIn("PSE analysis authority: 1 finding(s)", first)
+                self.assertIn(".pse-runs/fit/1/cases.csv: scratch or generated output must not be tracked", first)
+                self.assertEqual("", stop("scratch"))  # the same verdict is shown once per session
+                self.assertIn(".pse-runs/fit/1/cases.csv", stop("another-session"))
+                git("rm", "-q", "--cached", str(scratch))
+
+                # An enrolled study with an unlisted sibling under results/.
+                study = project / "analyses/fit"
+                (study / "results").mkdir(parents=True)
+                (study / "results/fit.csv").write_text("case,P_kPa\n1,10.1\n")
+                (study / "results/option_2.csv").write_text("case,P_kPa\n1,11\n")
+                (project / "analyses/authority.json").write_text(json.dumps({"schema": 1, "studies": {"fit": {
+                    "root": "analyses/fit",
+                    "supporting": {"fit": {"path": "analyses/fit/results/fit.csv", "reader": "replay"}}}}}))
+                git("add", "analyses")
+                self.assertIn("analyses/fit/results/option_2.csv: tracked output has no exact entry",
+                              stop("scratch"))
+                cli = self.run_script("plugin/scripts/workflow/check_analysis_authority.py", "validate", "--staged",
+                                      "--repo", str(project))
+                self.assertEqual(1, cli.returncode, cli.stdout)
+                self.assertIn("option_2.csv", cli.stdout)
+                git("rm", "-q", "--cached", "analyses/fit/results/option_2.csv")
+                self.assertEqual("", stop("scratch"))
+
+                # A runtime installed before the checker shipped degrades to a one-time notice.
+                (runtime / "check_analysis_authority.py").unlink()
+                self.assertIn("lacks check_analysis_authority.py", stop("old-runtime"))
+                self.assertEqual("", stop("old-runtime"))
+
     def test_stop_hook_refreshes_only_a_stale_managed_block_that_git_can_restore(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

@@ -82,6 +82,19 @@ overwriting existing ones. Manuscript LaTeX and bibliography belong under
 `analyses/<short-id>/{inputs,scripts,results,figures}`; Setup leaves existing
 analysis files and sites in place.
 
+### Analysis authority preview
+
+**Setup reports authority; it never assigns it:** `--detect` and `--refresh`
+add a read-only `analysis_authority` summary. It runs the
+[authority check](analysis-sets.md#analysis-authority) on the committed tree,
+lists its findings as drift, and previews enrollment by listing tracked
+`analyses/<study>/` folders that `analyses/authority.json` does not name.
+Setup never creates or edits the inventory, moves analysis files, or guesses a
+tier; the study owner enrolls a study when its result is promoted. The advice
+follows the footprint: `committed` repositories enroll on the next promotion;
+`local` and `skills-only` repositories enroll only when the owners accept a
+tracked inventory, because upstream would see it.
+
 ## Vocabulary and managed guidance
 
 Root `GLOSSARY.md` and `GLOSSARY-MAP.md` have independent ownership. Setup reads
@@ -163,7 +176,9 @@ drift in an existing PSE repository:
      deferral boilerplate when no `Snakefile` exists (review items only; never
      blindly overwrite user prose),
    - a legacy `docs/scientific/` directory that can
-     [migrate](#records-directory-migration), or both directories at once, and
+     [migrate](#records-directory-migration), or both directories at once,
+   - [analysis authority](#analysis-authority-preview) findings and unenrolled
+     study folders, and
    - user-level hook runtime drift, retired PSE events (`SessionStart`,
      `SubagentStart`, `UserPromptSubmit`), or `statusMessage` drift from
      `--diagnose`.
