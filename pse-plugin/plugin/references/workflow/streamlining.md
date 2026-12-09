@@ -24,7 +24,10 @@ implementation.
 
 ## Trace backward from deliverables
 
-Start with retained papers, decks, notebooks, tutorials, exports, and apps.
+Start with retained papers, decks, notebooks, tutorials, exports, and apps,
+and with [`analyses/authority.json`](analysis-sets.md#analysis-authority)
+when the repository has one: its `current` and `supporting` entries name the
+files with a reader, and a tracked output it does not list is unowned.
 Trace each to its inputs, calculations, and outputs. Check external callers
 and stand-alone studies before proposing removal. Use file counts, import
 paths, and definition sites to show what is shared or unreachable. A path
@@ -52,7 +55,8 @@ matches as candidates and record missing evidence as unresolved.
 | Repeated values | Count definition sites per constant and flag conflicting values |
 | Inverted dependencies | Count library imports of analysis scripts |
 | Unreachable work | List and count files unreachable from retained deliverables |
-| Superseded copies | List files and labels marked old, superseded, or legacy |
+| Superseded copies | List old, superseded, or legacy files and already-archived live copies |
+| Unowned outputs | Count tracked outputs with no authority entry or two owners |
 | Missing or wide bounds | Compare decision variable bounds with the tested window |
 | Campaign cost | Project wall time from retained timings by family. Flag immaterial families |
 

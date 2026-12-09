@@ -28,6 +28,7 @@ RUNTIME_SOURCE = ROOT / "scripts/workflow/pse-test-gate.py"
 COMMON_SOURCE = ROOT / "scripts/workflow/pse_hook_common.py"
 PROSE_SOURCE = ROOT / "scripts/workflow/check_prose.py"
 MANUSCRIPT_SOURCE = PROSE_SOURCE.with_name("manuscript_text.py")
+AUTHORITY_SOURCE = ROOT / "scripts/workflow/check_analysis_authority.py"
 CONFIG_SOURCES = {
     "codex": ROOT / "assets/workflow/codex/hooks.json",
     "claude": ROOT / "assets/workflow/codex/hooks.json",
@@ -82,7 +83,7 @@ def handlers(data: dict, agent: str) -> list[tuple[str, dict]]:
 
 
 def validate_sources() -> None:
-    for source in (RUNTIME_SOURCE, COMMON_SOURCE, PROSE_SOURCE, MANUSCRIPT_SOURCE):
+    for source in (RUNTIME_SOURCE, COMMON_SOURCE, PROSE_SOURCE, MANUSCRIPT_SOURCE, AUTHORITY_SOURCE):
         compile(source.read_text(encoding="utf-8"), str(source), "exec")
     render_protocol("analysis", "scientist")  # the protocol template and skill routes must be readable
     for agent, source in CONFIG_SOURCES.items():
@@ -129,6 +130,7 @@ def runtime_files(home: Path):
         (COMMON_SOURCE, "pse_hook_common.py", 0o644),
         (PROSE_SOURCE, "check_prose.py", 0o644),
         (MANUSCRIPT_SOURCE, MANUSCRIPT_SOURCE.name, 0o644),
+        (AUTHORITY_SOURCE, AUTHORITY_SOURCE.name, 0o644),
         (ROOT / "BANNED.md", "pse-BANNED.md", 0o644),
         (ROOT / "assets/workflow/protocol.md", "pse-protocol.md", 0o644),
         (ROOT / "assets/workflow/skill-routing.txt", "pse-skill-routing.txt", 0o644),

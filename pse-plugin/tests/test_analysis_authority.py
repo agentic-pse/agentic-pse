@@ -113,12 +113,29 @@ class Passing(Repo):
         result = self.cli("resolve", "--study", "vapor", "--key", "fit")
         self.assertEqual((0, FIT), (result.returncode, result.stdout.strip()), result.stderr)
         record = json.loads(self.cli("resolve", "--study", "vapor", "--key", "replay", "--json").stdout)
-        self.assertEqual(("supporting", REPLAY, "regression replay", str(self.root / REPLAY)),
-                         (record["tier"], record["path"], record["reader"], record["absolute_path"]))
+        self.assertEqual(("supporting", REPLAY, "regression replay"), (record["tier"], record["path"], record["reader"]))
+        # Resolved: Git names the long Windows path where the temporary directory may use a short one.
+        self.assertEqual((self.root / REPLAY).resolve(), Path(record["absolute_path"]).resolve())
         self.assertEqual(str(self.root.resolve()), str(Path(record["repo_root"]).resolve()))
         result = self.cli("resolve", "--study", "vapor", "--key", "replay", "--tier", "current")
         self.assertEqual(1, result.returncode)
         self.assertIn("no current artifact", result.stderr)
+
+    def test_promoted_result_resolves_from_a_fresh_checkout_but_scratch_does_not_travel(self):
+        self.enroll()
+        self.write({".pse-runs/vapor/2/cases.csv": TABLE})  # an unpromoted run stays in its worktree
+        with tempfile.TemporaryDirectory() as directory:
+            clone = Path(directory) / "clone"
+            subprocess.run(["git", "clone", "-q", str(self.root), str(clone)], check=True, capture_output=True)
+            self.assertFalse((clone / ".pse-runs").exists())
+            result = subprocess.run([sys.executable, "-S", str(SCRIPT), "resolve", "--study", "vapor", "--key", "fit",
+                                     "--tier", "current", "--json", "--repo", str(clone)],
+                                    capture_output=True, text=True, check=False)
+            self.assertEqual(0, result.returncode, result.stderr)
+            record = json.loads(result.stdout)
+            self.assertEqual(("current", "Report fitted pressures", TABLE),
+                             (record["tier"], record["intended_use"],
+                              Path(record["absolute_path"]).read_text(encoding="utf-8")))
 
     def test_brownfield_root_passes_and_legacy_freeze_rejects_only_new_undeclared_files(self):
         self.write({"studies/old/output/run1.csv": "a\n1\n", "studies/old/output/run2.csv": "a\n2\n"})

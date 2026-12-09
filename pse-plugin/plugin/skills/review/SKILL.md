@@ -56,7 +56,8 @@ report the review as pending. Apply the
 retained results and the
 [Capability lens](../../references/workflow/scientific-review.md#capability-lens)
 to implementation, with [claim verdicts](../../references/workflow/scientific-review.md#claim-verdicts)
-in both. For figures and table-only exceptions, activate the rule's owner,
+in both. Check the bound evidence, scientific scope, and failure and exclusion
+denominators against the study's entry in [`analyses/authority.json`](../../references/workflow/analysis-sets.md#analysis-authority). For figures and table-only exceptions, activate the rule's owner,
 [analysis-sets](../../references/workflow/analysis-sets.md); for the Capability
 lens, activate [code-surface-review](../../references/workflow/code-surface-review.md).
 

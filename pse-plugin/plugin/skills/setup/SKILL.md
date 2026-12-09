@@ -29,7 +29,9 @@ applicable work; it owns preview, approval, and preservation rules.
 1. **Detect.** Run
    `python3 <plugin>/scripts/workflow/setup_scientific_project.py --repo <root> --detect`
    and inspect repository guidance, Git state, records, inputs, analyses, and
-   documents. Detection is read-only and recommends a footprint and packs.
+   documents. Detection is read-only and recommends a footprint and packs; its
+   [analysis authority preview](../../references/workflow/setup-maintenance.md#analysis-authority-preview)
+   reports drift and unenrolled studies without enrolling one or guessing a tier.
 2. **Interview in two or three questions**, asked together with native
    structured input and a recommendation for each:
    - **Footprint:** `skills-only` (writes nothing to the repository; the

@@ -41,10 +41,12 @@ Write uses a retained result only after investigator promotion of its reviewed
 commit. Under `advisory`, Design's own correctness checks and comparisons
 stand without a separate pre-Build readiness review, and a reviewed result
 enters Write with its intended use and limits stated, without commit-level
-promotion. Either mode keeps delivered Review of a reported claim and every
-evidence gate; the user may request a readiness review or promotion at any
-time. A lightweight setup should not pay the ceremony a publication record
-needs.
+promotion. Either mode keeps delivered Review of a reported claim, every
+evidence gate, and file-level authority: the reported files are the `current`
+entries of [`analyses/authority.json`](analysis-sets.md#analysis-authority),
+and both modes resolve the same checked inventory; the user may request a
+readiness review or promotion at any time. A lightweight setup should not
+pay the ceremony a publication record needs.
 
 All `pse:<skill>` skills are exposed by one plugin. Source skills supply
 evidence, rendering skills consume retained values or supported claims, and
@@ -80,14 +82,17 @@ Use **Explore** for disposable calculations, scratch notes, rejected methods,
 and short-lived branches that compare formulations, methods, initializations,
 or solver settings. Explore also covers an opt-in **Quick Feasibility Probe**
 — a minimal solver, equation-of-state, or flowsheet initialization check run
-before investing in a full study design. Stamp probe outputs as exploratory;
-Explore supports no accepted claim, confirmatory citation, persistent test, or
-durable analysis record. Remove rejected implementations and disposable checks
-when the question is answered.
+before investing in a full study design. Write Explore and probe outputs to
+the ignored `.pse-runs/<study>/<run>/` scratch, which is their exploratory
+stamp; Explore supports no accepted claim, confirmatory citation, persistent
+test, or durable analysis record. Remove rejected implementations and
+disposable checks when the question is answered.
 
 Use **Promote** when a selected formulation, method, result, record, or test
 becomes durable. Promotion requires the applicable Design, Build, Analyze,
-and delivered Review evidence. A persistent
+and delivered Review evidence. A promoted result moves only its selected
+evidence from `.pse-runs/` into the tracked study root and its
+[authority entry](analysis-sets.md#analysis-authority). A persistent
 repository test is Promote work even when it began as an exploratory check.
 Explore and Promote are evidence boundaries, not additional workflow stages.
 
@@ -175,9 +180,13 @@ it lacks delivered review for the intended use. Under `gated`
 confirmation to promote the reviewed result's exact commit, intended use, and
 limitations. Apply the same review and promotion to exclusions and non-results
 that define a denominator, justify a choice, or explain a missing point. Ask
-about each numerical non-result separately from the limitations. Record the
-investigator's promotion in one plain sentence without creating a status file
-or decision record.
+about each numerical non-result separately from the limitations. Under
+`gated`, record the confirmed promotion as the `current` entry's review
+locator, intended use, and fingerprint in
+[`analyses/authority.json`](analysis-sets.md#analysis-authority); under
+`advisory`, delivered Review records the selected files there in the same
+change. That inventory is the only promotion state: no other status file,
+decision record, or lifecycle database.
 
 ## Result retention
 
@@ -187,6 +196,11 @@ result with its check outcomes, regardless of acceptance. A failed check or
 unavailable output form leaves other valid values, diagnostics, and persisted
 forms intact. On refusal, carry the cause and any valid partial values. A deleted
 failure hides what the method could not do.
+
+**Retention is not authority:** a retained run, whether in `.pse-runs/`, a
+`supporting` entry, or an archive, stays auditable without becoming reportable.
+Only `current` entries back a reported claim, and they keep the failures and
+exclusions that shape it.
 
 ## Language and repository boundaries
 

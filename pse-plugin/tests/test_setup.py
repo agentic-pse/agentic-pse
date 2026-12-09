@@ -592,6 +592,48 @@ class SetupReconciliationTests(unittest.TestCase):
         self.assertFalse(wired["obsolete_snakemake"]["drift"])
         self.assertTrue(wired["obsolete_snakemake"]["has_snakefile"])
 
+    def test_refresh_and_detect_preview_authority_of_an_unenrolled_repo_without_writing(self):
+        self._init_git_repo()
+        self.assertEqual(0, self.approve().returncode)
+        for name in ("analyses/old-fit/results/fit.csv", "analyses/old-fit/scripts/fit.py", "analyses/_site/index.html",
+                     ".pse-runs/old-fit/1/cases.csv"):
+            path = self.repo / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("1\n", encoding="utf-8")
+        (self.repo / ".gitignore").write_text(".pse-runs/\nanalyses/_site/\n", encoding="utf-8")
+        self._git_commit_all("brownfield")
+        # A force-added scratch file is what the read-only preview must surface.
+        add = subprocess.run(["git", "add", "-f", ".pse-runs/old-fit/1/cases.csv"], cwd=self.repo, capture_output=True)
+        self.assertEqual(0, add.returncode)
+        self._git_commit_all("smuggle scratch")
+        before = subprocess.run(["git", "status", "--porcelain", "--ignored"], cwd=self.repo, text=True,
+                                capture_output=True).stdout
+        files = sorted(path.relative_to(self.repo) for path in (self.repo / "analyses").rglob("*"))
+
+        report = json.loads(run("--repo", str(self.repo), "--refresh", "--json", cwd=self.repo).stdout)
+        authority = report["analysis_authority"]
+        self.assertEqual(("committed", False, ["analyses/old-fit"]),
+                         (authority["footprint"], authority["enrolled"], authority["unenrolled_studies"]))
+        self.assertEqual([".pse-runs/old-fit/1/cases.csv"], [item["path"] for item in authority["findings"]])
+        self.assertTrue(report["has_drift"])
+        steps = "\n".join(report["next_steps"])
+        self.assertIn("enroll analyses/old-fit in analyses/authority.json on its next promotion", steps)
+        text = run("--repo", str(self.repo), "--refresh", cwd=self.repo).stdout
+        self.assertIn("6. Analysis authority: not enrolled", text)
+        self.assertIn("unenrolled study folder (enrollment preview): analyses/old-fit", text)
+        detected = json.loads(run("--repo", str(self.repo), "--detect", cwd=self.repo).stdout)
+        self.assertEqual(authority, detected["analysis_authority"])
+
+        # Fork-local records change only the enrollment advice.
+        subprocess.run(["git", "rm", "-rq", "--cached", "docs/pse"], cwd=self.repo, check=True)
+        self.assertIn("visible upstream", "\n".join(setup.refresh_report(self.repo)["next_steps"]))
+        subprocess.run(["git", "reset", "-q"], cwd=self.repo, check=True)
+
+        self.assertFalse((self.repo / "analyses/authority.json").exists())
+        self.assertEqual(files, sorted(path.relative_to(self.repo) for path in (self.repo / "analyses").rglob("*")))
+        self.assertEqual(before, subprocess.run(["git", "status", "--porcelain", "--ignored"], cwd=self.repo,
+                                                text=True, capture_output=True).stdout)
+
     def test_refresh_approve_refuses_dirty_tracked_tree_unless_allow_dirty(self):
         self._seed_drifted_git_repo()
         # Dirty a tracked file without committing it.

@@ -32,6 +32,12 @@ analysis, and writing.
 - Zotero Companion: record the configured capability and project collection,
   or state that no Companion authority is configured
 
+## Analysis authority
+
+`analyses/authority.json` names each live study's reviewed `current` and
+`supporting` files; the first study enrollment creates it. Runs in progress
+stay in ignored `.pse-runs/<study>/<run>/`.
+
 ## Source authority
 
 Name the source hierarchy and exact location of project-approved equations, parameters, data, reference cases, and tolerances.

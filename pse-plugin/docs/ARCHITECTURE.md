@@ -89,14 +89,19 @@ is not drift), and the optional records the investigator selects.
 `docs/scientific/`. An approved `--refresh` also removes redundant managed
 `.git/info/exclude` entries and, when separately approved, empty repo-local
 hook shells; `--refresh --migrate-records-dir` moves legacy records. Analysis sets live under
-`analyses/<short-id>/`; the main model stays in its natural owner.
+`analyses/<short-id>/`; the main model stays in its natural owner. `--detect`
+and `--refresh` also report analysis authority findings and unenrolled study
+folders without writing `analyses/`.
 
 ## Deterministic checks and the opt-in hook
 
 Validation runs offline with Python (`PyYAML`, `NumPy`, `SciPy`), Git, Bash, and
 `ripgrep`. User-facing checks (`check_readiness.py`, `check_prose.py`,
 `check_dataset.py`, `verify_citations.py`, `submission_preflight.py`, `latex_visual_qa.py`,
-`upstream_preflight.py`) live under `plugin/scripts/`. Readiness accepts any
+`upstream_preflight.py`, `check_analysis_authority.py`) live under `plugin/scripts/`.
+`check_analysis_authority.py` validates `analyses/authority.json` against a Git
+tree for repository CI, Setup, and the Stop hook, whose installed runtime
+bundles it. Readiness accepts any
 common TeX engine, and the process-symbol builders (`build.py` on every OS,
 `build.sh` on Linux and macOS) accept Typst 0.15 or newer. `install_pse_hooks.py` registers one optional Stop
 hook for Claude Code, Codex, and Antigravity, described in
@@ -109,7 +114,7 @@ hook for Claude Code, Codex, and Antigravity, described in
 | Single unified `pse` plugin payload | One installable tree avoids split namespaces, forwarding skills, and drifted copies of scientific rules. |
 | Self-contained at runtime | PSE never requires another workflow plugin, hosted service, Zotero, Snakemake, or a specific model provider. |
 | Role-aware `analysis` and `tool` tracks | Packages need derivative invariants and work-count gates without manuscript ceremony; studies need retained results and claim promotion. |
-| Git and issue tracker as sole state | No parallel lifecycle database; commits, issues, and retained analysis files stay authoritative. |
+| Git and issue tracker as sole state | No parallel lifecycle database; commits, issues, and retained analysis files stay authoritative, and `analyses/authority.json` is the one checked inventory of reportable files. |
 | Source commit + tree hash identity | Installed copies are verified byte-for-byte against source without version-number ceremony. |
 | Advisory science, deterministic mechanics | Scripts enforce terminology, inventory, links, skill discoverability, and submission preflight; scientific truth stays with the investigator and domain evidence. |
 | Optional `pse-zotero/` companion | Bibliography authority stays in Zotero when adopted; `verify_citations.py` works without it. |

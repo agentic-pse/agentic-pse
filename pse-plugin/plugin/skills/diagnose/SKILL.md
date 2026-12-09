@@ -8,7 +8,7 @@ metadata:
   pse-tags: "workflow"
   pse-routing:
     direct: [operating-model, failure-triage]
-    conditional: [scientific-method, numerical-testing, flowsheets, thermodynamics-and-properties, estimation-and-surrogates, dynamics-and-tea]
+    conditional: [analysis-sets, scientific-method, numerical-testing, flowsheets, thermodynamics-and-properties, estimation-and-surrogates, dynamics-and-tea]
 ---
 
 # Diagnose numerical behavior
@@ -47,7 +47,9 @@ residuals, feasibility, and retained output.
 Use [failure-triage](../../references/workflow/failure-triage.md) to decide whether the method returned a useful numerical
 result and to bound what an incomplete case can establish. Rank a small set of
 falsifiable explanations, test them with bounded probes, and preserve the exact
-stopping point and diagnostics without imposing a fixed record template.
+stopping point and diagnostics without imposing a fixed record template;
+keep stopping points and valid partial values in the same
+`.pse-runs/<study>/<run>/` case table ([analysis authority](../../references/workflow/analysis-sets.md#analysis-authority)).
 Use disposable probes until the cause or accepted correction boundary is
 established. Follow [fix before a negative disposition](../../references/workflow/failure-triage.md#fix-before-a-negative-disposition)
 for the required evidence and [Build's retention rule](../../references/workflow/operating-model.md#result-retention)

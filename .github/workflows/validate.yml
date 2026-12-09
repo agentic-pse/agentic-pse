@@ -95,7 +95,7 @@ jobs:
 
       - name: Run cross-platform tests
         working-directory: pse-plugin
-        run: python -m unittest tests/test_readiness.py tests/test_packs.py tests/test_upstream_preflight.py tests/test_verify_citations.py tests/test_check_dataset.py tests/test_install_script.py -v
+        run: python -m unittest tests/test_readiness.py tests/test_packs.py tests/test_upstream_preflight.py tests/test_verify_citations.py tests/test_check_dataset.py tests/test_install_script.py tests/test_analysis_authority.py -v
 
   zotero:
     runs-on: ubuntu-latest

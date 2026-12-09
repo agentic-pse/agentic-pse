@@ -7,7 +7,7 @@ metadata:
   pse-tags: "audit"
   pse-routing:
     direct: [operating-model, BANNED, practice-audit]
-    conditional: [retrospective, numerical-testing, streamlining]
+    conditional: [analysis-sets, retrospective, numerical-testing, streamlining]
 ---
 
 # Audit PSE practice
@@ -31,7 +31,9 @@ interpretation. Do not grade scientific truth or apply edits.
 Use [streamlining](../../references/workflow/streamlining.md) for consolidation
 or cleanup that traces back from deliverables, and its
 [symptom measures](../../references/workflow/streamlining.md#measure-streamlining-symptoms)
-where they apply.
+where they apply. When [`analyses/authority.json`](../../references/workflow/analysis-sets.md#analysis-authority) exists, start from it
+to report readerless live files, duplicate ownership, and archived copies left
+in the live tree, as the [hunt list](../../references/workflow/practice-audit.md#hunt-list) says.
 
 Inspect active source, tests, instructions, configuration, analyses, and documentation. Skip vendored, generated, cache, and historical result archives
 unless the user includes them. Use `rg`, file and row counts, callers, and Git

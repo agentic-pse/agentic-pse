@@ -45,10 +45,11 @@ retained results. Read the [Snakemake workflow reference](../../references/workf
 Inspect the accepted question, model, inputs, method, compute path, prior
 results, and claim limits. Check balances, residuals, invariants, convergence,
 and failed cases before interpretation. Separate data generation from
-rendering, retain exact plotted values, run only analyses needed by the
-question, and distinguish numerical error, source uncertainty, model
-discrepancy, and named limits for the intended use. Show the best useful result
-in numbers and a figure where applicable. Use the
+rendering, retain exact plotted values, write runs to the ignored
+`.pse-runs/<study>/<run>/` scratch, run only analyses needed by the question,
+and distinguish numerical error, source uncertainty, model discrepancy, and
+named limits for the intended use. Show the best useful result in numbers and
+a figure where applicable. Use the
 [tolerance rule](../../references/workflow/numerical-testing.md#tolerances)
 for agreement with data or a missed limit. Before interpreting or chasing a
 residual, a deviation between runs or builds, or a convergence shortfall, apply
@@ -71,4 +72,6 @@ ask `pse:diagnose` to establish the cause. A numerical non-result returns throug
 Diagnose to an attempted fix under
 [failure-triage](../../references/workflow/failure-triage.md#fix-before-a-negative-disposition).
 Otherwise summarize the result, evidence, interpretation, and limitations in
-chat with retained paths, then hand the analysis set to `pse:review`.
+chat with retained paths, then hand `pse:review` the proposed `current` and
+`supporting` evidence and each failure disposition under
+[analysis authority](../../references/workflow/analysis-sets.md#analysis-authority).

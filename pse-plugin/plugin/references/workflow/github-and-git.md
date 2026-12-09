@@ -134,10 +134,18 @@ independently; they need not be leaves or members of a larger set.
 
 ## Retire work reversibly
 
-Before deleting superseded paths or retiring side studies, tag the commit
-that contains them as `archive/<name>`. Recoverable history preserves
-negative results and their provenance without keeping obsolete copies in
-the active tree.
+**Recover before you remove:** before deleting superseded paths or retiring
+a study, `supporting` entry, or replaced `current` set, push an
+`archive/<study>/<run-or-revision>` tag on the commit that holds them and
+verify that the remote ref resolves and checks out those files. Cut every
+consumer, such as notebooks, display generators, and
+[`analyses/authority.json`](analysis-sets.md#analysis-authority) keys, over
+to the replacement before the live copy goes. Never rewrite history to retire
+work: Git history stays reachable, so published commit pins keep resolving.
+Never-integrated `.pse-runs/` scratch has no commit to tag; keep its case
+tables and unique diagnostics in an approved external store before
+cleaning it. Recoverable history preserves negative results and their
+provenance without keeping obsolete copies in the active tree.
 
 ## Closeout
 
