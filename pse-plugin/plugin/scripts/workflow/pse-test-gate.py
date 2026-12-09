@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""Check scientific prose and report PSE setup drift when an agent stops.
+"""Check scientific prose and refresh or report PSE setup drift when an agent stops.
 
 The file name predates this scope; installed registrations and Codex trust entries refer to it.
 """
 
 from __future__ import annotations
 
+from contextlib import suppress
 from datetime import datetime
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -365,34 +367,73 @@ def load_state(path: Path, transcript: Path | None) -> dict:
     return {"schema_version": SCHEMA_VERSION, "since": since if since is not None else time.time() + 1.0}
 
 
-def setup_drift(project: Path, context: Path) -> list[str]:
-    """What a pse:setup refresh would repair. Read-only: the hook never edits project files."""
-    drift = []
+def refresh_agents(project: Path, content: bytes) -> str | None:
+    """Atomically replace root AGENTS.md if that cannot overwrite uncommitted work; else say why not."""
     agents = project / "AGENTS.md"
-    block, status = managed_block(agents.read_text(encoding="utf-8", errors="replace") if agents.is_file() else "")
+    if agents.is_symlink():
+        return "it is a symlink"
+    head = blob(project, "HEAD", "./AGENTS.md")
+    if head is None:
+        return "it is not committed in Git"
+    # Object IDs, not `git status`, which hides edits behind assume-unchanged and skip-worktree.
+    if not head == blob(project, "", "./AGENTS.md") == git(project, "hash-object", "--", "AGENTS.md").decode().strip():
+        return "it has uncommitted local edits"
+    temporary = agents.with_name(f"AGENTS.md.{os.getpid()}.tmp")
+    try:
+        temporary.write_bytes(content)
+        shutil.copymode(agents, temporary)
+        os.replace(temporary, agents)
+    except OSError as exc:
+        with suppress(OSError):
+            temporary.unlink()
+        return f"it could not be written: {exc.strerror or exc}"
+    return None
+
+
+def setup_report(project: Path, context: Path, *, refresh: bool = False) -> str | None:
+    """The one line on the managed block, or None when it needs nothing.
+
+    With refresh, a stale block in an unmodified committed AGENTS.md is rewritten; nothing else is ever edited.
+    """
+    agents = project / "AGENTS.md"
+    # surrogateescape and bytes I/O keep line endings and any non-UTF-8 text outside the block intact.
+    before = agents.read_bytes().decode("utf-8", errors="surrogateescape") if agents.is_file() else ""
+    block, status = managed_block(before)
     text = context.read_text(encoding="utf-8", errors="replace")
+    drift, skipped = None, None
     if status == "missing":
         if not instruction_block_opted_out(text):
-            drift.append("root AGENTS.md has no managed PSE Protocol block")
+            drift = "root AGENTS.md has no managed PSE Protocol block"
     elif status == "malformed":
-        drift.append("root AGENTS.md has duplicate or unmatched PSE Protocol markers")
+        drift = "root AGENTS.md has duplicate or unmatched PSE Protocol markers"
     elif block.startswith("<!-- CSE:"):
-        drift.append("root AGENTS.md still has a legacy CSE Protocol block")
+        drift = "root AGENTS.md still has a legacy CSE Protocol block"
     else:
         role, declared = role_state(text)["role"], agent_role_state(text)
         if role:
             settings = project_settings(text)
             records = context.parent.relative_to(project).as_posix()
+            current = block.replace("\r\n", "\n")
             try:
-                expected = render_protocol(role, declared["role"], declared["responsibilities"], block_adoption(block, text),
-                                           settings["packs"], settings["include_skills"], settings["exclude_skills"],
-                                           records)
+                expected = render_protocol(role, declared["role"], declared["responsibilities"],
+                                           block_adoption(current, text), settings["packs"],
+                                           settings["include_skills"], settings["exclude_skills"], records)
             except FileNotFoundError:
-                expected = block  # an incomplete runtime has nothing to compare against
-            if block != expected:
-                drift.append("the managed PSE Protocol block in root AGENTS.md differs from the one the installed "
-                             f"PSE renders from {records}/CONTEXT.md")
-    return drift
+                expected = current  # an incomplete runtime has nothing to compare against
+            if current != expected:
+                if refresh:
+                    replacement = expected.replace("\n", "\r\n") if "\r\n" in block else expected
+                    content = before.replace(block, replacement).encode("utf-8", errors="surrogateescape")
+                    skipped = refresh_agents(project, content)
+                    if skipped is None:
+                        return f"PSE setup refreshed the managed PSE Protocol block in root AGENTS.md from {records}/CONTEXT.md."
+                drift = ("the managed PSE Protocol block in root AGENTS.md differs from the one the installed "
+                         f"PSE renders from {records}/CONTEXT.md")
+    if drift is None:
+        return None
+    if skipped:
+        drift += f" (not refreshed automatically because {skipped})"
+    return f"PSE setup drift: {drift}. Ask the investigator to run a pse:setup refresh; this hook changed no files."
 
 
 def check(event: dict[str, object]) -> tuple[list[str], list[str], list[str]]:
@@ -412,11 +453,11 @@ def check(event: dict[str, object]) -> tuple[list[str], list[str], list[str]]:
         state["role_noted"] = True
     if not state.get("setup_drift_noted"):
         try:
-            if drift := setup_drift(project, scientific_context):
-                reports.append(f"PSE setup drift: {'; '.join(drift)}. Ask the investigator to run a pse:setup "
-                               "refresh; this hook changed no files.")
+            # Edit only on a Stop that can deliver the notice.
+            if report := setup_report(project, scientific_context, refresh=bool(event.get("can_continue", True))):
+                reports.append(report)
                 state["setup_drift_noted"] = True
-        except (OSError, ValueError) as exc:
+        except (OSError, ValueError, HookError, subprocess.TimeoutExpired) as exc:
             advisories.append(f"PSE setup check did not run: {exc}")
     try:
         gate = project_settings(scientific_context.read_text(encoding="utf-8", errors="replace"))["prose_gate"]

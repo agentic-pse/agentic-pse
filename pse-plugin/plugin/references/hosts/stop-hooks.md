@@ -12,12 +12,19 @@ registration, how it trusts hooks, and how it reports the result:
 
 At Stop, the hook checks terminology on scientific prose the session wrote,
 reports advisories on other prose edits and reader-facing identifiers, and
-notes an unconfirmed repository role once. It also notes once per session,
-without editing files, a managed `AGENTS.md` block that needs a Setup refresh.
-It dates the session from its transcript and compares against what Git held
-then, so no session-start hook is needed. It stays silent outside a repository
-with `docs/pse/CONTEXT.md` (or a legacy `docs/scientific/CONTEXT.md`). A block
-that Setup recorded as unwanted (`instruction targets: none`) is not drift.
+notes an unconfirmed repository role once. It dates the session from its
+transcript and compares against what Git held then, so no session-start hook is
+needed. It stays silent outside a repository with `docs/pse/CONTEXT.md` (or a
+legacy `docs/scientific/CONTEXT.md`). A block that Setup recorded as unwanted
+(`instruction targets: none`) is not drift.
+
+**Refresh only what Git can restore:** when the managed block in root
+`AGENTS.md` differs from the rendered one, the hook rewrites that block alone,
+provided the file is committed with no staged or unstaged edit, so no
+uncommitted work is at risk. It edits nothing else, only reporting drift, when
+the block is missing, malformed, or legacy `CSE`, or when the file is edited,
+untracked, a symlink, or unwritable. It notes either outcome once per session,
+and does not edit on a Stop that cannot deliver the notice.
 
 ## Install, move, and diagnose
 

@@ -1083,14 +1083,14 @@ class SetupReconciliationTests(unittest.TestCase):
                 self.assertFalse(report["claude_md"]["drift"])
                 setup.apply_refresh(self.repo, allow_dirty=True)
                 self.assertFalse((self.repo / "AGENTS.md").exists())
-                self.assertEqual([], gate.setup_drift(self.repo, context))
+                self.assertIsNone(gate.setup_report(self.repo, context))
 
         self.assertEqual(0, self.approve("--instruction-targets", "agents").returncode)
         self.assertNotIn("instruction targets", self.context())
         self.block(self.agents())
         (self.repo / "AGENTS.md").unlink()
         self.assertEqual(1, self.check().returncode)
-        self.assertTrue(gate.setup_drift(self.repo, context))
+        self.assertIsNotNone(gate.setup_report(self.repo, context))
 
     def test_local_footprint_excludes_every_instruction_target_and_refuses_tracked_ones(self):
         self._init_git_repo()

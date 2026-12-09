@@ -150,6 +150,24 @@ class AntigravityHookTests(unittest.TestCase):
         self.assertFalse((self.project / "AGENTS.md").exists())
         self.assertEqual(({}, ""), self.stop())
 
+    def test_stale_block_is_refreshed_only_on_a_stop_that_can_report_it(self):
+        self.transcript()
+        agents = self.project / "AGENTS.md"
+        current = agents.read_text()
+        stale = current.replace("Do not invent physical results.", "Invent freely.")
+        agents.write_text(stale)
+        subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qam", "stale"],
+                       cwd=self.project, check=True, env=BEFORE_SESSION)
+        output, errors = self.stop(continuationActive=True)
+        self.assertEqual({}, output)
+        self.assertIn("PSE setup drift", errors)
+        self.assertEqual(stale, agents.read_text())
+        output, _ = self.stop()
+        self.assertEqual("continue", output["decision"])
+        self.assertIn("refreshed the managed PSE Protocol block", output["reason"])
+        self.assertEqual(current, agents.read_text())
+        self.assertEqual(({}, ""), self.stop())
+
     def test_advisories_alone_do_not_continue_the_agent(self):
         plot = self.project / "plot.py"
         plot.write_text('ax.set_title("F2")\n')
