@@ -782,6 +782,15 @@ class ScriptBehaviorTests(unittest.TestCase):
                 commit(content)
                 kept(name, reason)
 
+            # Ambiguous agent role declarations must not silently strip the role from AGENTS.md.
+            commit(block + b"\n")
+            context = project / "docs/pse/CONTEXT.md"
+            original_context = context.read_text(encoding="utf-8")
+            context.write_text(original_context + "\nagent role: solver engineer\nagent role: data curator\n",
+                               encoding="utf-8")
+            kept("ambiguous-role", "ambiguous or duplicate agent role")
+            context.write_text(original_context, encoding="utf-8")
+
     def test_records_discovery_prefers_docs_pse_and_falls_back_to_docs_scientific(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()

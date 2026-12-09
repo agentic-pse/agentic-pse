@@ -410,9 +410,11 @@ def setup_report(project: Path, context: Path, *, refresh: bool = False) -> str 
         drift = "root AGENTS.md still has a legacy CSE Protocol block"
     else:
         role, declared = role_state(text)["role"], agent_role_state(text)
-        if role:
+        records = context.parent.relative_to(project).as_posix()
+        if declared["roles"] and not declared["role"]:
+            drift = f"{records}/CONTEXT.md declares an ambiguous or duplicate agent role"
+        elif role:
             settings = project_settings(text)
-            records = context.parent.relative_to(project).as_posix()
             current = block.replace("\r\n", "\n")
             try:
                 expected = render_protocol(role, declared["role"], declared["responsibilities"],
