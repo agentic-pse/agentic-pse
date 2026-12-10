@@ -1132,11 +1132,15 @@ class ScriptBehaviorTests(unittest.TestCase):
                 self.assertIn("without pre-render and post-render hooks", result.stderr)
 
     def test_visual_qa_rejects_type3_fonts(self):
-        for tool in ("pdflatex", "kpsewhich", "pdffonts", "pdftotext", "pdftoppm", "mutool"):
+        for tool in ("pdflatex", "kpsewhich"):
             if not shutil.which(tool):
                 self.skipTest(f"{tool} is unavailable")
         if subprocess.run(["kpsewhich", "lmodern.sty"], capture_output=True).returncode:
             self.skipTest("Latin Modern TeX package is unavailable")
+        sys.path.insert(0, str(ROOT / "plugin/scripts/visualize"))
+        from latex_visual_qa import backend_problems  # noqa: E402
+        if problems := backend_problems():
+            self.skipTest("; ".join(problems))
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             for name, preamble in (("bitmap", r"\pdfmapfile{}"), ("vector", r"\usepackage{lmodern}")):
@@ -1148,7 +1152,7 @@ class ScriptBehaviorTests(unittest.TestCase):
                 self.assertEqual(build.returncode, 0, build.stdout)
                 result = self.run_script("plugin/scripts/visualize/latex_visual_qa.py", str(root / f"{name}.pdf"), "--profile", "article", "--output-dir", str(root / name), cwd=root)
                 if name == "bitmap":
-                    self.assertNotEqual(result.returncode, 0)
+                    self.assertEqual(result.returncode, 2, result.stderr)
                     self.assertIn("Type 3 fonts found", result.stderr)
                 else:
                     self.assertEqual(result.returncode, 0, result.stderr)
