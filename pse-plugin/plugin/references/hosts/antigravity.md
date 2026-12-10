@@ -101,7 +101,8 @@ result can only let the agent stop or continue it with a reason, so:
 
 - prose that must be fixed continues the agent with the findings;
 - an unreadable transcript, an unconfirmed repository role, or setup drift
-  continues it once per conversation to state the notice in its final reply;
+  continues it once per conversation to state the notice in that turn's final
+  reply only, not on later turns;
 - other advisories accompany those messages and otherwise go to the hook's
   standard error; and
 - the hook continues a turn at most once, and never after a cancelled or failed

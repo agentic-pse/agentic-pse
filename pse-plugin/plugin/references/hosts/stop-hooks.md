@@ -28,13 +28,16 @@ is reported once per session and never blocks; repository CI is the merge
 gate. A runtime installed before the checker shipped reports that it is
 missing until `--replace-runtime` updates it.
 
-**Refresh only what Git can restore:** when the managed block in root
+**Refresh only the managed block safely:** when the managed block in root
 `AGENTS.md` differs from the rendered one, the hook rewrites that block alone,
-provided the file is committed with no staged or unstaged edit, so no
-uncommitted work is at risk. It edits nothing else, only reporting drift, when
-the block is missing, malformed, or legacy `CSE`, or when the file is edited,
-untracked, a symlink, or unwritable. It notes either outcome once per session,
-and does not edit on a Stop that cannot deliver the notice.
+provided the file is committed with no staged edit. Unstaged text outside the
+markers is kept byte for byte, and an earlier uncommitted refresh does not
+block a later one; uncommitted edits inside the managed block itself are
+replaced. It edits nothing else, only
+reporting drift, when the block is missing, malformed, or legacy `CSE`, or when
+the file has staged edits, is untracked, a symlink, or unwritable. It notes
+either outcome once per session, and does not edit on a Stop that cannot
+deliver the notice.
 
 ## Install, move, and diagnose
 

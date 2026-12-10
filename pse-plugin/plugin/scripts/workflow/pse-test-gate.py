@@ -373,16 +373,18 @@ def load_state(path: Path, transcript: Path | None) -> dict:
 
 
 def refresh_agents(project: Path, content: bytes) -> str | None:
-    """Atomically replace root AGENTS.md if that cannot overwrite uncommitted work; else say why not."""
+    """Atomically replace root AGENTS.md if Git holds no staged edit to it; else say why not.
+
+    Unstaged edits are safe: the content is built from the working file, so only the managed block changes.
+    """
     agents = project / "AGENTS.md"
     if agents.is_symlink():
         return "it is a symlink"
     head = blob(project, "HEAD", "./AGENTS.md")
     if head is None:
         return "it is not committed in Git"
-    # Object IDs, not `git status`, which hides edits behind assume-unchanged and skip-worktree.
-    if not head == blob(project, "", "./AGENTS.md") == git(project, "hash-object", "--", "AGENTS.md").decode().strip():
-        return "it has uncommitted local edits"
+    if head != blob(project, "", "./AGENTS.md"):
+        return "it has staged local edits"
     temporary = agents.with_name(f"AGENTS.md.{os.getpid()}.tmp")
     try:
         temporary.write_bytes(content)
@@ -398,7 +400,7 @@ def refresh_agents(project: Path, content: bytes) -> str | None:
 def setup_report(project: Path, context: Path, *, refresh: bool = False) -> str | None:
     """The one line on the managed block, or None when it needs nothing.
 
-    With refresh, a stale block in an unmodified committed AGENTS.md is rewritten; nothing else is ever edited.
+    With refresh, a stale block in a committed AGENTS.md without staged edits is rewritten; nothing else is ever edited.
     """
     agents = project / "AGENTS.md"
     # surrogateescape and bytes I/O keep line endings and any non-UTF-8 text outside the block intact.
@@ -554,7 +556,8 @@ def respond_antigravity(failures: list[str], reports: list[str], advisories: lis
     Advisories never continue a run by themselves: they go along with a continuation, or to stderr.
     """
     if can_continue and (failures or reports):
-        request = [] if failures else ["Include this PSE report in your final reply; it needs no other work:"]
+        request = [] if failures else [("Include this PSE report once in this turn's final reply only "
+                                           "(do not repeat it on later turns); it needs no other work:")]
         emit({"decision": "continue", "reason": "\n".join(request + failures + reports + advisories)})
         return
     if failures or reports or advisories:
