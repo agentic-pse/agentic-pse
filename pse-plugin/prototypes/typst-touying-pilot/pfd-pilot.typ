@@ -8,6 +8,7 @@
 
 #let hi-blue = rgb("#0072B2")
 #let hi-orange = rgb("#D55E00")
+#let hi-green = rgb("#009E73")
 #let hi-violet = rgb("#6F4C9B")
 #let hi-fill = rgb("#EBF4FA")
 #let muted-line = rgb("#A8B4BC")
@@ -130,10 +131,14 @@
           "hx-cross.outlet", (258, -14), (258, 4), "str.feed",
         )
 
-        // Rich-split cold bypass branch (dashed orange: bypasses Cross-HX to Stripper top)
+        // Rich-split cold bypass branch (dashed green, broken cleanly across vertical hot-lean line at x=188)
+        draw.line(
+          (162, -34), (183, -34),
+          stroke: line-stroke(is-hx, hi-green, dash: (3.5pt, 2pt)),
+        )
         arrow(
-          line-stroke(is-hx, hi-orange, dash: (3.5pt, 2pt)),
-          (162, -34), (246, -34), (246, 24), (286, 24),
+          line-stroke(is-hx, hi-green, dash: (3.5pt, 2pt)),
+          (193, -34), (246, -34), (246, 24), (286, 24),
         )
 
         // Hot Lean MEA: Stripper bottoms -> Cross-HX -> Trim Cooler process ports -> Absorber top
@@ -168,7 +173,7 @@
         stream-lbl((6, -33), [Flue gas], is-abs, anchor: "south", color: hi-violet)
         stream-lbl((4, 66), [Treated gas], is-abs, anchor: "south", color: hi-violet)
         stream-lbl((375, 34), [CO#sub[2] product], is-str, anchor: "south-west", color: hi-violet)
-        stream-lbl((220, -37), [Rich-split], is-hx, anchor: "north", color: hi-orange)
+        stream-lbl((220, -37), [Rich-split], is-hx, anchor: "north", color: hi-green)
         stream-lbl((218, -61), [Hot lean MEA], is-str or is-hx, anchor: "north", color: hi-orange)
         stream-lbl((144, 48), [Lean MEA], is-abs or is-hx, anchor: "south", color: hi-blue)
         stream-lbl((331, -12), [Reboiler], is-str, anchor: "west", color: ink)

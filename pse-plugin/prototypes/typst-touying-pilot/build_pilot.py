@@ -257,6 +257,15 @@ def main(argv: list[str] | None = None) -> int:
     except RuntimeError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
+    if shutil.which("pdftoppm") is None:
+        print("ERROR: `pdftoppm` not found on PATH; cannot render preview PNGs.", file=sys.stderr)
+        return 1
+    if not args.no_contact_sheet and shutil.which("montage") is None:
+        print(
+            "ERROR: ImageMagick `montage` not found on PATH; install it or pass --no-contact-sheet.",
+            file=sys.stderr,
+        )
+        return 1
     common = typst_common_flags(fonts)
     args.out_dir.mkdir(parents=True, exist_ok=True)
 
