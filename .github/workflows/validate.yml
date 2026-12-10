@@ -28,34 +28,65 @@ jobs:
           fi
 
       - name: Install validation dependencies
-        run: python -m pip install --upgrade pip uv -r pse-plugin/requirements-validation.txt
-
-      - name: Install optional rendering and digitizing tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            texlive-latex-base texlive-pictures fonts-lmodern poppler-utils mupdf-tools
-          python -m pip install matplotlib opencv-python-headless
-          # The process-symbols build installs its pinned, digest-checked Typst; build in a copy.
-          cp -r pse-plugin/plugin/assets/visualize/process-symbols "$RUNNER_TEMP/process-symbols"
-          cd "$RUNNER_TEMP/process-symbols" && bash scripts/build.sh gallery.typ
+        run: python -m pip install --upgrade pip uv -r requirements-validation.txt
 
       - name: Check public hygiene
         run: .github/check-public-hygiene.sh
 
-      - name: Run PSE plugin validation
-        working-directory: pse-plugin
+      - name: Run core PSE plugin validation
         env:
           PSE_VALIDATION_PYTHON: python3
         run: ./scripts/validate.sh
 
-      - name: Run isolated installation tests
-        working-directory: pse-plugin
+      - name: Run core isolated installation tests
         run: python -m unittest discover -s tests/integration -p 'test_installation.py' -v
 
-      - name: Run rendering checks
-        working-directory: pse-plugin
-        run: python -m unittest discover -s tests/integration -p 'test_rendering.py' -v
+  validate-staged-companions:
+    # Temporary staged-split validation job for cut commit C (removed in Slice S5 after extraction).
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Ensure ripgrep is installed
+        run: |
+          if ! command -v rg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y ripgrep
+          fi
+
+      - name: Install companion validation, rendering, and digitizing tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            texlive-latex-base texlive-pictures fonts-lmodern poppler-utils mupdf-tools
+          python -m pip install --upgrade pip uv matplotlib opencv-python-headless \
+            -r pse-visualize/requirements-validation.txt \
+            -r pse-sources/requirements-validation.txt
+          cp -r pse-visualize/plugin/assets/visualize/process-symbols "$RUNNER_TEMP/process-symbols"
+          cd "$RUNNER_TEMP/process-symbols" && bash scripts/build.sh gallery.typ
+
+      - name: Validate staged pse-visualize tree
+        working-directory: pse-visualize
+        env:
+          PSE_VALIDATION_PYTHON: python3
+        run: |
+          ./scripts/validate.sh
+          python -m unittest discover -s tests/integration -p 'test_installation.py' -v
+          python -m unittest discover -s tests/integration -p 'test_rendering.py' -v
+
+      - name: Validate staged pse-sources tree
+        working-directory: pse-sources
+        env:
+          PSE_VALIDATION_PYTHON: python3
+        run: |
+          ./scripts/validate.sh
+          python -m unittest discover -s tests/integration -p 'test_installation.py' -v
 
   windows-validate:
     runs-on: windows-latest
@@ -73,10 +104,7 @@ jobs:
           python-version: "3.11"
 
       - name: Report readiness
-        run: python pse-plugin/plugin/scripts/workflow/check_readiness.py --json
-
-      - name: Check the figure builder starts
-        run: python pse-plugin/plugin/assets/visualize/process-symbols/scripts/build.py --help
+        run: python plugin/scripts/workflow/check_readiness.py --json
 
       - name: Install flat packs and check readiness from the install
         run: |
@@ -87,15 +115,13 @@ jobs:
           foreach ($path in "pse-idaes\SKILL.md", "pse-shared") {
             if (-not (Test-Path "$target\$path")) { throw "missing from flat install: $path" }
           }
-          if (Test-Path "$target\pse-shared\assets\visualize\process-symbols") { throw "process-symbols installed without flowsheet" }
           python "$target\pse-shared\scripts\workflow\check_readiness.py" --json
 
       - name: Detect repository facts
-        run: python pse-plugin/plugin/scripts/workflow/setup_scientific_project.py --detect --repo .
+        run: python plugin/scripts/workflow/setup_scientific_project.py --detect --repo .
 
       - name: Run cross-platform tests
-        working-directory: pse-plugin
-        run: python -m unittest tests/test_readiness.py tests/test_packs.py tests/test_upstream_preflight.py tests/test_verify_citations.py tests/test_check_dataset.py tests/test_install_script.py tests/test_analysis_authority.py -v
+        run: python -m unittest tests/test_readiness.py tests/test_packs.py tests/test_upstream_preflight.py tests/test_check_dataset.py tests/test_install_script.py tests/test_analysis_authority.py -v
 
   zotero:
     runs-on: ubuntu-latest
@@ -119,7 +145,7 @@ jobs:
           sudo apt-get update && sudo apt-get install -y poppler-utils
 
       - name: Run offline PSE Zotero validation
-        working-directory: pse-zotero
+        working-directory: pse-sources/pse-zotero
         env:
           UV_LOCKED: "1"
         run: ./scripts/validate.sh

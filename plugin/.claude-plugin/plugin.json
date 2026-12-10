@@ -1,0 +1,9 @@
+{
+  "name": "pse",
+  "displayName": "Agentic PSE",
+  "description": "Agentic coding for process systems engineering",
+  "homepage": "https://github.com/agentic-pse/agentic-pse",
+  "repository": "https://github.com/agentic-pse/agentic-pse",
+  "license": "MIT",
+  "skills": "./skills/"
+}

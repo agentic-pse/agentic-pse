@@ -1,0 +1,155 @@
+{
+  "version": 1,
+  "description": "Offline trigger-routing evaluation set across core PSE skills (realistic PSE positives and near-miss negatives).",
+  "skills": {
+    "analyze": {
+      "positives": [
+        "Run the accepted amine VLE parameter sweep and check mass balances, residuals, and failed cases.",
+        "What do these results show for the flash pressure sensitivity study across 1 to 20 bar?",
+        "Interpret the numerical results and uncertainty from our completed HDA recycle optimization campaign."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Why does my IPOPT solver diverge with NaNs during initialization of the distillation column?",
+          "expected_skill": "diagnose"
+        }
+      ]
+    },
+    "audit": {
+      "positives": [
+        "Audit this repo read-only to find hard-coded tolerances, duplicated constants, and misplaced records.",
+        "What can I delete in this scientific repository? Check owner history for ceremony and unsourced names.",
+        "Inspect the ePC-SAFT codebase read-only for untraced numerical limits and duplicated parameter values."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Is this result supported by the retained simulation output and uncertainty bounds?",
+          "expected_skill": "review"
+        }
+      ]
+    },
+    "build": {
+      "positives": [
+        "Implement the Peng-Robinson equation of state derivative kernel from the accepted design handoff.",
+        "Code a model for the reactive flash unit and its data transformations in Python.",
+        "Implement the ePC-SAFT fugacity numerical method specified in our accepted design plan."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Plan this study: define the thermodynamic model equations, correctness checks, and claim limits before coding.",
+          "expected_skill": "design"
+        },
+        {
+          "prompt": "Why does my Newton solver diverge with NaNs after the first iteration? Reproduce the failure and probe it.",
+          "expected_skill": "diagnose"
+        }
+      ]
+    },
+    "data": {
+      "positives": [
+        "Where did this table come from? Trace the lineage of our retained CO2-MEA equilibrium dataset.",
+        "Check this dataset's units and validate authority across the retained experimental CSV files.",
+        "Query project data to inspect our retained scientific datasets and confirm composition basis."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Run the accepted VLE sweep and report what these results show for mass balances, residuals, and uncertainty.",
+          "expected_skill": "analyze"
+        },
+        {
+          "prompt": "Find the paper for this activity-coefficient correlation and check whether the equation is valid here.",
+          "expected_skill": "research"
+        }
+      ]
+    },
+    "design": {
+      "positives": [
+        "Plan this study for comparing ePC-SAFT and UNIQUAC on CO2-MEA equilibrium with correctness checks and claim limits.",
+        "Define a scientific plan for an EoS model change, numerical method, and comparisons a result is reported against.",
+        "Design the scientific-tool correction for our Helmholtz residual package before implementation starts."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Code the accepted EoS derivative kernel model implementation in Python.",
+          "expected_skill": "build"
+        }
+      ]
+    },
+    "diagnose": {
+      "positives": [
+        "Why does my solver diverge with NaNs on the high-pressure flash calculation in Pyomo and IDAES?",
+        "Why is this run so slow? Diagnose the implausible run times and non-convergence with bounded probes.",
+        "Reproduce and diagnose the Jacobian singularity causing non-convergence in the absorber column."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Run the accepted sensitivity sweep and report what these results show for residuals and uncertainty.",
+          "expected_skill": "analyze"
+        },
+        {
+          "prompt": "Implement the accepted Peng-Robinson flash model from the design handoff in Python code.",
+          "expected_skill": "build"
+        },
+        {
+          "prompt": "Preflight this branch before an upstream IDAES pull request: markers, license headers, and PR template.",
+          "expected_skill": "idaes"
+        }
+      ]
+    },
+    "idaes": {
+      "positives": [
+        "Write a CustomScalerBase scaler for my new IDAES unit model instead of the legacy calculate_scaling_factors functions.",
+        "Add a WaterTAP UnitTestHarness test with unit_solutions and conservation_equality for the new membrane unit model.",
+        "Is this branch ready for an upstream PR to PrOMMiS? Check pytest markers, license headers, and stray AGENTS.md files.",
+        "Preflight my PARETO pull request against the repository's CI checks and the PR template's LLM disclosure."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "My IDAES flowsheet solve is infeasible and IPOPT diverges with NaNs; why does the solver diverge?",
+          "expected_skill": "diagnose"
+        }
+      ]
+    },
+    "research": {
+      "positives": [
+        "Find the paper for this liquid viscosity correlation and assess whether the equation is valid at 450 K.",
+        "Assess primary scientific sources, equations, correlations, and numerical methods for electrolyte VLE.",
+        "Is this equation valid here? Evaluate published correlations for CO2 solubility in aqueous MDEA."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Where did this solubility table come from? Check this dataset's units and trace its lineage.",
+          "expected_skill": "data"
+        }
+      ]
+    },
+    "review": {
+      "positives": [
+        "Is this result supported? Independently check our delivered numerical results and scientific code.",
+        "Check scientific design readiness (Ready, Revise, Block) for the proposed flash solver rewrite.",
+        "Review the delivered EoS implementation and retained results to assign Supported or Not supported verdicts.",
+        "Independently check whether the delivered manuscript claims are supported, and block only on findings that change the science."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Audit this repo read-only to find hard-coded tolerances, ceremony, and duplicated constants we can delete.",
+          "expected_skill": "audit"
+        }
+      ]
+    },
+    "setup": {
+      "positives": [
+        "Set up this project with PSE scientific records, vocabulary, analysis role, and retained-data owners.",
+        "Install PSE hooks and reconcile the repository's scientific records and tool role.",
+        "Migrate scientific records and ownership while starting PSE in this chemical engineering repo.",
+        "Refresh PSE setup in this existing repo after updating the plugin and check hooks and scientific records."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Audit this repo read-only to find duplicated values, ceremony, and hard-coded tolerances we can delete.",
+          "expected_skill": "audit"
+        }
+      ]
+    }
+  }
+}

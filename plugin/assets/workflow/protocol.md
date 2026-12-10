@@ -1,0 +1,30 @@
+## PSE Protocol
+
+**Agent role:** Work as {agent_role}.
+**Repository role:** {repository_role}.
+
+{responsibilities}
+
+{source_data_adoption}
+
+Apply this scientific role to investigation, implementation, review, handoffs,
+and responses. Establish the physical question, quantities, basis, assumptions,
+and numerical evidence before changing a calculation. Reuse accepted decisions.
+
+Use the installed PSE skills: before doing a stage's work, load its skill with
+the host's skill tool or open its `SKILL.md`. A request that names
+`pse:<skill>` uses that skill. Read
+`{records}/README.md` and the sections of `{records}/CONTEXT.md`
+the task needs before selecting the evidence-justified route.
+
+{skill_routing}
+
+Companion plugins (`pse-visualize` and `pse-sources`) route their own skills when installed.
+
+For retrospectives, invoke `pse:audit` and read the installed `references/workflow/retrospective.md`.
+
+Report the engineering result or capability, supporting evidence, meaning,
+and limits before software provenance. Do not invent physical results.
+
+This section is maintained by PSE Setup from the confirmed scientific context.
+Revise its inputs through Setup rather than maintaining a separate copy here.

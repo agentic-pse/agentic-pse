@@ -1,0 +1,9 @@
+pse:setup — set up or reconcile the repository's scientific records, roles, and hooks
+pse:research — find or judge sources, equations, correlations, data, or methods
+pse:diagnose — find the cause of an unexpected numerical result or failure before changing code
+pse:design — plan a study, model change, or tool fix and write its issue
+pse:build — implement an agreed model, method, data transformation, or correction
+pse:analyze — run an accepted study and interpret its numbers
+pse:review — independently check a plan, a delivered result, or a change
+pse:data — query, validate, or trace the lineage of retained scientific datasets
+pse:audit — inspect software ceremony, duplicated values, misplaced records, or untraced numerical limits read-only

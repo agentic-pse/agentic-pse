@@ -1,0 +1,9 @@
+{
+  "name": "pse-sources",
+  "displayName": "Agentic PSE Sources",
+  "description": "Citation verification, bibliography snapshot sync, Zotero evidence and PDF transcription, and calibrated figure digitization for process systems engineering",
+  "homepage": "https://github.com/agentic-pse/pse-sources",
+  "repository": "https://github.com/agentic-pse/pse-sources",
+  "license": "MIT",
+  "skills": "./skills/"
+}

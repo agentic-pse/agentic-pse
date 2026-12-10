@@ -1,0 +1,42 @@
+{
+  "name": "pse",
+  "description": "Agentic coding for process systems engineering",
+  "author": {
+    "name": "Tanner Polley",
+    "email": "42780259+tannerpolley@users.noreply.github.com",
+    "url": "https://github.com/tannerpolley"
+  },
+  "homepage": "https://github.com/agentic-pse/agentic-pse",
+  "repository": "https://github.com/agentic-pse/agentic-pse",
+  "license": "MIT",
+  "keywords": [
+    "process-systems-engineering",
+    "chemical-engineering",
+    "scientific-computing",
+    "process-modeling",
+    "research",
+    "numerical-analysis",
+    "numerical-diagnosis",
+    "scientific-workflow",
+    "evidence-review"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Agentic PSE",
+    "shortDescription": "Agentic coding for process systems engineering",
+    "longDescription": "Develop and check process systems engineering research, from equations and retained datasets through modeling, simulation, optimization, numerical diagnosis, and independent evidence review.",
+    "developerName": "Tanner Polley",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Set up this research repository.",
+      "Design a numerical study for this question.",
+      "Diagnose why this solver fails to converge.",
+      "Analyze retained study results and balances.",
+      "Review the full reasoning chain."
+    ]
+  }
+}

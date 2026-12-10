@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "packs": {
+    "sources": {
+      "label": "Sources",
+      "description": "BibTeX citation verification and snapshot sync, Zotero evidence and PDF transcription, and calibrated figure digitization.",
+      "default": "always",
+      "skills": ["cite", "zotero", "digitize"]
+    }
+  },
+  "partial_lines": []
+}

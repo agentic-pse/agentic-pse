@@ -1,0 +1,12 @@
+{
+  "name": "pse-sources",
+  "owner": {
+    "name": "Tanner Polley"
+  },
+  "plugins": [
+    {
+      "name": "pse-sources",
+      "source": "./plugin"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "packs": {
+    "core": {
+      "label": "Core",
+      "description": "Set up a repository, find sources, diagnose failures, build, and review.",
+      "default": "always",
+      "skills": ["setup", "diagnose", "build", "review", "research"]
+    },
+    "idaes": {
+      "label": "IDAES ecosystem",
+      "description": "IDAES, PrOMMiS, WaterTAP, and PARETO conventions and upstream pull request preflight.",
+      "default": "auto",
+      "skills": ["idaes"],
+      "routing_line": "pse:idaes — IDAES, PrOMMiS, WaterTAP, and PARETO modeling conventions and upstream PR preflight"
+    },
+    "study": {
+      "label": "Study",
+      "description": "Plan studies, run and interpret them, query retained datasets, and audit practice.",
+      "default": "opt-in",
+      "skills": ["design", "analyze", "audit", "data"]
+    }
+  },
+  "partial_lines": []
+}
