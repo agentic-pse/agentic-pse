@@ -14,7 +14,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 PLUGIN_IGNORE = shutil.ignore_patterns(
-    ".git", ".runs", ".venv", "__pycache__", ".pytest_cache", "pse-visualize", "pse-sources"
+    ".git", ".runs", ".venv", "__pycache__", ".pytest_cache"
 )
 
 

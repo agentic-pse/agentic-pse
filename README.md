@@ -5,9 +5,10 @@
 [![Validate PSE plugin](https://github.com/agentic-pse/agentic-pse/actions/workflows/validate.yml/badge.svg)](https://github.com/agentic-pse/agentic-pse/actions/workflows/validate.yml)
 
 **Agentic PSE** turns any coding agent into a disciplined process systems
-engineering collaborator across the full computational stack—from reusable
+engineering collaborator across the computational stack—from reusable
 thermodynamic and solver packages to equation-oriented flowsheets, parameter
-estimation, techno-economic analysis, and submission-ready manuscripts.
+estimation, numerical diagnosis, techno-economic analysis, and independent
+scientific review.
 
 It works with **any simulator or numerical stack** (Pyomo, IDAES, IPOPT,
 CasADi, Aspen, custom Python/C++/Rust/Julia solvers) and **any coding agent or
@@ -21,25 +22,37 @@ solving a toluene hydrodealkylation recycle flowsheet in Pyomo with IPOPT,
 overturning a cooling-water local optimum with a certified global upper bound,
 and comparing ideal VLE against PC-SAFT at 35 bar.*
 
-## Modular plugin family
+## Modular organization architecture
 
-The Agentic PSE organization splits into three self-contained plugins sharing
-one hash-locked `plugin/kit/` contract:
+The `agentic-pse` GitHub organization separates core scientific modeling from
+visualization/manuscripts, bibliographic/extraction tools, and public benchmark
+methodology across four public repositories:
 
-- **`pse` (`agentic-pse`, this repository):** 10 core workflow, numerical,
-  dataset, audit, and IDAES skills (`setup`, `research`, `diagnose`, `design`,
-  `build`, `analyze`, `review`, `audit`, `idaes`, `data`), arranged into three
-  feature packs (`core`, `study`, `idaes`).
-- **`pse-visualize` (`pse-visualize:<skill>` when installed):** 9 visualization,
-  document, slide/poster, writing, and prose-inspection skills (`plot`, `tikz`,
-  `flowsheet`, `latex`, `quarto`, `beamer`, `touying`, `write`, `prose`).
-- **`pse-sources` (`pse-sources:<skill>` when installed):** 3 source and
-  bibliography skills (`cite`, `zotero`, `digitize`) plus the optional
-  `pse-zotero` companion.
+- **[`pse` (`agentic-pse/agentic-pse`, this repository)](https://github.com/agentic-pse/agentic-pse):**
+  10 core workflow, numerical diagnosis, modeling, dataset, audit, and IDAES
+  skills (`setup`, `research`, `diagnose`, `design`, `build`, `analyze`,
+  `review`, `audit`, `idaes`, `data`) arranged into three feature packs
+  (`core`, `study`, `idaes`), canonical shared `plugin/kit/`, and the unified
+  `pse` marketplace catalog.
+- **[`pse-visualize` (`agentic-pse/pse-visualize`)](https://github.com/agentic-pse/pse-visualize):**
+  9 engineering visualization, ISO 10628 flowsheet, LaTeX/Quarto/Beamer/Touying
+  document and slide, scientific writing, and prose-inspection skills (`plot`,
+  `tikz`, `flowsheet`, `latex`, `quarto`, `beamer`, `touying`, `write`, `prose`),
+  invoked as `pse-visualize:<skill>` when installed.
+- **[`pse-sources` (`agentic-pse/pse-sources`)](https://github.com/agentic-pse/pse-sources):**
+  3 bibliographic verification, Zotero evidence, and calibrated
+  figure-digitization skills (`cite`, `zotero`, `digitize`), invoked as
+  `pse-sources:<skill>` when installed, plus the `pse-zotero` Python package.
+- **[`benchmarks` (`agentic-pse/benchmarks`)](https://github.com/agentic-pse/benchmarks):**
+  public evaluation methodology and redacted aggregate leaderboards keyed by
+  plugin source commit and payload tree hash.
+
+All three plugins share one hash-locked `plugin/kit/` agreement and remain
+self-contained at runtime with zero required cross-plugin dependencies.
 
 ### Core feature packs
 
-| Pack | Skills |
+| Pack | Skills (`pse:<skill>`) |
 |---|---|
 | `core` (always on) | `setup`, `diagnose`, `build`, `review`, `research` |
 | `study` | `design`, `analyze`, `audit`, `data` |
@@ -47,14 +60,20 @@ one hash-locked `plugin/kit/` contract:
 
 ### Install
 
-All hosts share the exact same skills (`pse:<skill>`), references,
-templates, and Python checks. Choose the path for your agent:
+All hosts share the exact same core skills (`pse:<skill>`), references,
+templates, and Python checks. The root `.claude-plugin/marketplace.json` catalog
+serves `pse` locally from `./plugin` and includes `git-subdir` entries for
+`pse-visualize` and `pse-sources` (each companion repository also ships its own
+standalone root catalog). Choose the path for your agent:
 
 #### Claude Code
 
 ```bash
 claude plugin marketplace add https://github.com/agentic-pse/agentic-pse.git
 claude plugin install pse@pse
+# Companion plugins from the same catalog (or add each repo's own marketplace):
+# claude plugin install pse-visualize@pse
+# claude plugin install pse-sources@pse
 ```
 
 See the [Claude Code host guide](plugin/references/hosts/claude.md)
@@ -65,6 +84,9 @@ for local checkouts, `CLAUDE.md` imports, and optional hooks.
 ```bash
 codex plugin marketplace add https://github.com/agentic-pse/agentic-pse.git
 codex plugin add pse@pse
+# Companion plugins from the same catalog (or add each repo's own marketplace):
+# codex plugin add pse-visualize@pse
+# codex plugin add pse-sources@pse
 ```
 
 See the [Codex host guide](plugin/references/hosts/codex.md) for

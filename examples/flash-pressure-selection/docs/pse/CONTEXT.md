@@ -11,7 +11,7 @@ of an isothermal equilibrium flash at 350 K, subject to at least 52 wt%
 benzene in that vapor? The feed is 100 mol/h and equimolar in benzene and
 toluene. This teaching example shows how a product specification can change
 a decision even when both candidate flashes close their component balances.
-The scope comes from the [Stage 3 brief](https://github.com/tannerpolley/agentic-pse/issues/70#issuecomment-7328792756).
+The scope comes from the [Stage 3 brief](https://github.com/agentic-pse/agentic-pse/issues/70#issuecomment-7328792756).
 
 ## Equations and domain
 

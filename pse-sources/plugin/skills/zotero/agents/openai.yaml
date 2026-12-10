@@ -1,4 +1,0 @@
-interface:
-  display_name: "PSE Sources: Zotero"
-  short_description: "Find, acquire, or transcribe Zotero sources"
-  default_prompt: "Use $pse-sources:zotero to find and ground the sources for this work in Zotero, or transcribe a confirmed Zotero PDF when needed."

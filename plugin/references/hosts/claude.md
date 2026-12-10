@@ -48,9 +48,16 @@ Add the Git marketplace, then install its `pse` entry:
 ```bash
 claude plugin marketplace add https://github.com/agentic-pse/agentic-pse.git
 claude plugin install pse@pse
+# Companion plugins from the same catalog:
+# claude plugin install pse-visualize@pse
+# claude plugin install pse-sources@pse
 ```
 
-The repository-root `.claude-plugin/marketplace.json` points to `./plugin`.
+The repository-root `.claude-plugin/marketplace.json` points `pse` to `./plugin`
+and lists `git-subdir` entries for
+[`pse-visualize`](https://github.com/agentic-pse/pse-visualize) and
+[`pse-sources`](https://github.com/agentic-pse/pse-sources) (each companion
+repository also ships its own standalone root catalog).
 These commands require read access to the repository; they do not change its
 visibility.
 
@@ -74,7 +81,8 @@ claude plugin list --json
 claude plugin marketplace list --json
 ```
 
-The catalog's only entry is the local `./plugin` source. A local source can be
+The catalog serves `pse` from the local `./plugin` source alongside `git-subdir`
+entries for the sibling repositories. A local source can be
 observed in place during development without reinstalling; an installed
 marketplace copy still needs the host's update command when that is how it is
 loaded. The local [`sync-live.sh --validate`](codex.md) helper also runs those two
@@ -83,8 +91,8 @@ marketplace (`~/.claude` and the active `CLAUDE_CONFIG_DIR` by default, or the
 `PSE_CLAUDE_CONFIG_DIRS` list, separated like `PATH`),
 then checks each copy against the source payload; without the `claude` CLI it
 skips that step.
-`claude plugin validate plugin --json`, run from the source checkout
-root, is a native metadata check;
+`claude plugin validate . --json` and `claude plugin validate plugin --json`,
+run from the source checkout root, are native metadata checks;
 version or author warnings do not authorize adding release numbers to the PSE
 manifests.
 

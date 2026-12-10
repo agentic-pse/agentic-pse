@@ -41,53 +41,6 @@ jobs:
       - name: Run core isolated installation tests
         run: python -m unittest discover -s tests/integration -p 'test_installation.py' -v
 
-  validate-staged-companions:
-    # Temporary staged-split validation job for cut commit C (removed in Slice S5 after extraction).
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Ensure ripgrep is installed
-        run: |
-          if ! command -v rg >/dev/null 2>&1; then
-            sudo apt-get update
-            sudo apt-get install -y ripgrep
-          fi
-
-      - name: Install companion validation, rendering, and digitizing tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            texlive-latex-base texlive-pictures fonts-lmodern poppler-utils mupdf-tools
-          python -m pip install --upgrade pip uv matplotlib opencv-python-headless \
-            -r pse-visualize/requirements-validation.txt \
-            -r pse-sources/requirements-validation.txt
-          cp -r pse-visualize/plugin/assets/visualize/process-symbols "$RUNNER_TEMP/process-symbols"
-          cd "$RUNNER_TEMP/process-symbols" && bash scripts/build.sh gallery.typ
-
-      - name: Validate staged pse-visualize tree
-        working-directory: pse-visualize
-        env:
-          PSE_VALIDATION_PYTHON: python3
-        run: |
-          ./scripts/validate.sh
-          python -m unittest discover -s tests/integration -p 'test_installation.py' -v
-          python -m unittest discover -s tests/integration -p 'test_rendering.py' -v
-
-      - name: Validate staged pse-sources tree
-        working-directory: pse-sources
-        env:
-          PSE_VALIDATION_PYTHON: python3
-        run: |
-          ./scripts/validate.sh
-          python -m unittest discover -s tests/integration -p 'test_installation.py' -v
-
   windows-validate:
     runs-on: windows-latest
     steps:
@@ -122,30 +75,3 @@ jobs:
 
       - name: Run cross-platform tests
         run: python -m unittest tests/test_readiness.py tests/test_packs.py tests/test_upstream_preflight.py tests/test_check_dataset.py tests/test_install_script.py tests/test_analysis_authority.py -v
-
-  zotero:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-
-      - name: Install uv and Poppler
-        run: |
-          python -m pip install uv
-          sudo apt-get update && sudo apt-get install -y poppler-utils
-
-      - name: Run offline PSE Zotero validation
-        working-directory: pse-sources/pse-zotero
-        env:
-          UV_LOCKED: "1"
-        run: ./scripts/validate.sh

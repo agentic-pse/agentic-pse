@@ -17,11 +17,13 @@ collaborator across reusable packages and scientific studies:
    IPOPT diagnostics (`DiagnosticsToolbox`, `SVDToolbox`, `derivative_test`),
    certified global bounds alongside local incumbents, and AACE RP 18R-97 /
    DOE/NETL QGESS techno-economic analysis.
-4. **Companion plugins (when installed):** `pse-visualize` adds figures,
+4. **Companion plugins (when installed):**
+   [`pse-visualize`](https://github.com/agentic-pse/pse-visualize) adds figures,
    diagrams, flowsheets, LaTeX/Quarto/Beamer/Touying rendering, scientific
    writing, and prose inspection (`pse-visualize:<skill>` when installed);
-   `pse-sources` adds tool-agnostic citation verification, Zotero evidence and
-   PDF transcription, and figure digitization (`pse-sources:<skill>` when installed).
+   [`pse-sources`](https://github.com/agentic-pse/pse-sources) adds tool-agnostic
+   citation verification, Zotero evidence and PDF transcription, and figure
+   digitization (`pse-sources:<skill>` when installed).
 
 It works with any simulator and any coding agent. Reviewers who did not produce
 a result check it, selected claims are recomputed independently from retained
@@ -60,6 +62,9 @@ An additional numerical-verification example lives under `examples/heat-equation
 ```bash
 claude plugin marketplace add https://github.com/agentic-pse/agentic-pse.git
 claude plugin install pse@pse
+# Companion plugins from the same catalog (or add each repo's own marketplace):
+# claude plugin install pse-visualize@pse
+# claude plugin install pse-sources@pse
 ```
 
 ### Codex
@@ -67,6 +72,9 @@ claude plugin install pse@pse
 ```bash
 codex plugin marketplace add https://github.com/agentic-pse/agentic-pse.git
 codex plugin add pse@pse
+# Companion plugins from the same catalog (or add each repo's own marketplace):
+# codex plugin add pse-visualize@pse
+# codex plugin add pse-sources@pse
 ```
 
 ### Antigravity
@@ -210,5 +218,6 @@ Windows, `install.py`, readiness and setup detection, `check_dataset.py`,
 Windows CI job; the optional Stop hooks are POSIX-only (use WSL).
 
 The [public source](https://github.com/agentic-pse/agentic-pse) identifies
-payloads by source commit and content hash. Contributor checks live in
-`docs/CONTRIBUTING.md`.
+payloads by source commit and content hash; public evaluation methodology lives
+in [`agentic-pse/benchmarks`](https://github.com/agentic-pse/benchmarks).
+Contributor checks live in `docs/CONTRIBUTING.md`.
