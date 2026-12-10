@@ -810,9 +810,19 @@ class ScriptBehaviorTests(unittest.TestCase):
                     self.assertEqual(fresh, agents.read_bytes())
                     if setup_git:
                         git("update-index", "--no-assume-unchanged", "AGENTS.md")
-            agents.write_bytes(edited)  # a later stale block over the uncommitted refresh
-            self.assertIn("refreshed the managed PSE Protocol block", stop("repeat"))
-            self.assertEqual(fresh, agents.read_bytes())
+            # A second drift after an uncommitted first refresh refreshes again while keeping outside text.
+            context = project / "docs/pse/CONTEXT.md"
+            original_context = context.read_text(encoding="utf-8")
+            try:
+                context.write_text(original_context.replace("numerical scientist", "process engineer"),
+                                   encoding="utf-8")
+                self.assertIn("refreshed the managed PSE Protocol block", stop("repeat"))
+                second = agents.read_bytes()
+                self.assertNotEqual(fresh, second)
+                self.assertIn(b"process engineer", second)
+                self.assertTrue(second.endswith(b"\n\nLocal edit.\n"))
+            finally:
+                context.write_text(original_context, encoding="utf-8")
 
             commit(old)
             agents.write_bytes(edited)
