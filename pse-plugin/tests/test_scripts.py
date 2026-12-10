@@ -961,7 +961,7 @@ class ScriptBehaviorTests(unittest.TestCase):
                 self.assertEqual(0, result.returncode, result.stderr)
                 identity = json.loads(result.stdout)
                 self.assertEqual("pse", identity["pluginId"])
-                self.assertEqual(20, len(identity["payloadSkills"]))
+                self.assertEqual(21, len(identity["payloadSkills"]))
                 self.assertIn("prose", identity["payloadSkills"])
                 for excluded in ("archive", "tests", "docs", "examples", "AGENTS.md", ".claude-plugin/marketplace.json"):
                     self.assertFalse((destination / excluded).exists(), excluded)

@@ -105,7 +105,7 @@ the skills, and `core` is always installed.
 
 ### Feature packs
 
-The 20 skills form six packs, owned by `packs.json`:
+The 21 skills form six packs, owned by `packs.json`:
 
 | Pack | Skills |
 |---|---|
@@ -113,7 +113,7 @@ The 20 skills form six packs, owned by `packs.json`:
 | `study` | `design`, `analyze`, `audit` |
 | `figures` | `plot`, `flowsheet` |
 | `sources` | `zotero`, `data`, `digitize` |
-| `writing` | `write`, `prose`, `latex`, `quarto`, `beamer`, `tikz` |
+| `writing` | `write`, `prose`, `latex`, `quarto`, `beamer`, `touying`, `tikz` |
 | `idaes` (suggested when detected) | `idaes` |
 
 `pse:idaes` applies IDAES, PrOMMiS, WaterTAP, and PARETO conventions. Before an
@@ -149,15 +149,15 @@ contacts no paid service. Readiness is reported across independent categories:
 | Core | Git and Python ≥ 3.11 | Setup, planning, Design, Build, Analyze, Review, `check_prose.py`, `check_dataset.py`, `verify_citations.py`, and `submission_preflight.py` |
 | Documents (Plain LaTeX) | Any of `lualatex`, `pdflatex`, `xelatex`, or `tectonic`; `latexmk`, `biber`/`bibtex`, and the LuaLaTeX + Biber house templates are reported separately | Compile LaTeX articles (`pse:latex`) and TikZ figures (`pse:tikz`) |
 | Documents (Quarto / Beamer / ChemE) | Quarto, `beamer.cls`, `mhchem.sty`, LaTeX toolchain check | Render Quarto manuscripts (`pse:quarto`) and slide decks (`pse:beamer`) |
-| Visuals & QA | `matplotlib`, `cv2`, PDF QA (`pdffonts`, `pdftotext`, `pdftoppm`, `mutool`), Typst 0.15 or newer (on `PATH` or the pinned copy) + Latin Modern OTF | Publication plots (`pse:plot`), plot digitization (`pse:digitize`), `latex_visual_qa.py`, and process flowsheets (`pse:flowsheet`) |
+| Visuals & QA | `matplotlib`, `cv2`, PDF QA (`pymupdf-lite>=2.2,<3`, `numpy`), `pdffonts`, Typst 0.15 or newer (on `PATH` or the pinned copy) + Latin Modern OTF | Publication plots (`pse:plot`), plot digitization (`pse:digitize`), `latex_visual_qa.py`, process flowsheets (`pse:flowsheet`), and Typst presentations and posters (`pse:touying`) |
 | Sources | `pse-zotero`; optional Mathpix credentials | Local Zotero source lineage, evidence search, and bibliography export; standalone `verify_citations.py` and `check_dataset.py` work without Zotero |
 | Workflow automation (opt-in) | Snakemake | Optional step automation only when a repository uses a `Snakefile` or explicitly requests Snakemake |
 
 Running a project's model also requires that project's scientific software.
 The readiness report distinguishes an executable being present from a complete
 rendering toolchain or a configured source library. A missing category leaves
-independent work available. A flat install without `flowsheet` omits the symbol
-library, and the report says so.
+independent work available. A flat install without `flowsheet` or `touying`
+omits the symbol library, and the report says so.
 
 ## Your first five minutes
 
