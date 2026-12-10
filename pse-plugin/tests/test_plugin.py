@@ -484,8 +484,9 @@ One | Two | Three | Four | Five
             "review": {direct: {"scientific-review"},
                        conditional: {"scientific-writing", "manuscript-review", "manuscript-checkpoint", "retrospective"}},
             "latex": {conditional: {"latex-layout-and-qa", "manuscript-checkpoint"}},
-            "quarto": {conditional: {"latex-layout-and-qa"}},
-            "beamer": {direct: {"latex-layout-and-qa"}, conditional: {"manuscript-review"}},
+            "quarto": {conditional: {"latex-layout-and-qa", "operating-model"}},
+            "beamer": {direct: {"slide-decks", "rendering-guide"},
+                       conditional: {"latex-layout-and-qa", "operating-model", "manuscript-review"}},
             "plot": {conditional: {"manuscript-review"}},
             "flowsheet": {conditional: {"manuscript-review"}},
         }
@@ -498,6 +499,12 @@ One | Two | Three | Four | Five
                     self.assertLessEqual(references, set(routing[kind]))
             if skill == "write":
                 self.assertNotIn("latex-layout-and-qa", routing[direct])
+            if skill == "beamer":
+                self.assertEqual({"slide-decks", "rendering-guide"}, set(routing[direct]))
+                self.assertNotIn("latex-layout-and-qa", routing[direct])
+                self.assertNotIn("operating-model", routing[direct])
+            if skill == "quarto":
+                self.assertNotIn("operating-model", routing[direct])
         manuscript_routes = {
             "write": ("scientific-writing.md#fixing-a-review-finding",
                       "scientific-writing.md#emphasis-in-proportion",
