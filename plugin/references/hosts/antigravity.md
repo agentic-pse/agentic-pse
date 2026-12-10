@@ -63,7 +63,7 @@ there, use the flat layout, which rewrites those links to a sibling
 `pse-shared/` folder and names each skill `pse-<skill>`:
 
 ```bash
-python3 install.py --layout flat --target ~/.gemini/config/skills --packs core,writing
+python3 install.py --layout flat --target ~/.gemini/config/skills --packs core,study
 ```
 
 The [generic host reference](generic.md#flat-layout-with-feature-packs) lists

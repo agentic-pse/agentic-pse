@@ -160,6 +160,56 @@ class SourcesInstallationTests(unittest.TestCase):
                 self.assertTrue(entry.is_symlink())
                 self.assertTrue(entry.resolve().is_file())
 
+            # Upgrade-failure rollback: after rev1 is live, a failed rev2 upgrade after plugin install
+            # must restore BOTH the Zotero runtime and the Codex plugin cache to rev1 (no mismatched revisions).
+            codex_cache = home / ".codex/plugins/cache/pse-sources/pse-sources/local"
+            def snapshot_tree(base_dir: Path) -> dict[str, bytes]:
+                return {
+                    p.relative_to(base_dir).as_posix(): p.read_bytes()
+                    for p in sorted(base_dir.rglob("*"))
+                    if p.is_file() and not p.is_symlink()
+                }
+            rev1_cache = snapshot_tree(codex_cache)
+            rev1_runtime_probe = subprocess.check_output(
+                [str(home / ".local/bin/pse-zotero"), "wiki-record-template", "equation", "--json"],
+                text=True,
+            )
+            self.assertNotIn('"rev": 2', rev1_runtime_probe)
+
+            (runtime / "untracked-note.txt").unlink()
+            (source / "plugin/README.md").write_text(
+                (source / "plugin/README.md").read_text(encoding="utf-8") + "\n<!-- rev2 -->\n",
+                encoding="utf-8",
+            )
+            (runtime / "src/zotero_companion/cli.py").write_text(
+                "import json\nimport sys\n\n"
+                "def main():\n"
+                "    print(json.dumps({'read_only': True, 'rev': 2, 'record': {'record_type': sys.argv[2] if len(sys.argv) > 2 else ''}}))\n",
+                encoding="utf-8",
+            )
+            subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "add", "-A"], cwd=source, check=True)
+            subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "rev2"], cwd=source, check=True)
+
+            for fail_point in ("late:after-install", "late:after-check"):
+                failed_upgrade = sync_validate(PSE_CODEX_BIN=str(command_dir / "codex"), PSE_FAIL_AT=fail_point)
+                self.assertNotEqual(0, failed_upgrade.returncode)
+                self.assertIn(f"Injected failure at {fail_point}", failed_upgrade.stderr)
+                self.assertEqual(rev1_cache, snapshot_tree(codex_cache), fail_point)
+                after_probe = subprocess.check_output(
+                    [str(home / ".local/bin/pse-zotero"), "wiki-record-template", "equation", "--json"],
+                    text=True,
+                )
+                self.assertEqual(rev1_runtime_probe, after_probe, fail_point)
+
+            upgraded = sync_validate(PSE_CODEX_BIN=str(command_dir / "codex"))
+            self.assertEqual(0, upgraded.returncode, upgraded.stderr)
+            self.assertIn("<!-- rev2 -->", (codex_cache / "README.md").read_text(encoding="utf-8"))
+            rev2_probe = subprocess.check_output(
+                [str(home / ".local/bin/pse-zotero"), "wiki-record-template", "equation", "--json"],
+                text=True,
+            )
+            self.assertEqual(2, json.loads(rev2_probe)["rev"])
+
     def test_flat_install_runs_readiness_cleanly(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             target = Path(directory) / "skills"

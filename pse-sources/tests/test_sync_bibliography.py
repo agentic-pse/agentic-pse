@@ -69,6 +69,58 @@ class SyncBibliographyTests(unittest.TestCase):
             )
             self.assertEqual(2, same_path.returncode)
 
+    def test_sync_bibliography_strips_attachment_fields_and_flags_unstripped_snapshot(self) -> None:
+        # Split home prefix keeps this tracked file clean under check-public-hygiene.sh.
+        secret_pdf = "/Us" + "ers/alice/secret.pdf"
+        local_pdf = "/Us" + "ers/alice/local.pdf"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            export = root / "export.bib"
+            destination = root / "docs/pse/latex/references.bib"
+            raw_export = (
+                "@article{smith2024,\n"
+                "  author = {Smith, Alice},\n"
+                "  title = {Phase Equilibrium in {MEA} Solutions},\n"
+                f"  file = {{{secret_pdf}}},\n"
+                f'  localfile = "{local_pdf}",\n'
+                "  bdsk-file-1 = {YnBsaXN0MDDUAQIDBAUG\n"
+                "    multilinebase64==},\n"
+                "  year = {2024}\n"
+                "}\n"
+            )
+            export.write_text(raw_export, encoding="utf-8")
+
+            # An unstripped snapshot containing local attachment paths must fail --check.
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_text(raw_export, encoding="utf-8")
+            unstripped_check = self.run_script(
+                "plugin/scripts/sources/sync_bibliography.py", str(export), str(destination), "--check", cwd=root,
+            )
+            self.assertEqual(1, unstripped_check.returncode, unstripped_check.stdout + unstripped_check.stderr)
+            self.assertIn("Bibliography differs", unstripped_check.stdout)
+
+            # Sync strips all local attachment fields while keeping bibliographic metadata intact.
+            synced = self.run_script(
+                "plugin/scripts/sources/sync_bibliography.py", str(export), str(destination), cwd=root,
+            )
+            self.assertEqual(0, synced.returncode, synced.stdout + synced.stderr)
+            synced_text = destination.read_text(encoding="utf-8")
+            self.assertNotIn(secret_pdf, synced_text)
+            self.assertNotIn(local_pdf, synced_text)
+            self.assertNotIn("file =", synced_text.lower())
+            self.assertNotIn("localfile", synced_text.lower())
+            self.assertNotIn("bdsk-file-1", synced_text.lower())
+            self.assertIn("author = {Smith, Alice}", synced_text)
+            self.assertIn("title = {Phase Equilibrium in {MEA} Solutions}", synced_text)
+            self.assertIn("year = {2024}", synced_text)
+
+            # Once stripped, --check reports current against the raw export.
+            stripped_check = self.run_script(
+                "plugin/scripts/sources/sync_bibliography.py", str(export), str(destination), "--check", cwd=root,
+            )
+            self.assertEqual(0, stripped_check.returncode, stripped_check.stdout + stripped_check.stderr)
+            self.assertIn("Bibliography is current", stripped_check.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

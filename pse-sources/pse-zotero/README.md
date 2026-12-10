@@ -19,10 +19,10 @@ this repository's root checkout:
 uv tool install ./pse-zotero
 ```
 
-With only the Git address, install the monorepo's package directly:
+With only the Git address, install the package from the `pse-sources` repository:
 
 ```bash
-uv tool install 'git+https://github.com/tannerpolley/agentic-pse.git#subdirectory=pse-zotero'
+uv tool install 'git+https://github.com/agentic-pse/pse-sources.git#subdirectory=pse-zotero'
 ```
 
 These are uv's [tool install](https://docs.astral.sh/uv/guides/tools/#installing-tools)
@@ -44,10 +44,12 @@ Package upgrades leave user state in place.
 
 The skills in [`.agents/skills/`](.agents/skills/) (`pse-zotero`, `mathpix`) are
 for agents working from a checkout of this folder; they document the runtime
-itself. The PSE plugin ships its own installed skills, `pse:zotero` and
-`pse:data`, from `pse-plugin/plugin/skills/{zotero,data}`; they route stage work
-in any scientific project to the installed `pse-zotero` command. Neither set is
-generated from the other, so a change to CLI behavior may need both updated.
+itself. The `pse-sources` plugin (`https://github.com/agentic-pse/pse-sources`)
+ships the installed `pse-sources:zotero` skill from `plugin/skills/zotero` (and
+core `pse` ships `pse:data` when installed for retained project datasets);
+`pse-sources:zotero` routes stage work in any scientific project to the installed
+`pse-zotero` command. Neither set is generated from the other, so a change to CLI
+behavior may need both updated.
 
 ## Contributor entry points
 

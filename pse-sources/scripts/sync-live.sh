@@ -116,12 +116,14 @@ fi
 mkdir -p "$(dirname "$runtime_target")"
 previous="$transaction/previous"
 mkdir -p "$previous"
+codex_cache_dir="${CODEX_HOME:-$HOME/.codex}/plugins/cache/$marketplace_name/$plugin_name/local"
 committed=0
 runtime_swap_started=0
 runtime_installed=0
 acquired_bin_commands=()
 marketplace_added=0
 plugin_added=0
+claude_refresh_started=0
 
 rollback() {
   local exit_status=$?
@@ -171,7 +173,43 @@ rollback() {
       rollback_failed=1
     fi
   elif [[ "$plugin_added" -eq 1 ]]; then
-    echo "$plugin_id was already installed; it stays installed with this commit's refreshed cache." >&2
+    if [[ -d "$previous/codex-cache" ]]; then
+      if [[ -e "$codex_cache_dir" || -L "$codex_cache_dir" ]]; then
+        if ! mv -- "$codex_cache_dir" "$transaction/failed-codex-cache"; then
+          echo "Rollback failed while preserving the new $plugin_id cache." >&2
+          rollback_failed=1
+        fi
+      fi
+      if [[ ! -e "$codex_cache_dir" && ! -L "$codex_cache_dir" ]]; then
+        mkdir -p "$(dirname "$codex_cache_dir")"
+        if ! mv -- "$previous/codex-cache" "$codex_cache_dir"; then
+          echo "Rollback failed while restoring the prior $plugin_id cache." >&2
+          rollback_failed=1
+        fi
+      fi
+    else
+      echo "Rollback failed: prior $plugin_id cache backup is missing." >&2
+      rollback_failed=1
+    fi
+  fi
+  if [[ "$claude_refresh_started" -eq 1 && -f "$previous/claude-caches/manifest.json" ]]; then
+    if ! python3 - "$previous/claude-caches/manifest.json" "$transaction/failed-claude-caches" <<'PY'
+import json, shutil, sys
+from pathlib import Path
+records = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+failed_root = Path(sys.argv[2])
+failed_root.mkdir(parents=True, exist_ok=True)
+for idx, item in enumerate(records):
+    slot, target = Path(item["slot"]), Path(item["target"])
+    if target.exists() or target.is_symlink():
+        shutil.move(str(target), str(failed_root / str(idx)))
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(slot), str(target))
+PY
+    then
+      echo "Rollback failed while restoring the prior Claude Code $plugin_id cache." >&2
+      rollback_failed=1
+    fi
   fi
   if [[ "$marketplace_added" -eq 1 ]]; then
     if ! "$codex_bin" plugin marketplace remove "$marketplace_name" --json >/dev/null; then
@@ -233,6 +271,9 @@ if [[ "$marketplace_was_present" -eq 0 ]]; then
   "$codex_bin" plugin marketplace add "$repository_root" --json >/dev/null
   marketplace_added=1
 fi
+if [[ "$plugin_was_installed" -eq 1 && -d "$codex_cache_dir" ]]; then
+  cp -a -- "$codex_cache_dir" "$previous/codex-cache"
+fi
 plugin_added=1
 "$codex_bin" plugin add "$plugin_id" --json >/dev/null
 if [[ "${PSE_FAIL_AT-}" == "late:after-install" ]]; then
@@ -240,7 +281,47 @@ if [[ "${PSE_FAIL_AT-}" == "late:after-install" ]]; then
   exit 1
 fi
 
+claude_bin="${PSE_CLAUDE_BIN-claude}"
+if command -v "$claude_bin" >/dev/null 2>&1; then
+  python3 - "$claude_bin" "$plugin_id" "$previous/claude-caches" <<'PY'
+import json, os, shutil, subprocess, sys
+from pathlib import Path
+claude, plugin_id, backup_root = sys.argv[1], sys.argv[2], Path(sys.argv[3])
+raw = os.environ.get("PSE_CLAUDE_CONFIG_DIRS")
+homes = raw.split(os.pathsep) if raw is not None else [os.environ.get("CLAUDE_CONFIG_DIR"), str(Path.home() / ".claude")]
+seen_paths = set()
+records = []
+for home in [Path(h).resolve() for h in homes if h and Path(h).is_dir()]:
+    proc = subprocess.run([claude, "plugin", "list", "--json"], env=os.environ | {"CLAUDE_CONFIG_DIR": str(home)}, text=True, capture_output=True)
+    if proc.returncode != 0:
+        continue
+    try:
+        entries = json.loads(proc.stdout)
+    except ValueError:
+        continue
+    for entry in entries if isinstance(entries, list) else []:
+        install_path = entry.get("installPath") if isinstance(entry, dict) and entry.get("id") == plugin_id else None
+        if not install_path:
+            continue
+        target = Path(install_path).resolve()
+        if target in seen_paths or not target.is_dir():
+            continue
+        seen_paths.add(target)
+        slot = backup_root / str(len(records))
+        slot.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(target, slot, symlinks=True)
+        records.append({"slot": str(slot), "target": str(target)})
+if records:
+    backup_root.mkdir(parents=True, exist_ok=True)
+    (backup_root / "manifest.json").write_text(json.dumps(records), encoding="utf-8")
+PY
+fi
+claude_refresh_started=1
 python3 "$repository_root/scripts/check-installed.py" --plugin "$plugin_name" --marketplace "$marketplace_name" --refresh-claude --codex-enabled "$codex_enabled"
+if [[ "${PSE_FAIL_AT-}" == "late:after-check" ]]; then
+  echo "Injected failure at late:after-check" >&2
+  exit 1
+fi
 committed=1
 identity_json "installed wheel and wiki-record-template checks passed"
 echo "Installed $plugin_id from the repository marketplace (Codex, and Claude Code where registered) and the Zotero runtime."

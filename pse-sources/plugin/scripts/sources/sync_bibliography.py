@@ -10,7 +10,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "kit"))
-from pse_contract import bibliography_is_current  # noqa: E402
+from pse_contract import bibliography_is_current, strip_bibtex_attachments  # noqa: E402
 
 
 def main() -> int:
@@ -34,7 +34,7 @@ def main() -> int:
         print(f"Bibliography differs: {destination}")
         return 1
 
-    content = source.read_bytes()
+    content = strip_bibtex_attachments(source.read_text(encoding="utf-8")).encode("utf-8")
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     descriptor, temporary = tempfile.mkstemp(prefix=".references-", dir=destination.parent)

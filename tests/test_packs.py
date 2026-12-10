@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from itertools import combinations
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -143,6 +144,66 @@ class PackTests(unittest.TestCase):
                 render_protocol("analysis", "scientist", packs=["core", "study"]),
                 json.loads(result.stdout),
             )
+
+    def test_flat_core_only_setup_refresh_emits_only_installed_flat_skill_names(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            home = base / "home"
+            home.mkdir()
+            skills_target = base / "skills"
+            env = {**os.environ, "HOME": str(home), "USERPROFILE": str(home)}
+            installed = subprocess.run(
+                [sys.executable, str(ROOT / "install.py"), "--layout", "flat", "--packs", "core", "--target", str(skills_target)],
+                cwd=ROOT, env=env, text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(0, installed.returncode, installed.stderr)
+
+            repo = base / "project"
+            (repo / "docs/pse").mkdir(parents=True)
+            (repo / "docs/pse/README.md").write_text("# Scientific project records\n", encoding="utf-8")
+            (repo / "docs/pse/CONTEXT.md").write_text(
+                "# Scientific context\n\n"
+                "repository role: analysis\n\n"
+                "## Agent role\n\n"
+                "agent role: chemical engineer\n\n"
+                "Own the mass balance.\n\n"
+                "## PSE settings\n\n"
+                "pse packs: core,writing,figures\n",
+                encoding="utf-8",
+            )
+            (repo / "AGENTS.md").write_text("# Project\n", encoding="utf-8")
+            subprocess.run(["git", "init", "-q", "-b", "main"], cwd=repo, check=True)
+            subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "add", "-A"], cwd=repo, check=True)
+            subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "init"], cwd=repo, check=True)
+
+            setup_script = skills_target / "pse-shared/scripts/workflow/setup_scientific_project.py"
+            refreshed = subprocess.run(
+                [sys.executable, str(setup_script), "--repo", str(repo), "--refresh", "--approve"],
+                cwd=repo, env=env, text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(0, refreshed.returncode, refreshed.stdout + refreshed.stderr)
+
+            agents_text = (repo / "AGENTS.md").read_text(encoding="utf-8")
+            self.assertNotRegex(agents_text, r"(?<![\w.-])pse:[a-z<]")
+            self.assertIn("`pse-<skill>`", agents_text)
+            expected_flat = {f"pse-{skill}" for skill in PACKS["core"]["skills"]}
+            for flat_skill in expected_flat:
+                self.assertIn(f"- {flat_skill} — ", agents_text)
+            all_core_skills = {skill for pack in PACKS.values() for skill in pack["skills"]}
+            for uninstalled in sorted(all_core_skills - set(PACKS["core"]["skills"])):
+                self.assertNotIn(f"pse-{uninstalled}", agents_text)
+                self.assertNotIn(f"pse:{uninstalled}", agents_text)
+
+            subprocess.run(["git", "add", "AGENTS.md"], cwd=repo, check=True)
+            subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "refresh"], cwd=repo, check=True)
+            recheck = subprocess.run(
+                [sys.executable, str(setup_script), "--repo", str(repo), "--refresh", "--json"],
+                cwd=repo, env=env, text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(0, recheck.returncode, recheck.stderr)
+            report = json.loads(recheck.stdout)
+            self.assertEqual("current", report["agents_protocol"]["block"])
+            self.assertFalse(report["agents_protocol"]["drift"])
 
 
 if __name__ == "__main__":

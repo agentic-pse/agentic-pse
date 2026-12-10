@@ -95,7 +95,7 @@ skills folder with the root `install.py` (any OS, Python 3.11+ standard
 library only; on native Windows run `py install.py`):
 
 ```bash
-python3 install.py --layout flat --target ~/.claude/skills --packs core,figures
+python3 install.py --layout flat --target ~/.claude/skills --packs core,study
 python3 install.py --layout flat --target <project>/.claude/skills --packs all
 ```
 

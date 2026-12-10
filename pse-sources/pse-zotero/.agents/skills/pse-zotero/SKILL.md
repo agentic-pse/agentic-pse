@@ -28,8 +28,9 @@ PSE Zotero does not store or register them.
    `wiki.evidence` routes, then `wiki-record-search`, `wiki-record`, and
    `wiki-lineage` for typed knowledge.
 5. Find retained numerical data in the consuming project's repository
-   (`pse:data` in the PSE plugin). Inspect quality, units, basis and source
-   locators; unreviewed data is not automatically an accepted project input.
+   (`pse:data` in the core `pse` plugin when installed). Inspect quality, units,
+   basis and source locators; unreviewed data is not automatically an accepted
+   project input.
 6. Use `wiki-evidence KEY --query "<specific terms>"` for short,
    line-located companion passages before reading a full PDF.
 7. Use `zotero-search`, `zotero-children`, and `zotero-attachment-path` when

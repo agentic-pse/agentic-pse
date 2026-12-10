@@ -187,6 +187,19 @@ def legacy_pack_advisory(packs: list[str] | None = None, include: Iterable[str] 
             "companion skills now live in pse-visualize and pse-sources when installed.")
 
 
+def _flat_install_manifest() -> dict | None:
+    if Path(__file__).with_name("pse-protocol.md").is_file():
+        return None
+    manifest_path = Path(__file__).resolve().parents[2] / ".pse-install-manifest.json"
+    if not manifest_path.is_file():
+        return None
+    try:
+        data = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) and data.get("layout") == "flat" else None
+
+
 def resolve_pack_skills(packs: list[str] | None = None, include: list[str] | tuple = (),
                         exclude: list[str] | tuple = ()) -> set[str]:
     """Skills enabled by the named packs plus the always-on packs, then the per-skill overrides.
@@ -207,7 +220,19 @@ def resolve_pack_skills(packs: list[str] | None = None, include: list[str] | tup
     enabled = {skill for name, pack in manifest.items()
                if (active_packs is None and pack["default"] != "auto") or name in (active_packs or ()) or pack["default"] == "always"
                for skill in pack["skills"]}
-    return (enabled | set(active_include)) - set(active_exclude)
+    resolved = (enabled | set(active_include)) - set(active_exclude)
+    flat = _flat_install_manifest()
+    if flat is not None and isinstance(flat.get("skills"), list):
+        resolved &= {skill for skill in flat["skills"] if isinstance(skill, str)}
+    return resolved
+
+
+def _format_protocol_skill_refs(text: str, every: set[str]) -> str:
+    if _flat_install_manifest() is None or not every:
+        return text
+    alternatives = "|".join(re.escape(skill) for skill in sorted(every))
+    text = text.replace("pse:<skill>", "pse-<skill>")
+    return re.sub(rf"(?<![\w.-])pse:({alternatives})(?![\w-])", r"pse-\1", text)
 
 
 def scope_lines(text: str, packs: list[str] | None, include: list[str] | tuple = (),
@@ -217,30 +242,40 @@ def scope_lines(text: str, packs: list[str] | None, include: list[str] | tuple =
     With route_orphans, a skill enabled on its own outside every partial line gets a one-line route.
     """
     enabled, manifest = resolve_pack_skills(packs, include, exclude), load_packs()
-    disabled = {skill for pack in manifest["packs"].values() for skill in pack["skills"]} - enabled
+    every = {skill for pack in manifest["packs"].values() for skill in pack["skills"]}
+    disabled = every - enabled
     if not disabled:
         return text
+    sep = "-" if _flat_install_manifest() is not None else ":"
     lines = []
     for line in text.split("\n"):
-        named = set(re.findall(r"pse:([a-z][a-z-]*)", line))
+        named = {
+            match.group(1)
+            for match in re.finditer(r"(?<![\w.-])pse[:-]([a-z][a-z0-9-]*)(?![\w-])", line)
+            if match.group(1) in every
+        }
         if not named & disabled:
             lines.append(line)
         else:
             kept = [item for item in manifest["partial_lines"] if set(item["skills"]) <= named & enabled]
             lines.extend(item["text"] for item in kept)
             covered = {skill for item in kept for skill in item["skills"]}
-            lines.extend(f"pse:{skill} — enabled individually; its skill description says when to use it."
+            lines.extend(f"pse{sep}{skill} — enabled individually; its skill description says when to use it."
                          for skill in sorted(named & enabled - covered) if route_orphans)
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines))
 
 
 def render_skill_routing(packs: list[str] | None = None, include: list[str] | tuple = (),
                          exclude: list[str] | tuple = ()) -> str:
+    manifest = load_packs()["packs"]
+    every = {skill for pack in manifest.values() for skill in pack["skills"]}
     routing = workflow_asset("skill-routing.txt").read_text(encoding="utf-8")
     # A pack outside the shared template carries its own line; scoping drops it while the pack is off.
-    own = [pack["routing_line"] for pack in load_packs()["packs"].values() if "routing_line" in pack]
+    own = [pack["routing_line"] for pack in manifest.values() if "routing_line" in pack]
     routes = "\n".join(line.strip() for line in (*routing.splitlines(), *own) if line.strip())
-    return "\n".join(f"- {line}" for line in scope_lines(routes, packs, include, exclude, route_orphans=True).split("\n"))
+    scoped = scope_lines(routes, packs, include, exclude, route_orphans=True)
+    formatted = _format_protocol_skill_refs(scoped, every)
+    return "\n".join(f"- {line}" for line in formatted.split("\n") if line)
 
 
 def render_protocol(repository_role_value: str, agent_role_value: str | None, responsibilities: str = "",
@@ -248,8 +283,10 @@ def render_protocol(repository_role_value: str, agent_role_value: str | None, re
                     include_skills: list[str] | tuple = (), exclude_skills: list[str] | tuple = (),
                     records: str = RECORDS.as_posix()) -> str:
     # Scope the template before inserting the repository's own text, which is never filtered.
+    every = {skill for pack in load_packs()["packs"].values() for skill in pack["skills"]}
     text = scope_lines(workflow_asset("protocol.md").read_text(encoding="utf-8").strip(), packs,
                        include_skills, exclude_skills)
+    text = _format_protocol_skill_refs(text, every)
     if not agent_role_value:
         text = re.sub(r"(?m)^\*\*Agent role:\*\*[^\n]*\n", "", text)
     text = text.replace("{agent_role}", agent_role_value or "").replace("{repository_role}", repository_role_value)

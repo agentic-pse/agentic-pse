@@ -34,8 +34,9 @@ requiring Zotero or `pse-zotero`.
    rewrite BibTeX fields from remote metadata without showing the discrepancy.
 3. **Check or synchronize the export snapshot.** When `bibliography export:` is
    recorded in `docs/pse/CONTEXT.md` or an export file is supplied, check
-   byte-for-byte freshness with `--check` or synchronize stripped entries one
-   way with:
+   stripped snapshot freshness (and zero local attachment fields) with `--check`
+   or synchronize stripped entries one way (removing `file`, `localfile`,
+   `bdsk-file-*`, and sibling local attachment fields) with:
    ```bash
    python3 <plugin>/scripts/sources/sync_bibliography.py <export.bib> docs/pse/latex/references.bib [--check]
    ```
