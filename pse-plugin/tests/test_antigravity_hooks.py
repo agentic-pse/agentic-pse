@@ -135,7 +135,7 @@ class AntigravityHookTests(unittest.TestCase):
         output, _ = self.stop()
         self.assertEqual("continue", output["decision"])
         self.assertIn("pse:setup", output["reason"])
-        self.assertIn("final reply", output["reason"])
+        self.assertIn("once in this turn's final reply only (do not repeat it on later turns)", output["reason"])
         self.assertEqual(({}, ""), self.stop())
 
     def test_setup_drift_continues_the_agent_once_after_it_can_be_delivered(self):

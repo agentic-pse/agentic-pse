@@ -650,7 +650,6 @@ class ScriptBehaviorTests(unittest.TestCase):
             stale = current.replace("Do not invent physical results.", "Invent freely.")
             self.assertNotEqual(current, stale)
             for name, text, expected in (
-                ("stale", stale, "because it has uncommitted local edits"),
                 ("absent", None, "no managed PSE Protocol block"),
                 ("unmanaged", "# Project\n", "no managed PSE Protocol block"),
                 ("unmatched", current.replace("<!-- PSE:END PROTOCOL -->", ""), "unmatched"),
@@ -673,7 +672,7 @@ class ScriptBehaviorTests(unittest.TestCase):
             agents.write_text(render_protocol("analysis", None) + "\n", encoding="utf-8")
             self.assertEqual("", stop("no-agent-role"))
             agents.write_text(stale, encoding="utf-8")
-            self.assertIn("differs from the one", stop("unresolved"))
+            self.assertIn("refreshed the managed PSE Protocol block", stop("unresolved"))
             agents.unlink()
             self.assertIn("no managed PSE Protocol block", stop("no-agent-role-missing-block"))
             context.write_text(confirmed, encoding="utf-8")
@@ -799,19 +798,28 @@ class ScriptBehaviorTests(unittest.TestCase):
                     self.assertEqual("", stop(session))
                     self.assertEqual(content, agents.read_bytes())
 
-            commit(old)
-            agents.write_bytes(edited)
-            kept("unstaged", "uncommitted local edits")
-            git("add", "AGENTS.md")
-            kept("staged", "uncommitted local edits")
-            agents.write_bytes(old)  # the staged edit differs from both HEAD and the working file
-            kept("staged-only", "uncommitted local edits")
+            # Unstaged edits outside the markers, and an earlier uncommitted refresh, do not stop a refresh.
+            fresh = block + b"\n\nLocal edit.\n"
+            for session, setup_git in (("unstaged", None), ("assume-unchanged", "--assume-unchanged")):
+                with self.subTest(case=session):
+                    commit(old)
+                    if setup_git:
+                        git("update-index", setup_git, "AGENTS.md")
+                    agents.write_bytes(edited)
+                    self.assertIn("refreshed the managed PSE Protocol block", stop(session))
+                    self.assertEqual(fresh, agents.read_bytes())
+                    if setup_git:
+                        git("update-index", "--no-assume-unchanged", "AGENTS.md")
+            agents.write_bytes(edited)  # a later stale block over the uncommitted refresh
+            self.assertIn("refreshed the managed PSE Protocol block", stop("repeat"))
+            self.assertEqual(fresh, agents.read_bytes())
 
             commit(old)
-            git("update-index", "--assume-unchanged", "AGENTS.md")
             agents.write_bytes(edited)
-            kept("assume-unchanged", "uncommitted local edits")
-            git("update-index", "--no-assume-unchanged", "AGENTS.md")
+            git("add", "AGENTS.md")
+            kept("staged", "it has staged local edits")
+            agents.write_bytes(old)  # the staged edit differs from both HEAD and the working file
+            kept("staged-only", "it has staged local edits")
 
             commit(old)
             git("rm", "-q", "--cached", "AGENTS.md")
@@ -900,7 +908,7 @@ class ScriptBehaviorTests(unittest.TestCase):
                 else:
                     self.assertEqual({}, result)
 
-    def test_stop_hook_reports_drift_when_the_block_ignores_declared_packs(self):
+    def test_stop_hook_refreshes_a_block_that_ignores_declared_packs(self):
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory)
             self.hook_fixture(project, "analysis", settings="\npse packs: core\n")
@@ -908,7 +916,7 @@ class ScriptBehaviorTests(unittest.TestCase):
                                                                "Own the numerical evidence.") + "\n")
             transcript = self.write_claude_transcript(project / "session.jsonl", project, [])
             result = self.run_hook(project, "Stop", transcript_path=str(transcript))
-            self.assertIn("PSE setup drift", result["systemMessage"])
+            self.assertIn("refreshed the managed PSE Protocol block", result["systemMessage"])
 
     def test_nested_pse_and_non_pse_paths_keep_project_discovery(self):
         with tempfile.TemporaryDirectory() as directory:

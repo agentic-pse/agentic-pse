@@ -30,11 +30,13 @@ missing until `--replace-runtime` updates it.
 
 **Refresh only what Git can restore:** when the managed block in root
 `AGENTS.md` differs from the rendered one, the hook rewrites that block alone,
-provided the file is committed with no staged or unstaged edit, so no
-uncommitted work is at risk. It edits nothing else, only reporting drift, when
-the block is missing, malformed, or legacy `CSE`, or when the file is edited,
-untracked, a symlink, or unwritable. It notes either outcome once per session,
-and does not edit on a Stop that cannot deliver the notice.
+provided the file is committed with no staged edit. Unstaged text outside the
+markers, including an earlier refresh, is kept byte for byte, so repeat
+refreshes work and no uncommitted work is lost. It edits nothing else, only
+reporting drift, when the block is missing, malformed, or legacy `CSE`, or when
+the file has staged edits, is untracked, a symlink, or unwritable. It notes
+either outcome once per session, and does not edit on a Stop that cannot
+deliver the notice.
 
 ## Install, move, and diagnose
 
