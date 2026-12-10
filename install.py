@@ -353,7 +353,7 @@ def rewrite_file(path: Path, transform) -> None:
 def stage_flat(staging: Path, skills: list[str], all_skills: list[str], manifest: dict) -> None:
     shared = staging / SHARED_DIR
     shared.mkdir()
-    skip_symbols = "flowsheet" not in skills
+    skip_symbols = not ({"flowsheet", "touying"} & set(skills))
     symbols = SOURCE_DIR.joinpath(*PROCESS_SYMBOLS)
 
     def ignore(directory: str, names: list[str]) -> set[str]:

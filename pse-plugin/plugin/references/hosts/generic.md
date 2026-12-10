@@ -58,7 +58,7 @@ rewritten to `../pse-shared/`, and `<plugin>` in command examples becomes
   always installed. `--list-packs --json` prints the same list for scripts.
 - `--include-skills` and `--exclude-skills` add or drop single skills; `setup`
   cannot be excluded.
-- The flowsheet symbol library ships only when `flowsheet` is selected.
+- The flowsheet symbol library ships only when `flowsheet` or `touying` is selected.
 - Rerun with a different selection to add or remove packs. The installer
   records what it owns in `pse-shared/.pse-install-manifest.json` and removes
   only those `pse-*` folders; other skills in the same root are left alone. It

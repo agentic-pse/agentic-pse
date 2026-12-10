@@ -17,7 +17,7 @@ PLUGIN = ROOT / "plugin"
 SKILLS = {
     "setup", "research", "diagnose", "design", "build", "analyze",
     "review", "write", "prose", "audit", "zotero", "data", "digitize",
-    "plot", "tikz", "flowsheet", "latex", "quarto", "beamer", "idaes",
+    "plot", "tikz", "flowsheet", "latex", "quarto", "beamer", "touying", "idaes",
 }
 MARKDOWN_LINK = re.compile(r"\[[^\]\n]*\]\(<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\)")
 FENCE = re.compile(r"(?ms)^(```|~~~).*?^\1")
@@ -487,6 +487,8 @@ One | Two | Three | Four | Five
             "quarto": {conditional: {"latex-layout-and-qa", "operating-model"}},
             "beamer": {direct: {"slide-decks", "rendering-guide"},
                        conditional: {"latex-layout-and-qa", "operating-model", "manuscript-review"}},
+            "touying": {direct: {"slide-decks", "typst-touying-guide", "rendering-guide"},
+                        conditional: {"operating-model", "process-diagrams", "manuscript-review"}},
             "plot": {conditional: {"manuscript-review"}},
             "flowsheet": {conditional: {"manuscript-review"}},
         }
@@ -503,6 +505,9 @@ One | Two | Three | Four | Five
                 self.assertEqual({"slide-decks", "rendering-guide"}, set(routing[direct]))
                 self.assertNotIn("latex-layout-and-qa", routing[direct])
                 self.assertNotIn("operating-model", routing[direct])
+            if skill == "touying":
+                self.assertEqual({"slide-decks", "typst-touying-guide", "rendering-guide"}, set(routing[direct]))
+                self.assertEqual({"operating-model", "process-diagrams", "manuscript-review"}, set(routing[conditional]))
             if skill == "quarto":
                 self.assertNotIn("operating-model", routing[direct])
         manuscript_routes = {
@@ -561,6 +566,17 @@ One | Two | Three | Four | Five
             self.assertEqual((PLUGIN / "packs.json").read_bytes(), (destination / "packs.json").read_bytes())
             style = Path("assets/visualize/project/matplotlib/pse.mplstyle")
             self.assertEqual((PLUGIN / style).read_bytes(), (destination / style).read_bytes())
+            for staged_rel in (
+                Path("references/visualize/typst-touying-guide.md"),
+                Path("assets/visualize/project/touying/pse-deck.typ"),
+                Path("assets/visualize/project/touying/visual-presets.typ"),
+                Path("assets/visualize/project/touying/worked-visuals.typ"),
+                Path("assets/visualize/project/touying/worked-deck.typ"),
+                Path("assets/visualize/project/touying/worked-curves.csv"),
+                Path("assets/visualize/project/touying/poster-template.typ"),
+                Path("assets/visualize/project/touying/build_deck.py"),
+            ):
+                self.assertEqual((PLUGIN / staged_rel).read_bytes(), (destination / staged_rel).read_bytes(), staged_rel)
             for script in (
                 Path("scripts/sources/verify_citations.py"),
                 Path("scripts/visualize/submission_preflight.py"),

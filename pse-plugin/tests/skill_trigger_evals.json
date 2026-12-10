@@ -287,6 +287,31 @@
         }
       ]
     },
+    "touying": {
+      "positives": [
+        "Draft a Touying slide deck in Typst (.typ) for our CO2 capture engineering presentation.",
+        "Fix Typst slide overflow in our Touying presentation deck before the conference talk.",
+        "Lay out a 48x36 Typst research poster and conference poster starter for our process benchmark."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Build a Beamer talk in LaTeX with frame-by-frame layout checks for the AIChE annual meeting.",
+          "expected_skill": "beamer"
+        },
+        {
+          "prompt": "Render this Quarto .qmd source to HTML and PDF views without rerunning the model.",
+          "expected_skill": "quarto"
+        },
+        {
+          "prompt": "Draw a standalone process flowsheet diagram of the amine absorber-stripper plant with process-symbols.",
+          "expected_skill": "flowsheet"
+        },
+        {
+          "prompt": "Make a LaTeX-native TikZ diagram of the boundary-layer mesh and a pgfplots figure.",
+          "expected_skill": "tikz"
+        }
+      ]
+    },
     "write": {
       "positives": [
         "Draft the Results section and captions for our scientific manuscript from accepted amine VLE evidence.",

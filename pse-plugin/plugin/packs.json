@@ -34,9 +34,9 @@
     },
     "writing": {
       "label": "Writing",
-      "description": "Scientific writing, documents, slide decks, and LaTeX diagrams.",
+      "description": "Scientific writing, documents, slide decks, posters, and LaTeX diagrams.",
       "default": "opt-in",
-      "skills": ["write", "prose", "latex", "quarto", "beamer", "tikz"]
+      "skills": ["write", "prose", "latex", "quarto", "beamer", "touying", "tikz"]
     }
   },
   "partial_lines": [

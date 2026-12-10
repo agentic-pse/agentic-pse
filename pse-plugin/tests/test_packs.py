@@ -90,6 +90,19 @@ class PackTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unknown PSE skill: plots"):
             resolve_pack_skills(["core"], ["plots"])
 
+    def test_touying_membership_and_overrides_preserve_powerpoint_route(self):
+        self.assertIn("touying", PACKS["writing"]["skills"])
+        self.assertNotIn("touying", resolve_pack_skills(["core"]))
+        writing = render_protocol(*ARGUMENTS, packs=["core", "writing"])
+        self.assertIn("pse:touying", writing)
+        self.assertIn("PowerPoint", writing)
+        without_touying = render_protocol(*ARGUMENTS, packs=["core", "writing"], exclude_skills=["touying"])
+        self.assertNotIn("pse:touying", without_touying)
+        self.assertIn("PowerPoint", without_touying)
+        core_plus_touying = render_protocol(*ARGUMENTS, packs=["core"], include_skills=["touying"])
+        self.assertIn("pse:touying", core_plus_touying)
+        self.assertEqual(resolve_pack_skills(["core"], ["touying"]), named_skills(core_plus_touying))
+
     def test_repository_text_naming_a_disabled_skill_is_kept(self):
         block = render_protocol("analysis", "scientist", "Run pse:plot by hand.", packs=["core"])
         self.assertIn("Run pse:plot by hand.", block)

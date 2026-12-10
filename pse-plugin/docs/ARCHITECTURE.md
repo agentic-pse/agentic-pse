@@ -36,7 +36,7 @@ Installed payloads are identified by source commit and SHA-256 tree hash
 
 ## Skills
 
-All 20 skills share one `pse:<skill>` namespace:
+All 21 skills share one `pse:<skill>` namespace:
 
 | Group | Skills | Role |
 |---|---|---|
@@ -44,7 +44,7 @@ All 20 skills share one `pse:<skill>` namespace:
 | Execute and deliver | `build`, `analyze`, `write` | Implement models, run studies with retained records, and write from accepted evidence |
 | Independent checks | `review`, `prose`, `audit` | Check scientific support, writing quality, and practice leanness |
 | Sources | `zotero`, `data`, `digitize` | Return source-linked evidence, data lineage, and digitized figure values |
-| Visualize | `plot`, `tikz`, `flowsheet`, `latex`, `quarto`, `beamer` | Render figures, diagrams, documents, and decks from retained values |
+| Visualize | `plot`, `tikz`, `flowsheet`, `latex`, `quarto`, `beamer`, `touying` | Render figures, diagrams, documents, decks, and posters from retained values |
 | Ecosystem | `idaes` | Apply IDAES-family conventions and preflight upstream pull requests (`upstream_preflight.py`) |
 
 PSE does not divide, assign, or route work between agents; that belongs to the
@@ -58,7 +58,7 @@ stage rather than adding workflow phases.
 repository or install names it). `install.py` reads it for the `flat` layout
 (`--packs`, `--include-skills`, `--exclude-skills`; one `pse-<skill>/` per
 skill plus `pse-shared/`, with the process-symbol library only when `flowsheet`
-is selected). The default `plugin` layout carries every skill. A repository's
+or `touying` is selected). The default `plugin` layout carries every skill. A repository's
 `pse packs:` settings scope the managed protocol's routing lines.
 
 ## Thin skills, single-owner references
