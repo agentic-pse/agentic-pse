@@ -1,0 +1,80 @@
+# PSE heat-equation example
+
+This example is a compact PSE project for numerical verification of FTCS
+and Crank-Nicolson on a dimensionless one-dimensional heat equation.
+
+## Scientific question
+
+What evidence distinguishes code correctness, discretization error, stability,
+convergence, and numerical uncertainty when two finite-difference schemes are
+compared with known continuous and discrete reference cases?
+
+The declared problem is
+
+    partial theta / partial Fo = partial^2 theta / partial xi^2
+
+on `0 < xi < 1`, with zero boundary values and
+`theta(xi, 0) = sin(pi xi)`. The continuous reference is
+`exp(-pi^2 Fo) sin(pi xi)`.
+
+## Reproduce
+
+The regression test in the PSE plugin suite exercises the solvers, the
+amplification oracles, both refinement studies, and the retained refinement
+table:
+
+```bash
+python -m unittest tests/test_heat_equation_example.py
+```
+
+To regenerate the retained tables and figures and rebuild the tutorial
+manuscript, run from this folder with NumPy, SciPy, pandas, Matplotlib, and
+PyYAML installed:
+
+```bash
+python analyses/heat_verification/scripts/generate_all.py
+python analyses/heat_verification/scripts/render_all.py
+python analyses/heat_verification/scripts/validate_results.py
+bash docs/pse/latex/scripts/build_main.sh
+```
+
+## Project map
+
+- [Scientific context](docs/pse/CONTEXT.md)
+- [Mathematical formulation](docs/pse/formulation.tex)
+- [Numerical methods](docs/pse/methods.tex)
+- [Verification and uncertainty](docs/pse/evidence.tex)
+- [Retained analysis](analyses/heat_verification/README.md)
+- [Tutorial manuscript](docs/pse/latex/main.tex)
+
+## Retained findings
+
+At `Fo = 0.1`, both methods show second-order combined refinement when
+`r = 0.4` is fixed. On the two finest grids, observed `L-infinity` orders are
+2.00023 for FTCS and 1.99975 for Crank-Nicolson. With centered-space error
+removed by the semidiscrete reference, the observed temporal orders are
+1.00047 and 2.00000, respectively. All finest results satisfy their
+Richardson-derived value bounds.
+
+The worst-grid-mode oracle distinguishes stability from monotonicity. FTCS
+crosses its stability boundary at `r = 0.5`. Crank-Nicolson remains within the
+linear amplification bound for positive `r`, but its factor is negative above
+`r = 0.5`, so high-frequency components can alternate in sign.
+
+## Bibliography and evidence
+
+Zotero is authoritative. The project cites the Crank and Nicolson record under
+`crankPracticalMethodNumerical1947`, DOI
+`10.1017/S0305004100023197`. Its historical Method III appears in Section 4,
+equation (16), printed pages 54-55; the error-damping discussion is in Section
+7(b), printed page 59.
+
+`docs/pse/latex/references.bib` is a one-record, path-sanitized
+snapshot of the canonical Zotero Better BibTeX export. Regenerate it from
+Zotero with `pse:zotero`; never edit it by hand.
+
+## Claim boundary
+
+This project supports code and solution verification only. It makes no claim
+about material properties, experiments, dimensional prediction, physical
+model validation, physical input uncertainty, or model-form uncertainty.

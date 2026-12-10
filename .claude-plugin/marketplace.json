@@ -6,7 +6,7 @@
   "plugins": [
     {
       "name": "pse",
-      "source": "./pse-plugin/plugin"
+      "source": "./plugin"
     }
   ]
 }

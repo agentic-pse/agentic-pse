@@ -2,7 +2,7 @@
 
 *Full-stack, provider- and model-agnostic agentic coding for process systems engineering*
 
-[![Validate PSE plugin](https://github.com/tannerpolley/agentic-pse/actions/workflows/validate.yml/badge.svg)](https://github.com/tannerpolley/agentic-pse/actions/workflows/validate.yml)
+[![Validate PSE plugin](https://github.com/agentic-pse/agentic-pse/actions/workflows/validate.yml/badge.svg)](https://github.com/agentic-pse/agentic-pse/actions/workflows/validate.yml)
 
 **Agentic PSE** turns any coding agent into a disciplined process systems
 engineering collaborator across the full computational stack—from reusable
@@ -14,9 +14,9 @@ CasADi, Aspen, custom Python/C++/Rust/Julia solvers) and **any coding agent or
 model** (Claude Code, Codex, Antigravity, Cursor, OpenCode,
 Windsurf, GitHub Copilot, or any host reading `SKILL.md` and `AGENTS.md`).
 
-![HDA recycle optimization and VLE comparison](pse-plugin/examples/hda-recycle-optimization/analyses/hda-recycle-optimization/figures/hda-optimization-and-vle.png)
+![HDA recycle optimization and VLE comparison](examples/hda-recycle-optimization/analyses/hda-recycle-optimization/figures/hda-optimization-and-vle.png)
 
-*From the worked [HDA recycle optimization study](pse-plugin/examples/hda-recycle-optimization/):
+*From the worked [HDA recycle optimization study](examples/hda-recycle-optimization/):
 solving a toluene hydrodealkylation recycle flowsheet in Pyomo with IPOPT,
 overturning a cooling-water local optimum with a certified global upper bound,
 and comparing ideal VLE against PC-SAFT at 35 bar.*
@@ -60,7 +60,7 @@ The 20 skills are grouped into six feature packs:
 | `figures` | `plot`, `flowsheet` |
 | `sources` | `zotero`, `data`, `digitize` |
 | `writing` | `write`, `prose`, `latex`, `quarto`, `beamer`, `tikz` |
-| `idaes` (suggested when detected) | `idaes`: IDAES, PrOMMiS, WaterTAP, and PARETO conventions, with [`upstream_preflight.py`](pse-plugin/plugin/scripts/workflow/upstream_preflight.py) checking a branch against the upstream repository's own pull request gates |
+| `idaes` (suggested when detected) | `idaes`: IDAES, PrOMMiS, WaterTAP, and PARETO conventions, with [`upstream_preflight.py`](plugin/scripts/workflow/upstream_preflight.py) checking a branch against the upstream repository's own pull request gates |
 
 ### Start by task
 
@@ -80,42 +80,42 @@ templates, and Python checks. Choose the path for your agent:
 #### Claude Code
 
 ```bash
-claude plugin marketplace add https://github.com/tannerpolley/agentic-pse.git
+claude plugin marketplace add https://github.com/agentic-pse/agentic-pse.git
 claude plugin install pse@pse
 ```
 
-See the [Claude Code host guide](pse-plugin/plugin/references/hosts/claude.md)
+See the [Claude Code host guide](plugin/references/hosts/claude.md)
 for local checkouts, `CLAUDE.md` imports, and optional hooks.
 
 #### Codex
 
 ```bash
-codex plugin marketplace add https://github.com/tannerpolley/agentic-pse.git
+codex plugin marketplace add https://github.com/agentic-pse/agentic-pse.git
 codex plugin add pse@pse
 ```
 
-See the [Codex host guide](pse-plugin/plugin/references/hosts/codex.md) for
+See the [Codex host guide](plugin/references/hosts/codex.md) for
 local checkouts, updates, and optional hooks.
 
 #### Antigravity
 
 ```bash
-git clone https://github.com/tannerpolley/agentic-pse.git
-agy plugin install agentic-pse/pse-plugin/plugin
+git clone https://github.com/agentic-pse/agentic-pse.git
+agy plugin install ./agentic-pse/plugin
 ```
 
-See the [Antigravity host guide](pse-plugin/plugin/references/hosts/antigravity.md)
+See the [Antigravity host guide](plugin/references/hosts/antigravity.md)
 for workspace installs, `AGENTS.md` rules, updates, and the optional hook.
 
 #### Any Agent / IDE (`SKILL.md` + `AGENTS.md`)
 
 Clone the repository and run `install.py`. The default `plugin` layout copies
-or symlinks the complete `pse-plugin/plugin/` directory; the `flat` layout
+or symlinks the complete `plugin/` directory; the `flat` layout
 writes one `pse-<skill>/` folder per selected skill plus `pse-shared/`, for
 hosts that read skills one folder deep:
 
 ```bash
-git clone https://github.com/tannerpolley/agentic-pse.git
+git clone https://github.com/agentic-pse/agentic-pse.git
 cd agentic-pse
 python3 install.py --target ~/.local/share/agentic-pse
 # Or symlink into a workspace (Cursor, OpenCode, Windsurf, Copilot):
@@ -128,14 +128,14 @@ python3 install.py --target ~/.local/share/agentic-pse
 `install.py` needs only Python 3.11 or newer and its standard library (no `uv`,
 `pse-zotero`, Snakemake, or host CLI) and runs natively on Windows
 (`py install.py`); `./install.sh` forwards to it. See the
-[generic agent and IDE guide](pse-plugin/plugin/references/hosts/generic.md)
+[generic agent and IDE guide](plugin/references/hosts/generic.md)
 for wiring `AGENTS.md` and invoking skills in any host.
 
 #### Let your coding agent install and verify it for you
 
 Paste this prompt into Claude Code, Codex, Antigravity, Cursor, or any terminal agent:
 
-> Install Agentic PSE from `https://github.com/tannerpolley/agentic-pse.git`
+> Install Agentic PSE from `https://github.com/agentic-pse/agentic-pse.git`
 > using the method for this host (or `python3 install.py --target ~/.local/share/agentic-pse`),
 > run `python3 <installed-plugin-root>/scripts/workflow/check_readiness.py`, and
 > tell me which capabilities are ready. Do not install extra system packages or
@@ -160,7 +160,7 @@ P&IDs or DEXPI XML exports, or claim third-party standard certification.
 
 ### Reusable solver & property packages (`repository role: tool`)
 
-- **[Peng–Robinson derivative kernel](pse-plugin/examples/eos-derivative-kernel/)**:
+- **[Peng–Robinson derivative kernel](examples/eos-derivative-kernel/)**:
   self-contained Python/NumPy `tool`-role package demonstrating single-boundary
   input validation, typed outcomes, minimum-Gibbs compressibility root
   selection, exact analytical derivatives of $P$ and $\ln \phi_i$, and
@@ -171,17 +171,17 @@ P&IDs or DEXPI XML exports, or claim third-party standard certification.
 
 ### Scientific studies & publications (`repository role: analysis`)
 
-- **[HDA recycle optimization](pse-plugin/examples/hda-recycle-optimization/)**:
+- **[HDA recycle optimization](examples/hda-recycle-optimization/)**:
   toluene hydrodealkylation recycle flowsheet in Pyomo with IPOPT, overturning
   a cooling-water local optimum via a certified global upper bound and
   comparing ideal VLE against PC-SAFT at 35 bar.
-- **[Heptane vapor-pressure study](pse-plugin/examples/heptane-vapor-pressure/)**:
+- **[Heptane vapor-pressure study](examples/heptane-vapor-pressure/)**:
   compares a published Antoine correlation against independent experimental
   measurements with full provenance and independent review from retained records.
-- **[Binary flash pressure selection](pse-plugin/examples/flash-pressure-selection/)**:
+- **[Binary flash pressure selection](examples/flash-pressure-selection/)**:
   shows how a mass-basis product specification changes the selection between
   two flash pressures.
-- **[Heat-equation verification](pse-plugin/examples/heat-equation/)**:
+- **[Heat-equation verification](examples/heat-equation/)**:
   separates code verification, refinement order, stability, and monotonicity
   for FTCS and Crank-Nicolson on a single heat-equation mode.
 
@@ -194,10 +194,10 @@ specifications, and safety interlock diagrams), alongside Matplotlib
 (`pse:plot`), TikZ (`pse:tikz`), LaTeX (`pse:latex`), Quarto (`pse:quarto`),
 and Beamer (`pse:beamer`) skills with automated visual QA.
 
-![Process engineering symbol gallery](pse-plugin/plugin/assets/visualize/process-symbols/gallery.png)
+![Process engineering symbol gallery](plugin/assets/visualize/process-symbols/gallery.png)
 
 *Built-in Typst chemical-engineering flowsheet symbol library included in
-`pse-plugin/plugin/assets/visualize/process-symbols/`.*
+`plugin/assets/visualize/process-symbols/`.*
 
 ## Optional companion & workflow automation
 
@@ -222,8 +222,8 @@ and Beamer (`pse:beamer`) skills with automated visual QA.
 
 ## Documentation
 
-- [Install and use the Agentic PSE plugin](pse-plugin/plugin/README.md)
-- [Architecture and design decisions](pse-plugin/docs/ARCHITECTURE.md)
-- [Plugin contributor guide](pse-plugin/README.md)
-- [Prior art and credits](pse-plugin/plugin/README.md#prior-art-and-credits)
+- [Install and use the Agentic PSE plugin](plugin/README.md)
+- [Architecture and design decisions](docs/ARCHITECTURE.md)
+- [Plugin contributor guide](docs/CONTRIBUTING.md)
+- [Prior art and credits](plugin/README.md#prior-art-and-credits)
 - [Optional PSE Zotero companion](pse-zotero/README.md)
