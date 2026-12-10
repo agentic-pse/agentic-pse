@@ -200,11 +200,12 @@ records = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 failed_root = Path(sys.argv[2])
 failed_root.mkdir(parents=True, exist_ok=True)
 for idx, item in enumerate(records):
-    slot, target = Path(item["slot"]), Path(item["target"])
-    if target.exists() or target.is_symlink():
-        shutil.move(str(target), str(failed_root / str(idx)))
-    target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.move(str(slot), str(target))
+    if item.get("slot") and item.get("target"):
+        slot, target = Path(item["slot"]), Path(item["target"])
+        if target.exists() or target.is_symlink():
+            shutil.move(str(target), str(failed_root / str(idx)))
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(slot), str(target))
     reg_slot = item.get("registry_slot")
     reg_target = item.get("registry_target")
     if reg_slot and reg_target and Path(reg_slot).is_file():
@@ -294,8 +295,16 @@ claude, plugin_id, backup_root = sys.argv[1], sys.argv[2], Path(sys.argv[3])
 raw = os.environ.get("PSE_CLAUDE_CONFIG_DIRS")
 homes = raw.split(os.pathsep) if raw is not None else [os.environ.get("CLAUDE_CONFIG_DIR"), str(Path.home() / ".claude")]
 seen_paths = set()
+seen_regs = set()
 records = []
 for home in [Path(h).resolve() for h in homes if h and Path(h).is_dir()]:
+    reg_target = home / "plugins" / "installed_plugins.json"
+    if reg_target.is_file() and reg_target not in seen_regs:
+        seen_regs.add(reg_target)
+        reg_slot = backup_root / f"installed_plugins_{len(records)}.json"
+        reg_slot.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(reg_target, reg_slot)
+        records.append({"registry_slot": str(reg_slot), "registry_target": str(reg_target)})
     proc = subprocess.run([claude, "plugin", "list", "--json"], env=os.environ | {"CLAUDE_CONFIG_DIR": str(home)}, text=True, capture_output=True)
     if proc.returncode != 0:
         continue
@@ -314,14 +323,7 @@ for home in [Path(h).resolve() for h in homes if h and Path(h).is_dir()]:
         slot = backup_root / str(len(records))
         slot.parent.mkdir(parents=True, exist_ok=True)
         shutil.copytree(target, slot, symlinks=True)
-        record = {"slot": str(slot), "target": str(target)}
-        reg_target = home / "plugins" / "installed_plugins.json"
-        if reg_target.is_file():
-            reg_slot = backup_root / f"installed_plugins_{len(records)}.json"
-            shutil.copy2(reg_target, reg_slot)
-            record["registry_slot"] = str(reg_slot)
-            record["registry_target"] = str(reg_target)
-        records.append(record)
+        records.append({"slot": str(slot), "target": str(target)})
 if records:
     backup_root.mkdir(parents=True, exist_ok=True)
     (backup_root / "manifest.json").write_text(json.dumps(records), encoding="utf-8")
