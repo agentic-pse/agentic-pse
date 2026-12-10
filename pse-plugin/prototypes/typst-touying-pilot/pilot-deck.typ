@@ -281,15 +281,15 @@
 // SLIDE 7 — Configuration Comparison (Booktabs Table + Caveats, G12 & G18)
 // ============================================================================
 #pse-slide(
-  title: "Design comparison at the nominal capture target",
-  takeaway: [Combining intercooling and rich-split delivers the largest duty reduction with moderate area growth.],
+  title: [Design comparison at 90% CO#sub[2] capture],
+  takeaway: [Intercooling plus rich-split cuts duty most with modest exchanger area growth.],
   section: "Comparison",
   has-visual: true,
 )[
   #v(8pt)
   #set text(size: 13.5pt)
   #table(
-    columns: (2.1fr, 1.15fr, 1.0fr, 1.15fr, 1.0fr, 1.0fr),
+    columns: (1.9fr, 1.15fr, 0.95fr, 1.15fr, 1.05fr, 1.0fr),
     align: (left, right, right, right, right, right),
     stroke: none,
     inset: (x: 9pt, y: 9.5pt),
@@ -297,20 +297,20 @@
 
     table.hline(stroke: 1.3pt + pse-slate),
     table.header(
-      [*Configuration (90% CO#sub[2])*],
-      [*Reboiler duty*\ #text(size: 10.5pt, fill: pse-muted)[(MJ/kg CO#sub[2])]],
-      [*Duty Δ*\ #text(size: 10.5pt, fill: pse-muted)[(%)]],
-      [*Solvent flow*\ #text(size: 10.5pt, fill: pse-muted)[(kg/kg CO#sub[2])]],
-      [*Rich loading*\ #text(size: 10.5pt, fill: pse-muted)[(mol/mol)]],
-      [*HX area*\ #text(size: 10.5pt, fill: pse-muted)[(× base)]],
+      [*Configuration*],
+      [*Duty*\ #text(size: 10.5pt, fill: pse-muted)[(MJ/kg CO#sub[2])]],
+      [*Δ*\ #text(size: 10.5pt, fill: pse-muted)[(%)]],
+      [*Flow*\ #text(size: 10.5pt, fill: pse-muted)[(kg/kg CO#sub[2])]],
+      [*Loading*\ #text(size: 10.5pt, fill: pse-muted)[(mol/mol)]],
+      [*Area*\ #text(size: 10.5pt, fill: pse-muted)[(×base)]],
     ),
     table.hline(stroke: 0.7pt + pse-slate),
 
-    [Baseline absorber–stripper], [3.78], [0.0], [18.4], [0.46], [1.00],
+    [Baseline], [3.78], [0.0], [18.4], [0.46], [1.00],
     table.hline(stroke: 0.35pt + pse-rule),
-    [Absorber intercooling (IC)], [3.46], [−8.5], [16.1], [0.50], [1.14],
+    [Intercooling (IC)], [3.46], [−8.5], [16.1], [0.50], [1.14],
     table.hline(stroke: 0.35pt + pse-rule),
-    [#text(weight: "bold", fill: pse-green)[IC + rich-split (selected)]],
+    [#text(weight: "bold", fill: pse-green)[IC + rich-split]],
     [#text(weight: "bold", fill: pse-green)[3.15]],
     [#text(weight: "bold", fill: pse-green)[−16.7]],
     [#text(weight: "bold")[15.4]],
@@ -323,10 +323,10 @@
 
   #pse-two-col(left-fr: 1fr, right-fr: 1fr, gutter: 18pt,
     pse-callout(title: "Operating Advantage", accent: pse-green)[
-      Lower circulation trims pump power and column diameter while cutting reboiler steam by one sixth.
+      Lower circulation trims pump power and cuts reboiler steam by 16.7%.
     ],
-    pse-callout(title: "Claim Limits (G18)", accent: pse-orange)[
-      Synthetic 30 wt% MEA basis; excludes CO#sub[2] compression, solvent degradation, and CAPEX.
+    pse-callout(title: "Claim Limits", accent: pse-orange)[
+      Synthetic 30 wt% MEA; excludes compression, degradation, and CAPEX.
     ],
   )
 ]
@@ -336,7 +336,7 @@
 // ============================================================================
 #pse-slide(
   title: "Why Typst + Touying outperforms Beamer",
-  takeaway: [Compile-time overflow guards, single-source PFDs, and single-pass builds remove Beamer traps.],
+  takeaway: [Compile-time overflow guards, native PFDs, and single-pass builds remove Beamer traps.],
   section: "Engine Assessment",
   has-visual: true,
 )[
@@ -358,34 +358,34 @@
     table.hline(stroke: 0.7pt + pse-slate),
 
     [*Build*],
-    [2–3 `lualatex` passes (5–15 s)],
-    [#text(weight: "bold", fill: pse-green)[Single pass, $approx$1.3 s] (full deck)],
+    [Multi-pass `lualatex` rebuild],
+    [#text(weight: "bold", fill: pse-green)[Single pass, $approx$1.3 s] (measured)],
     table.hline(stroke: 0.35pt + pse-rule),
 
     [*Overflow*],
-    [Silent footer clipping],
-    [#text(weight: "bold", fill: pse-blue)[Compile-time `assert`] (slide + pt excess)],
+    [Silent clipping],
+    [#text(weight: "bold", fill: pse-blue)[Compile-time `assert`] (pt excess)],
     table.hline(stroke: 0.35pt + pse-rule),
 
-    [*G21 PFDs*],
-    [N external PDFs, scale drift],
-    [1 native `process-symbols` helper],
+    [*PFDs*],
+    [N PDFs, scale drift],
+    [1 `process-symbols` source],
     table.hline(stroke: 0.35pt + pse-rule),
 
     [*Visuals*],
-    [External Matplotlib / TikZ],
-    [Native `lilaq` CSV + `fletcher`, LM fonts],
+    [External plots, TikZ],
+    [Native `lilaq` + `fletcher`, LM],
     table.hline(stroke: 0.35pt + pse-rule),
 
     [*Telemetry*],
     [`pdftotext` scraping],
-    [Structured JSON (`typst query`)],
+    [JSON (`typst query`)],
     table.hline(stroke: 1.2pt + pse-slate),
   )
 
   #v(14pt)
 
-  #pse-callout(title: "Adoption Trade-Offs", accent: pse-orange)[
-    *Keep Beamer* for mandated `.tex` venues; *adopt Typst + Touying* for defenses and iteration (`.pptx` notes in `README.md`).
+  #pse-callout(title: "Adoption Rule", accent: pse-orange)[
+    *Keep Beamer* for `.tex` venues; *adopt Typst + Touying* elsewhere (`.pptx` bridge in `README.md`).
   ]
 ]

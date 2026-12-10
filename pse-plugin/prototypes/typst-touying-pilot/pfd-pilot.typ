@@ -82,17 +82,17 @@
         if active == "absorber" {
           zone((26, -72), (104, 74), "Active: Absorber")
         } else if active == "heat-integration" {
-          zone((108, -76), (254, 74), "Active: Heat Integration")
+          zone((106, -79), (256, 74), "Active: Heat Integration")
         } else if active == "stripper" {
           zone((268, -72), (370, 74), "Active: Stripper")
         }
 
         // --- 2. Process equipment (ISO 10628-style process-symbols) ---
         packed-column((65, 4), "abs")
-        pump((126, -52), "p-rich")
+        pump((134, -52), "p-rich")
         heat-exchanger((188, -14), "hx-cross")
-        heat-exchanger((188, 44), "hx-trim")
-        heat-exchanger((126, 6), "hx-ic")
+        heat-exchanger((188, 45), "hx-trim")
+        heat-exchanger((134, 6), "hx-ic")
         distillation-column((298, 4), "str")
 
         // --- 3. Process streams (active highlighted, inactive muted) ---
@@ -106,14 +106,14 @@
           "abs.gas-outlet", (65, 63), (-6, 63),
         )
 
-        // Absorber intercooler loop (mid-column draw -> Intercooler -> return)
+        // Absorber intercooler loop (mid-column draw -> Intercooler -> return routed below symbol)
         arrow(
           line-stroke(is-hx, hi-blue),
-          (95, 12), (104, 12), (104, 6), "hx-ic.inlet",
+          (95, 6), "hx-ic.inlet",
         )
         arrow(
           line-stroke(is-hx, hi-blue),
-          "hx-ic.outlet", (146, 6), (146, -4), (95, -4),
+          "hx-ic.outlet", (154, 6), (154, -13), (95, -13),
         )
 
         // Rich MEA: Absorber bottom -> Pump -> Cross-HX -> Stripper feed
@@ -123,7 +123,7 @@
         )
         arrow(
           line-stroke(is-hx, hi-blue),
-          "p-rich.outlet", (156, -45), (156, -14), "hx-cross.inlet",
+          "p-rich.outlet", (162, -45), (162, -14), "hx-cross.inlet",
         )
         arrow(
           line-stroke(is-hx or is-str, hi-blue),
@@ -133,21 +133,21 @@
         // Rich-split cold bypass branch (dashed orange: bypasses Cross-HX to Stripper top)
         arrow(
           line-stroke(is-hx, hi-orange, dash: (3.5pt, 2pt)),
-          (156, -34), (242, -34), (242, 24), (286, 24),
+          (162, -34), (246, -34), (246, 24), (286, 24),
         )
 
-        // Hot Lean MEA: Stripper bottoms -> Cross-HX -> Trim Cooler -> Absorber top
+        // Hot Lean MEA: Stripper bottoms -> Cross-HX -> Trim Cooler process ports -> Absorber top
         arrow(
           line-stroke(is-str or is-hx, hi-orange),
           "str.bottoms", (336, -23), (336, -58), (188, -58), "hx-cross.utility-in",
         )
         arrow(
           line-stroke(is-hx, hi-orange),
-          "hx-cross.utility-out", "hx-trim.utility-in",
+          "hx-cross.utility-out", (188, 18), (214, 18), (214, 45), "hx-trim.outlet",
         )
         arrow(
           line-stroke(is-abs or is-hx, hi-blue),
-          "hx-trim.inlet", (102, 44), (102, 45), "abs.liquid-inlet",
+          "hx-trim.inlet", "abs.liquid-inlet",
         )
 
         // CO2 overhead product from Stripper condenser
@@ -158,19 +158,19 @@
 
         // --- 4. Equipment labels (nouns, zero overlap with streams or highlight borders) ---
         lbl((65, -58), [Absorber], is-abs)
-        lbl((126, -66), [Rich pump], is-hx)
-        lbl((126, 23), [Intercooler], is-hx, anchor: "south")
-        lbl((207, -10), [Cross-HX], is-hx, anchor: "south-west")
-        lbl((188, 60), [Lean cooler], is-hx, anchor: "south")
+        lbl((134, -67), [Rich pump], is-hx)
+        lbl((134, 22), [Intercooler], is-hx, anchor: "south")
+        lbl((204, -10), [Cross-HX], is-hx, anchor: "south-west")
+        lbl((188, 61), [Lean cooler], is-hx, anchor: "south")
         lbl((298, -38), [Stripper], is-str)
 
         // --- 5. Stream annotations ---
         stream-lbl((6, -33), [Flue gas], is-abs, anchor: "south", color: hi-violet)
         stream-lbl((4, 66), [Treated gas], is-abs, anchor: "south", color: hi-violet)
         stream-lbl((375, 34), [CO#sub[2] product], is-str, anchor: "south-west", color: hi-violet)
-        stream-lbl((232, 27), [Rich-split], is-hx, anchor: "south-east", color: hi-orange)
+        stream-lbl((220, -37), [Rich-split], is-hx, anchor: "north", color: hi-orange)
         stream-lbl((218, -61), [Hot lean MEA], is-str or is-hx, anchor: "north", color: hi-orange)
-        stream-lbl((144, 47), [Lean MEA], is-abs or is-hx, anchor: "south", color: hi-blue)
+        stream-lbl((144, 48), [Lean MEA], is-abs or is-hx, anchor: "south", color: hi-blue)
         stream-lbl((331, -12), [Reboiler], is-str, anchor: "west", color: ink)
         stream-lbl((331, 18), [Condenser], is-str, anchor: "west", color: ink)
       })))

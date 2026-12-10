@@ -10,7 +10,7 @@ Run from the repository root:
 python3 pse-plugin/prototypes/typst-touying-pilot/build_pilot.py
 ```
 
-All generated files (`pilot-deck.pdf`, `slide-telemetry.json`, 180 DPI slide PNGs, and a 4×2 `contact-sheet.png`) are written outside Git to `/tmp/typst-touying-pilot-preview/` by default (`--out-dir` overrides).
+All generated files (`pilot-deck.pdf`, `slide-telemetry.json`, 180 DPI slide PNGs, and a 4×2 `contact-sheet.png`) are written outside Git to `/tmp/typst-touying-pilot-preview/` by default (`--out-dir` overrides; `--no-contact-sheet` skips ImageMagick `montage`). Slide PNGs and `contact-sheet.png` are rendered in a temporary directory and moved atomically only after rendering succeeds, replacing only numeric `slide-<N>.png` files.
 
 ## Pinned Toolchain & Packages
 
@@ -33,9 +33,9 @@ All generated files (`pilot-deck.pdf`, `slide-telemetry.json`, 180 DPI slide PNG
 | `overflow-demo.typ` | 1-slide negative test that intentionally overflows vertically to verify the compile-time `assert` aborts with slide title and excess height in `pt`. |
 | `build_pilot.py` | Standard-library build, timing, `typst query` telemetry verification, overflow negative test, `pdffonts` Type 3 check, and PNG/contact-sheet renderer. |
 
-## Compile-Time Overflow Guard
+## Compile-Time Overflow Guards
 
-Every `#pse-slide` wraps its takeaway and body inside:
+Every `#pse-slide` wraps both its header title (`<= 2` lines inside the fixed 52pt header banner) and its takeaway + body inside `layout()` / `measure()` `assert` guards, and `#pse-section` asserts that divider slides fit on a single page:
 
 ```typst
 layout(avail => context {
@@ -52,11 +52,11 @@ layout(avail => context {
 })
 ```
 
-Verified on `overflow-demo.typ` (`149.7 ms` to fail):
+Verified by `build_pilot.py` negative probes:
 
-```text
-error: assertion failed: Slide overflow on "Intentional vertical overflow verification": content height 421.6pt exceeds available 375.6pt by 46pt. Cut text, shorten labels, or split the slide (G7).
-```
+- **Body overflow (`overflow-demo.typ`):** `error: assertion failed: Slide overflow on "Intentional vertical overflow verification": content height 421.6pt exceeds available 375.6pt by 46pt.`
+- **Header title overflow (3-line title probe):** `error: assertion failed: Slide header overflow on "...": header height 49.1pt exceeds available 44pt by 5.1pt. Shorten the slide title to <= 2 lines.`
+- **Section divider overflow (`#pse-section` probe):** `error: assertion failed: Section divider overflow on "Intentionally oversized section divider": content height 428.4pt exceeds available 377.6pt by 50.8pt.`
 
 ## Structured Slide Telemetry
 
@@ -72,7 +72,7 @@ On Typst `0.15.1`, `typst query` works and emits a deprecation hint pointing to 
 
 - **Compile time (`pilot-deck.typ`, 8 slides with 3 native PFDs, `fletcher` diagram, and `lilaq` CSV plot):** `1582.6 ms` (run 1), `1465.1 ms` (run 2; `1242.7 ms` lowest measured warm run) — single pass, no auxiliary files or multi-pass reruns.
 - **Fonts (`pdffonts`):** 7 embedded CID Type 0C Latin Modern subsets (`LMSans10-Bold`, `LMSans10-Regular`, `LMSans10-Oblique`, `LatinModernMath-Regular`, `LMMono10-Regular`, `LMMono10-Italic`, `LMMonoLt10-Bold`), **0 Type 3 fonts**.
-- **Word budget telemetry:** All 8 slides pass `<= 80` words (`18, 58, 64, 64, 69, 70, 74, 80`).
+- **Word budget telemetry:** All 8 slides pass `<= 80` words with space-separated grid/table/block extraction (`18, 58, 69, 69, 74, 70, 75, 80`), and `#pse-slide` defaults to `has-visual: false`.
 - **Visual QA:** Every rendered 180 DPI slide PNG and the 4×2 contact sheet was inspected directly for zero clipping, zero text/arrow overlap, locked PFD geometry across Slides 3–5, grayscale-distinct plot dash patterns, and crisp Latin Modern typography.
 
 ## Editable `.pptx` Export Findings
@@ -81,16 +81,16 @@ Tested both `typ2pptx 0.2.3` (via `uvx typ2pptx`) and Typst `0.15.1`'s native `-
 
 1. **`typ2pptx 0.2.3` direct `.typ` mode — blocked by Typst version lag:** `typ2pptx 0.2.3` bundles `typst-ts-cli` compiled against **Typst `0.14.2`**, which fails immediately on `@preview/touying:0.8.0`, `@preview/cetz:0.5.3`, and `@preview/fletcher:0.6.0` (`error: package requires Typst 0.15.0 or newer (current version is 0.14.2)`).
 2. **`typ2pptx 0.2.3` `.svg` mode on Typst `0.15.1` SVG — incompatible SVG dialect:** Running `typst compile --format svg` succeeds cleanly (`82–264 KB` per slide), but Typst's standard SVG outlines glyphs as `<path>`/`<use>` rather than `typst-ts-cli`'s text-annotated SVG schema. Feeding that SVG into `typ2pptx` mis-parsed a single `841.89 × 473.56` slide as 3 truncated `841.89 × 105.41` slides with `Font variants: 0`.
-3. **Working `.pptx` path today (locked-slide bridge):** Follow PSE G19 — iterate in Typst and export `.pptx` only from a locked final deck by rendering per-slide SVGs (`typst compile --format svg`) or 300 DPI PNGs (`typst compile --format png --ppi 300`) and placing each full-bleed slide into a 16:9 PowerPoint deck via `python-pptx`. Re-test `typ2pptx` once it ships a Typst `0.15.x` `typst-ts-cli` binary.
+3. **Working `.pptx` path today (locked-slide bridge):** Follow PSE G19 — iterate in Typst and export `.pptx` only from a locked final deck. Because `python-pptx` rejects SVG in its standard picture API (`add_picture`), the working locked-final `.pptx` bridge today is 300 DPI PNG (`typst compile --format png --ppi 300`) placed full-bleed into a 16:9 PowerPoint deck via `python-pptx` (`typst compile --format svg` remains available for web/vector tools). Re-test `typ2pptx` once it ships a Typst `0.15.x` `typst-ts-cli` binary.
 
 ## Typst + Touying vs. Beamer Summary
 
 | Criterion | LaTeX Beamer (Moloch) | Typst 0.15.1 + Touying 0.8.0 |
 | --- | --- | --- |
-| Build speed | 2–3 `lualatex` passes (~5–15 s) | Single pass (~1.2–1.6 s full deck) |
-| Overflow detection | Silent clipping; visual QA only | Hard compile-time `assert` (slide + pt excess) |
+| Build speed | Multi-pass `lualatex` rebuild | Single pass (~1.3–1.7 s full deck, measured) |
+| Overflow detection | Silent clipping; visual QA only | Hard compile-time `assert` (body, header, divider) |
 | Recurring G21 PFDs | N external PDFs + scaling drift | 1 parameterized `process-symbols` function |
 | Plots & diagrams | External Matplotlib / TikZ rebuilds | Native `lilaq` CSV + `fletcher`, exact LM fonts |
 | Telemetry | `pdftotext` scraping | Structured JSON via `typst query` / `typst eval` |
-| Editable `.pptx` | Same limitation (locked PDF/PNG bridge) | Locked SVG/PNG bridge today; `typ2pptx` awaiting `0.15.x` |
+| Editable `.pptx` | Same limitation (locked PDF/PNG bridge) | Locked 300 DPI PNG bridge via `python-pptx`; `typ2pptx` awaiting `0.15.x` |
 | Venue `.tex` requirement | Required when a conference mandates `.tex` | Not applicable when `.tex` source is required |
