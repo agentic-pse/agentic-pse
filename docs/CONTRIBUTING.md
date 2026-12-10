@@ -1,14 +1,20 @@
 # Agentic PSE contributor guide
 
-This repository is the source for the `pse` core plugin. The
+This repository is the source for the 10-skill `pse` core plugin (`core`,
+`study`, and `idaes` packs) and the canonical shared `plugin/kit/`. Sibling
+organization repositories own visualization and manuscript skills
+([`agentic-pse/pse-visualize`](https://github.com/agentic-pse/pse-visualize))
+and bibliographic, Zotero, and digitization skills
+([`agentic-pse/pse-sources`](https://github.com/agentic-pse/pse-sources)). The
 [plugin README](../plugin/README.md) owns installation and use, including the
 standalone [checks](../plugin/README.md#standalone-checks-zero-external-services-required)
 and the [readiness report](../plugin/README.md#check-your-machine).
 [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) owns the repository layout, skill
 and reference structure, and design decisions. This guide owns contributor
-validation. Private evaluation harnesses outside this repository own live
-model-backed workflow and routing evaluation; they are never part of plugin
-validation.
+validation. Public evaluation methodology lives in
+[`agentic-pse/benchmarks`](https://github.com/agentic-pse/benchmarks); private
+evaluation harnesses outside public repositories own live model-backed workflow
+and routing evaluation and are never part of plugin validation.
 
 ## Validation and contributor checks
 
@@ -20,6 +26,12 @@ validation.
   `plugin/kit/check_prose.py` with zero terminology violations across `plugin/`,
   scans for unresolved placeholders, runs public hygiene, and syntax-checks
   tracked shell scripts with `bash -n`.
+- **Shared kit lock and companion propagation:** `python3 scripts/sync-kit.py --check-lock`
+  verifies that canonical `plugin/kit/` and repository-level kit helpers match
+  `kit.lock.json`. When intentionally modifying a shared kit file in core,
+  update `kit.lock.json` with `python3 scripts/sync-kit.py --write-lock` and
+  propagate one-way to companion checkouts with
+  `python3 scripts/sync-kit.py --sync-to <pse-visualize-checkout> --sync-to <pse-sources-checkout>`.
 - **Public hygiene check:** `./.github/check-public-hygiene.sh` rejects local
   home paths and references to non-public repositories in tracked files.
 - **Isolated installation check:**

@@ -7,6 +7,24 @@
     {
       "name": "pse",
       "source": "./plugin"
+    },
+    {
+      "name": "pse-visualize",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/agentic-pse/pse-visualize.git",
+        "path": "plugin",
+        "ref": "main"
+      }
+    },
+    {
+      "name": "pse-sources",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/agentic-pse/pse-sources.git",
+        "path": "plugin",
+        "ref": "main"
+      }
     }
   ]
 }

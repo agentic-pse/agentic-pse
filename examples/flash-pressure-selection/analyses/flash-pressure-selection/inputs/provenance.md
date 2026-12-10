@@ -46,4 +46,4 @@ Technology 4(10), is the reference for the scalar flash equation.
 The feed (50 mol/h each of benzene and toluene), 350 K temperature, two
 pressures (0.52 and 0.56 bar), and 52 wt% minimum benzene content of the
 vapor are teaching inputs declared in the approved
-[Stage 3 brief](https://github.com/tannerpolley/agentic-pse/issues/70#issuecomment-7328792756).
+[Stage 3 brief](https://github.com/agentic-pse/agentic-pse/issues/70#issuecomment-7328792756).

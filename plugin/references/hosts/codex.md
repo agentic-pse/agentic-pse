@@ -35,9 +35,16 @@ Add the Git marketplace, then install its `pse` entry:
 ```bash
 codex plugin marketplace add https://github.com/agentic-pse/agentic-pse.git
 codex plugin add pse@pse
+# Companion plugins from the same catalog:
+# codex plugin add pse-visualize@pse
+# codex plugin add pse-sources@pse
 ```
 
-The repository-root `.claude-plugin/marketplace.json` points to `./plugin`.
+The repository-root `.claude-plugin/marketplace.json` points `pse` to `./plugin`
+and lists `git-subdir` entries for
+[`pse-visualize`](https://github.com/agentic-pse/pse-visualize) and
+[`pse-sources`](https://github.com/agentic-pse/pse-sources) (each companion
+repository also ships its own standalone root catalog).
 These commands require read access to the repository; they do not change its
 visibility.
 
@@ -59,29 +66,29 @@ codex plugin list --json
 codex plugin marketplace list --json
 ```
 
-The catalog's only entry is the local `./plugin` source. Codex copies it into
+The catalog serves `pse` from the local `./plugin` source alongside `git-subdir`
+entries for the sibling repositories. Codex copies it into
 its plugin cache, so rerun `codex plugin add pse@pse` to refresh the cache
 after the source changes. Do not install a second copy through another
 marketplace.
 
 From the root of a source checkout (not from the installed plugin),
-`sync-live.sh` wraps that install with the Zotero runtime and checks:
+`sync-live.sh` stages, validates, and refreshes `pse@pse`:
 
 ```bash
 ./scripts/sync-live.sh --check
 ./scripts/sync-live.sh --validate
 ```
 
-`--check` builds and checks the Zotero runtime without changing host state.
-`--validate` requires a committed source tree, installs the Zotero runtime,
-runs the two commands above, and verifies that `pse@pse` is enabled from this
-checkout with a current cache. It then refreshes and checks the
-[Claude Code copy](claude.md) the same way. On failure it restores the prior Zotero runtime
-and removes a marketplace or `pse@pse` install it created; an existing
-`pse@pse` keeps the refreshed cache because a local marketplace keeps no prior
-copy. Both modes report the source commit and payload hash for content
-identity. They are not the ordinary offline source check and do not install
-hooks automatically.
+`--check` validates the source tree and stages the `pse` payload without changing
+host state. `--validate` requires a committed source tree, adds or updates `pse@pse`
+in Codex, and verifies that `pse@pse` matches this checkout's payload. It then
+refreshes and checks registered [Claude Code copies](claude.md) and refreshes
+installed user Stop-hook registrations. On failure it removes any marketplace or
+`pse@pse` install it created; an existing `pse@pse` keeps the refreshed cache
+because a local marketplace keeps no prior copy. Both modes report the source
+commit and payload hash for content identity. They are not the ordinary offline
+source check and do not install hooks automatically.
 
 ### Flat skills without the plugin
 

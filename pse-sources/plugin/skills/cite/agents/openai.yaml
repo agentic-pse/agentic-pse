@@ -1,4 +1,0 @@
-interface:
-  display_name: "PSE Sources: Cite"
-  short_description: "Verify BibTeX citations and sync bibliography snapshots"
-  default_prompt: "Use $pse-sources:cite to verify BibTeX entries, check for retractions or metadata mismatches, and check or synchronize the project bibliography snapshot."
