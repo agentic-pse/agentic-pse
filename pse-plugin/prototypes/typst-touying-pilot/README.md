@@ -72,7 +72,7 @@ On Typst `0.15.1`, `typst query` works and emits a deprecation hint pointing to 
 
 - **Compile time (`pilot-deck.typ`, 8 slides with 3 native PFDs, `fletcher` diagram, and `lilaq` CSV plot):** `1582.6 ms` (run 1), `1465.1 ms` (run 2; `1242.7 ms` lowest measured warm run) — single pass, no auxiliary files or multi-pass reruns.
 - **Fonts (`pdffonts`):** 7 embedded CID Type 0C Latin Modern subsets (`LMSans10-Bold`, `LMSans10-Regular`, `LMSans10-Oblique`, `LatinModernMath-Regular`, `LMMono10-Regular`, `LMMono10-Italic`, `LMMonoLt10-Bold`), **0 Type 3 fonts**.
-- **Word budget telemetry:** `<pse-slide-meta>` counts authored slide prose and table text extracted from the Typst content tree (excluding labels drawn inside opaque `cetz`/`fletcher`/`lilaq` canvases, whose total rendered token count is checked on the compiled PDF by `latex_visual_qa.py`). All 8 slides pass `<= 80` authored prose/table words (`18, 58, 69, 69, 74, 70, 75, 80`), and `#pse-slide` defaults to `has-visual: false`.
+- **Word budget telemetry:** `<pse-slide-meta>` counts authored slide prose and table text extracted from the Typst content tree (excluding labels drawn inside opaque `cetz`/`fletcher`/`lilaq` canvases, which are reviewed visually on the rendered slides). All 8 slides pass `<= 80` authored prose/table words (`18, 58, 69, 69, 74, 70, 75, 80`), and `#pse-slide` defaults to `has-visual: false`.
 - **Visual QA:** Every rendered 180 DPI slide PNG and the 4×2 contact sheet was inspected directly for zero clipping, zero text/arrow overlap, locked PFD geometry across Slides 3–5, grayscale-distinct plot dash patterns, and crisp Latin Modern typography.
 
 ## Editable `.pptx` Export Findings
