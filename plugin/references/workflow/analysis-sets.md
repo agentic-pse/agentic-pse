@@ -43,7 +43,7 @@ keep them in the ignored `.pse-runs/` scratch below. The project, not the plugin
 SQLite dependency. Tens of thousands of per-case files hide the failed cases a
 reviewer must find and make every comparison a file-walking script; one table
 answers both with a filter. Retained inputs follow the
-[dataset convention](../sources/datasets.md).
+[dataset convention](datasets.md).
 
 **Optional studies stay decoupled:** the core manuscript test suite does not
 depend on files from optional studies or preparation steps, so a missing or

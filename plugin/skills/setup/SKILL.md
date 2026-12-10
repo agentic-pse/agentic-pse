@@ -38,7 +38,7 @@ applicable work; it owns preview, approval, and preservation rules.
      recommendation for shared or upstream repositories), `local` (records kept
      out of Git through `.git/info/exclude`), or `committed` (tracked records and
      instruction files; the recommendation for standalone repositories).
-   - **Packs:** the detected `recommended_packs`, with optional added or removed
+   - **Packs:** the detected `recommended_packs` (and any detected companion plugins in `recommended_plugins` when installed), with optional added or removed
      individual skills.
    - **Only when records or hooks are chosen:** repository role (`analysis`,
      `tool`, or `hybrid`, inferred from package metadata and purpose), optional

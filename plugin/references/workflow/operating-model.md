@@ -48,15 +48,11 @@ and both modes resolve the same checked inventory; the user may request a
 readiness review or promotion at any time. A lightweight setup should not
 pay the ceremony a publication record needs.
 
-All `pse:<skill>` skills are exposed by one plugin. Source skills supply
-evidence, rendering skills consume retained values or supported claims, and
-[Prose](../../skills/prose/SKILL.md) inspects scientific writing.
+Core `pse:<skill>` skills form the scientific workflow spine; companion plugins supply rendering and writing (`pse-visualize:prose` inspects scientific writing when installed; otherwise run `<plugin>/kit/check_prose.py` and inspect claims directly) and source tools (`pse-sources:cite`, `pse-sources:zotero`, and `pse-sources:digitize` when installed).
 Inspect the requested external capability; never infer Zotero, corpus,
 authentication, or renderer readiness from package presence, and never inspect
 plugin caches. Any stage that finds a relevant paper missing from the project's
-Zotero library adds it through `pse:zotero`
-[acquisition](../sources/zotero-companion.md#writes-acquisition-and-bibliography)
-without asking.
+Zotero library adds it through `pse-sources:zotero` acquisition when installed (otherwise record its DOI or URL in the report for manual addition) without asking.
 
 ## Work across stages
 
@@ -154,40 +150,6 @@ claim limits, and approval state. Source skills return exact evidence and QA
 state without judging the claim. Rendering skills return exact sources, commands,
 outputs, same-source comparisons, visual checks, and limitations without running
 the scientific model. Every material output returns to Review.
-
-### Story and Structure Gate
-
-**Approve the deck spine before drafting slides:** drafting a full deck before
-confirming audience, scope, and narrative order causes avoidable rewrites.
-Before drafting a new deck or structurally revising one, inspect the request,
-source, and project decisions, then settle these four questions together,
-asking only for material answers the record leaves open:
-
-1. Who is the audience, and will they see a live talk, use the deck for
-   committee Q&A, or read it on their own?
-2. What is the talk time or slide budget, and what belongs in the main deck
-   versus the Q&A backup?
-3. What one thesis, engineering decision, or finding should the audience take
-   away?
-4. Which output and viewer must the deck work in, such as a Beamer PDF, a
-   Quarto presentation, or an editable PowerPoint for Teams?
-
-Return an ordered Story Spine (see
-[slide-decks](../visualize/slide-decks.md#tier-2--story-spine-and-multi-deck-hygiene))
-with a proposed title and one-line takeaway for each main slide, plus the
-topics in any separately built backup. Ask “Do the slide order and takeaways
-carry the thesis, or should any slide be added, moved, or cut?” Wait for
-explicit approval before drafting full slides. An approved handoff carries the
-brief and spine forward; reuse an already approved spine and ask again only
-when the audience, scope, central claim, or argument order changes materially.
-
-A local typo, overflow fix, figure replacement that preserves the takeaway, or
-render-only invocation bypasses the interview and approval. A single-slide
-change to the central conclusion or argument counts as structural. For new or
-substantially reorganized technical reports, Write applies the same
-decision-frontier rule to the reader, decision, bounds, form, and proposed
-report outline. Manuscripts retain their existing
-[structure review](manuscript-review.md#manuscript-structure-review).
 
 ## Continuation and investigator promotion
 

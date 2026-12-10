@@ -17,7 +17,7 @@ advisory | gated`, `prose gate: off | advisory | block`, and `instruction
 targets: none` (Setup writes no instruction file). An undeclared
 setting keeps the behavior the repository had before settings existed: every
 pack except auto-suggested ones, [gated rigor](operating-model.md#workflow-rigor),
-and a blocking prose gate whenever writing skills are on (otherwise `off`).
+and a blocking prose gate (`prose gate: block`).
 Project vocabulary belongs in root `GLOSSARY.md`, using this format:
 
 ```markdown

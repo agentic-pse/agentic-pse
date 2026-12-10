@@ -171,8 +171,6 @@ precision, never as an open question. Pursuing an immaterial difference,
   need, such as a gate that holds refits whose parameters moved by a
   ten-thousandth of a standard error.
 
-For the weight a point carries in a manuscript, apply [Emphasis in proportion](scientific-writing.md#emphasis-in-proportion).
-
 Use [failure triage](failure-triage.md#bound-the-claim) when a solve misses a
 tolerance or stops early.
 

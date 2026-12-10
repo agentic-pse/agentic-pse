@@ -19,7 +19,7 @@ remotes and known ecosystem organizations (`IDAES`, `prommis`, `watertap-org`,
 `project-pareto`), whether `AGENTS.md` is tracked, PR templates and whether
 they require LLM-use disclosure, Python stack dependencies, notebooks, LaTeX,
 and Quarto files, existing records directories, the OS, installed `prommis-*`
-skills, `recommended_footprint`, and `recommended_packs`.
+skills, `recommended_footprint`, `recommended_packs`, and `recommended_plugins`.
 
 `--check-routing` and `--reconcile` produce a read-only preview of roles,
 settings, glossaries, and records to create; add `--role analysis|tool|hybrid`
@@ -120,13 +120,7 @@ decision.
 
 ## Source adoption
 
-Use `pse:zotero` or `pse:data` after checking capabilities when source authority
-or lineage is unresolved. With adoption `zotero` and Companion capability
-`project-libraries-v1`, follow the
-[project library](../sources/zotero-companion.md#project-library) instructions:
-show `project-register` preview for an existing collection or a new one under
-the root, then apply only after approval. Write personal terminology, Companion
-state, or remote records only after their required approval.
+Use `pse:data` for retained repository datasets, or `pse-sources:zotero` when installed (otherwise record `source/data adoption:` in `CONTEXT.md` and inspect committed provenance records directly) when source authority or lineage is unresolved. With adoption `zotero` and `pse-sources:zotero` installed, register or link the project's Zotero collection only after showing the dry-run preview and receiving explicit approval. Write personal terminology, Companion state, or remote records only after their required approval.
 
 ## Optional Snakemake adoption
 

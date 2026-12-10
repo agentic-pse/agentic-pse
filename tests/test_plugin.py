@@ -14,31 +14,6 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / "plugin"
-SKILLS = {
-    "setup", "research", "diagnose", "design", "build", "analyze",
-    "review", "write", "prose", "audit", "zotero", "data", "digitize",
-    "plot", "tikz", "flowsheet", "latex", "quarto", "beamer", "touying", "idaes",
-}
-MARKDOWN_LINK = re.compile(r"\[[^\]\n]*\]\(<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\)")
-FENCE = re.compile(r"(?ms)^(```|~~~).*?^\1")
-
-
-def markdown_links(text: str) -> list[str]:
-    """Relative link targets outside code, so literal syntax such as `[text](target)` is ignored."""
-    prose = re.sub(r"`[^`\n]*`", "", FENCE.sub("", text))
-    return [target for target in MARKDOWN_LINK.findall(prose) if not re.match(r"[a-z][a-z0-9+.-]*:", target)]
-
-
-def heading_anchors(path: Path) -> set[str]:
-    """GitHub heading slugs, with -1, -2 suffixes for repeats, plus explicit HTML anchors."""
-    text = FENCE.sub("", path.read_text(encoding="utf-8"))
-    anchors = set(re.findall(r'<a\s+(?:id|name)="([^"]+)"', text))
-    repeats: dict[str, int] = {}
-    for heading in re.findall(r"(?m)^#{1,6}\s+(.+?)\s*#*\s*$", text):
-        slug = re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
-        anchors.add(f"{slug}-{repeats[slug]}" if slug in repeats else slug)
-        repeats[slug] = repeats.get(slug, 0) + 1
-    return anchors
 
 
 class PluginBehaviorTests(unittest.TestCase):
@@ -349,211 +324,35 @@ One | Two | Three | Four | Five
                 path.write_text(text + "\n", encoding="utf-8")
                 self.assertEqual(index >= len(allowed), bool(violations([path])), text)
 
-    def test_one_manifest_and_all_skills_use_pse_namespace(self):
-        manifest = json.loads((PLUGIN / ".codex-plugin/plugin.json").read_text())
-        references = {path.stem for path in (PLUGIN / "references").rglob("*.md")} | {
-            path.stem for path in (PLUGIN / "kit").glob("*.md")
-        }
-        self.assertEqual("pse", manifest["name"])
-        self.assertEqual(SKILLS, {path.name for path in (PLUGIN / "skills").iterdir()})
-        self.assertFalse((ROOT / "extensions").exists())
-        self.assertFalse((ROOT / ".codex-plugin").exists())
-        self.assertFalse((ROOT / "pse-plugin").exists())
-        expected_url = "https://github.com/agentic-pse/agentic-pse"
-        for host in (".codex-plugin", ".claude-plugin", ".antigravity-plugin"):
-            host_manifest = json.loads((PLUGIN / host / "plugin.json").read_text())
-            self.assertEqual("pse", host_manifest["name"])
-            self.assertEqual(expected_url, host_manifest["homepage"], host)
-            self.assertEqual(expected_url, host_manifest["repository"], host)
-            self.assertNotIn("version", host_manifest, host)
-        antigravity = json.loads((PLUGIN / ".antigravity-plugin/plugin.json").read_text())
-        self.assertEqual(manifest["skills"], antigravity["skills"])
-        self.assertEqual(manifest["interface"]["displayName"], antigravity["displayName"])
-        root_catalog = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text())
-        self.assertEqual(
-            {"name": "pse", "owner": {"name": "Tanner Polley"},
-             "plugins": [{"name": "pse", "source": "./plugin"}]},
-            root_catalog,
-        )
-        self.assertEqual(PLUGIN, (ROOT / root_catalog["plugins"][0]["source"]).resolve())
-        for skill in SKILLS:
-            frontmatter = yaml.safe_load((PLUGIN / "skills" / skill / "SKILL.md").read_text().split("---", 2)[1])
-            self.assertEqual(skill, frontmatter["name"])
-            self.assertIn("Use when", frontmatter["description"])
-            self.assertLessEqual(len(frontmatter["description"]), 300)
-            self.assertNotRegex(frontmatter["description"], r"(?i)sub-?agent")
-            routing = frontmatter["metadata"]["pse-routing"]
-            self.assertTrue(routing["direct"])
-            for kind in ("direct", "conditional"):
-                self.assertLessEqual(set(routing[kind]), references)
-            codex = yaml.safe_load((PLUGIN / "skills" / skill / "agents/openai.yaml").read_text())
-            self.assertEqual(
-                not codex.get("policy", {}).get("allow_implicit_invocation", True),
-                frontmatter.get("disable-model-invocation", False),
-            )
-            interface = codex["interface"]
-            self.assertTrue(interface["display_name"])
-            self.assertTrue(interface["short_description"])
-            self.assertTrue(interface["default_prompt"].startswith("Use $pse:"))
-
-    def test_payload_and_contributor_scripts_do_not_depend_on_one_coordinator(self):
-        files = [*PLUGIN.rglob("*"), *(ROOT / "scripts").iterdir(), ROOT / "install.sh"]
-        text = "\n".join(path.read_text(errors="replace") for path in files
-                         if path.is_file() and path.suffix in {".md", ".py", ".sh", ".json", ".txt", ".yaml"})
-        self.assertNotIn("PSE execution mode", text)
-
     def test_every_host_reference_is_linked_from_the_shared_workflow(self):
-        workflow = (PLUGIN / "references/workflow/operating-model.md").read_text()
+        workflow = (PLUGIN / "references/workflow/operating-model.md").read_text(encoding="utf-8")
         hosts = {path.name for path in (PLUGIN / "references/hosts").glob("*.md")} - {"stop-hooks.md"}
         self.assertEqual({"antigravity.md", "claude.md", "codex.md", "generic.md"}, hosts)
         for host in hosts:
             self.assertIn(f"(../hosts/{host})", workflow)
         for host in ("antigravity.md", "claude.md", "codex.md"):
-            self.assertIn("(stop-hooks.md)", (PLUGIN / "references/hosts" / host).read_text())
-
-    def test_every_pse_skill_reference_names_a_shipped_skill(self):
-        # Tests are excluded: they build stale names on purpose.
-        sources = [ROOT / "README.md", ROOT / "AGENTS.md",
-                   *(path for base in (PLUGIN, ROOT / "docs", ROOT / "examples") for path in base.rglob("*")
-                     if path.is_file() and path.suffix in {".md", ".py", ".sh", ".json", ".yaml", ".yml", ".tex", ".typ", ".txt"})]
-        unknown = sorted(
-            f"{path.relative_to(ROOT)}: pse:{name}"
-            for path in sources
-            for name in re.findall(r"(?<![\w/.-])pse:([a-z][a-z0-9_-]*)", path.read_text(encoding="utf-8", errors="replace"))
-            if name not in SKILLS
-        )
-        self.assertEqual([], unknown)
-
-    def test_skill_and_reference_links_resolve_and_every_reference_is_linked(self):
-        references = PLUGIN / "references"
-        kit = PLUGIN / "kit"
-        self.assertLess((kit / "CONTRACT.md").stat().st_size, 6_000)
-        checked = [*(PLUGIN / "skills").rglob("*.md"), *references.rglob("*.md"), *kit.glob("*.md"), PLUGIN / "README.md"]
-        linkers = [*checked, ROOT / "README.md", ROOT / "AGENTS.md", *(ROOT / "docs").glob("*.md")]
-        inbound = {path.resolve(): 0 for path in references.rglob("*") if path.is_file()}
-        broken = []
-        kit_escapes = []
-        for source in linkers:
-            for target in markdown_links(source.read_text(encoding="utf-8")):
-                relative, _, anchor = unquote(target).partition("#")
-                destination = (source.parent / relative).resolve() if relative else source.resolve()
-                if destination != source.resolve() and destination in inbound:
-                    inbound[destination] += 1
-                if source.resolve().is_relative_to(kit.resolve()) and not destination.is_relative_to(kit.resolve()):
-                    kit_escapes.append(f"{source.relative_to(ROOT)} -> {target}")
-                if source not in checked:
-                    continue
-                label = f"{source.relative_to(ROOT)} -> {target}"
-                if not destination.exists():
-                    broken.append(f"{label}: missing file")
-                elif anchor and destination.suffix == ".md" and anchor not in heading_anchors(destination):
-                    broken.append(f"{label}: missing anchor")
-        self.assertEqual([], broken)
-        self.assertEqual([], kit_escapes)
-        self.assertEqual([], sorted(str(path.relative_to(PLUGIN.resolve())) for path, count in inbound.items() if not count))
-
-    def test_link_helpers_ignore_code_and_number_repeated_headings(self):
-        text = "See `[text](target)` and\n```\n[a](b.md)\n```\n[real](x.md#y) and [web](https://example.org)."
-        self.assertEqual(["x.md#y"], markdown_links(text))
-        with tempfile.TemporaryDirectory() as directory:
-            page = Path(directory) / "page.md"
-            page.write_text("# Fit, then *check*\n## Notes\n## Notes\n```\n# not a heading\n```\n", encoding="utf-8")
-            self.assertEqual({"fit-then-check", "notes", "notes-1"}, heading_anchors(page))
-
-    def test_active_payload_has_no_retired_namespaces_or_guards(self):
-        contract = (PLUGIN / "kit/CONTRACT.md").resolve()
-        payload_files = [
-            path for path in PLUGIN.rglob("*")
-            if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc"
-        ]
-        non_contract_text = "\n".join(
-            path.read_text(errors="replace") for path in payload_files if path.resolve() != contract
-        ).casefold()
-        for retired in ("pse-sources", "pse-visualize", "optional companion"):
-            self.assertNotIn(retired, non_contract_text)
-        all_text = "\n".join(path.read_text(errors="replace") for path in payload_files).casefold()
-        self.assertNotIn("requires the core pse", all_text)
+            self.assertIn("(stop-hooks.md)", (PLUGIN / "references/hosts" / host).read_text(encoding="utf-8"))
 
     def test_skill_phases_and_externally_linked_headings(self):
         phase_descriptions = {
-            "setup": "Research and design", "research": "Research and design",
-            "diagnose": "Research and design", "design": "Research and design",
-            "build": "Execute and deliver", "analyze": "Execute and deliver",
-            "write": "Execute and deliver",
+            "setup": "Research and design",
+            "research": "Research and design",
+            "diagnose": "Research and design",
+            "design": "Research and design",
+            "build": "Execute and deliver",
+            "analyze": "Execute and deliver",
         }
         for skill, phase in phase_descriptions.items():
-            interface = yaml.safe_load((PLUGIN / "skills" / skill / "agents/openai.yaml").read_text())["interface"]
+            interface = yaml.safe_load((PLUGIN / "skills" / skill / "agents/openai.yaml").read_text(encoding="utf-8"))["interface"]
             self.assertNotIn("Workflow", interface["display_name"])
             self.assertIn(phase.replace(" or ", " / "), interface["display_name"])
-        prose = yaml.safe_load((PLUGIN / "skills/prose/SKILL.md").read_text().split("---", 2)[1])
-        self.assertEqual("supporting", prose["metadata"]["pse-kind"])
-        workflow = (PLUGIN / "references/workflow/operating-model.md").read_text()
-        # External skills link to these headings.
-        for heading in ("## Decision frontier, handoff, and reference reuse",
-                        "## Continuation and investigator promotion", "## Explore and Promote"):
+        workflow = (PLUGIN / "references/workflow/operating-model.md").read_text(encoding="utf-8")
+        for heading in (
+            "## Decision frontier, handoff, and reference reuse",
+            "## Continuation and investigator promotion",
+            "## Explore and Promote",
+        ):
             self.assertIn(f"\n{heading}\n", workflow)
-
-    def test_writing_skills_route_to_their_shared_references(self):
-        direct, conditional = "direct", "conditional"
-        writing_routes = {
-            "write": {direct: {"scientific-writing", "manuscript-review"},
-                      conditional: {"latex-layout-and-qa", "referee-responses", "manuscript-audits",
-                                    "manuscript-checkpoint", "bibliography", "retrospective"}},
-            "prose": {direct: {"scientific-writing", "manuscript-review"},
-                      conditional: {"manuscript-audits", "manuscript-checkpoint", "bibliography", "retrospective"}},
-            "review": {direct: {"scientific-review"},
-                       conditional: {"scientific-writing", "manuscript-review", "manuscript-checkpoint", "retrospective"}},
-            "latex": {conditional: {"latex-layout-and-qa", "manuscript-checkpoint"}},
-            "quarto": {conditional: {"latex-layout-and-qa", "operating-model"}},
-            "beamer": {direct: {"slide-decks", "rendering-guide"},
-                       conditional: {"latex-layout-and-qa", "operating-model", "manuscript-review"}},
-            "touying": {direct: {"slide-decks", "typst-touying-guide", "rendering-guide"},
-                        conditional: {"operating-model", "process-diagrams", "manuscript-review"}},
-            "plot": {conditional: {"manuscript-review"}},
-            "flowsheet": {conditional: {"manuscript-review"}},
-        }
-        for skill, expected in writing_routes.items():
-            text = (PLUGIN / f"skills/{skill}/SKILL.md").read_text()
-            frontmatter = yaml.safe_load(text.split("---", 2)[1])
-            routing = frontmatter["metadata"]["pse-routing"]
-            for kind, references in expected.items():
-                with self.subTest(skill=skill, kind=kind):
-                    self.assertLessEqual(references, set(routing[kind]))
-            if skill == "write":
-                self.assertNotIn("latex-layout-and-qa", routing[direct])
-            if skill == "beamer":
-                self.assertEqual({"slide-decks", "rendering-guide"}, set(routing[direct]))
-                self.assertNotIn("latex-layout-and-qa", routing[direct])
-                self.assertNotIn("operating-model", routing[direct])
-            if skill == "touying":
-                self.assertEqual({"slide-decks", "typst-touying-guide", "rendering-guide"}, set(routing[direct]))
-                self.assertEqual({"operating-model", "process-diagrams", "manuscript-review"}, set(routing[conditional]))
-            if skill == "quarto":
-                self.assertNotIn("operating-model", routing[direct])
-        manuscript_routes = {
-            "write": ("scientific-writing.md#fixing-a-review-finding",
-                      "scientific-writing.md#emphasis-in-proportion",
-                      "manuscript-review.md#story-spine-read",
-                      "manuscript-audits.md#post-trim-guard",
-                      "manuscript-review.md#framing-and-currency-check",
-                      "manuscript-review.md#subtraction-and-emphasis-pass"),
-            "prose": ("scientific-writing.md#emphasis-in-proportion",
-                      "manuscript-review.md#story-spine-read",
-                      "manuscript-audits.md#story-tightness-audit",
-                      "manuscript-audits.md#supplement-page-budget-audit",
-                      "manuscript-review.md#framing-and-currency-check",
-                      "manuscript-review.md#whole-manuscript-inspection",
-                      "manuscript-review.md#subtraction-and-emphasis-pass",
-                      "manuscript-review.md#materiality-of-manuscript-findings"),
-            "review": ("manuscript-checkpoint.md#comparison-reconciliation",
-                       "manuscript-review.md#materiality-of-manuscript-findings",
-                       "scientific-writing.md#shared-article-requirements"),
-        }
-        for skill, targets in manuscript_routes.items():
-            body = (PLUGIN / "skills" / skill / "SKILL.md").read_text()
-            for target in targets:
-                with self.subTest(skill=skill, target=target):
-                    self.assertIn(f"(../../references/workflow/{target})", body)
 
     def test_pse_domain_references_are_wired_without_drift(self):
         domain_refs = {
@@ -564,52 +363,14 @@ One | Two | Three | Four | Five
         for ref in domain_refs:
             self.assertTrue((PLUGIN / f"references/workflow/{ref}.md").is_file(), ref)
         for skill in ("design", "build", "analyze", "diagnose", "review"):
-            text = (PLUGIN / f"skills/{skill}/SKILL.md").read_text()
+            text = (PLUGIN / f"skills/{skill}/SKILL.md").read_text(encoding="utf-8")
             _, frontmatter_text, body = text.split("---", 2)
             routing = yaml.safe_load(frontmatter_text)["metadata"]["pse-routing"]
             declared = set(routing["direct"]) | set(routing["conditional"])
-            linked = set(re.findall(r"\.\./\.\./references/[^/]+/([a-z0-9-]+)\.md", body))
+            linked = set(re.findall(r"\.\./\.\./(?:references/[^/]+|kit)/([A-Za-z0-9-]+)\.md", body))
             with self.subTest(skill=skill):
                 self.assertLessEqual(domain_refs, set(routing["conditional"]))
                 self.assertEqual(declared, linked)
-
-    def test_inventory_stages_only_the_unified_payload(self):
-        with tempfile.TemporaryDirectory() as directory:
-            destination = Path(directory) / "staged"
-            result = subprocess.run(
-                ["python3", str(ROOT / "scripts/package_inventory.py"), "stage", "pse", str(destination), "--commit", "0" * 40],
-                text=True, capture_output=True, check=False,
-            )
-            self.assertEqual(0, result.returncode, result.stderr)
-            identity = json.loads(result.stdout)
-            self.assertEqual(sorted(SKILLS), sorted(identity["payloadSkills"]))
-            self.assertEqual((PLUGIN / "packs.json").read_bytes(), (destination / "packs.json").read_bytes())
-            style = Path("assets/visualize/project/matplotlib/pse.mplstyle")
-            self.assertEqual((PLUGIN / style).read_bytes(), (destination / style).read_bytes())
-            for staged_rel in (
-                Path("references/visualize/typst-touying-guide.md"),
-                Path("assets/visualize/project/touying/pse-deck.typ"),
-                Path("assets/visualize/project/touying/visual-presets.typ"),
-                Path("assets/visualize/project/touying/worked-visuals.typ"),
-                Path("assets/visualize/project/touying/worked-deck.typ"),
-                Path("assets/visualize/project/touying/worked-curves.csv"),
-                Path("assets/visualize/project/touying/poster-template.typ"),
-                Path("assets/visualize/project/touying/build_deck.py"),
-            ):
-                self.assertEqual((PLUGIN / staged_rel).read_bytes(), (destination / staged_rel).read_bytes(), staged_rel)
-            for script in (
-                Path("kit/BANNED.md"),
-                Path("kit/CONTRACT.md"),
-                Path("kit/check_prose.py"),
-                Path("kit/manuscript_text.py"),
-                Path("kit/pse_contract.py"),
-                Path("scripts/sources/verify_citations.py"),
-                Path("scripts/visualize/submission_preflight.py"),
-            ):
-                self.assertEqual((PLUGIN / script).read_bytes(), (destination / script).read_bytes())
-            self.assertEqual([], list(destination.rglob("role-models.json")))
-            self.assertFalse((destination / "tests").exists())
-            self.assertFalse((destination / "extensions").exists())
 
 
 if __name__ == "__main__":

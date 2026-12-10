@@ -1,6 +1,6 @@
 # Project bibliography snapshot
 
-When writing is selected, the committed bibliography snapshot lives at `docs/pse/latex/references.bib`. Refresh it only through the approved `pse:zotero` route when PSE source and Zotero Companion are available. Synchronize cited project records one way, omit local attachment paths, and never edit the snapshot by hand.
+When writing is selected, the committed bibliography snapshot lives at `docs/pse/latex/references.bib` under the [shared bibliography rules](../../kit/CONTRACT.md#bibliography). Refresh it only through `pse-sources:cite` or `pse-sources:zotero` from a recorded export (`bibliography export:` in `docs/pse/CONTEXT.md`) or Better BibTeX export. Synchronize cited project records one way, omit local attachment paths, and never edit the snapshot by hand.
 
 When synchronizing a Better BibTeX export into the repository snapshot, run:
 
@@ -32,4 +32,4 @@ bibliography export: <export.bib>
 
 `~` expands to the home directory and a relative path starts at the project root. Record the export that the snapshot copies byte for byte, such as an automatic export of the project's collection. The full-library export never matches a snapshot of cited records. A project without this line is not checked.
 
-**Check before delivery.** A stale snapshot carries superseded records into the document, so check it whenever the line is present. `submission_preflight.py` reads the line from the nearest project above its target and runs the `--check` comparison against `docs/pse/latex/references.bib` (and against a distinct `references.bib` inside the submission directory if one is bundled): a differing or missing snapshot is an error that names the refresh command, and a missing or unusable export is a warning that freshness was not checked. `--bib-source <export.bib>` overrides the recorded path; outside a PSE project it compares the `references.bib` in the target directory. Without a submission to preflight, run the `--check` command on the recorded export and the snapshot.
+**Check before delivery.** A stale snapshot carries superseded records into the document, so check it whenever the line is present. Run `sync_bibliography.py <export.bib> docs/pse/latex/references.bib --check` directly (and `submission_preflight.py` in `pse-visualize` when installed checks the same recorded export before packaging): a differing or missing snapshot is an error that names the refresh command, and a missing or unusable export is a warning that freshness was not checked.

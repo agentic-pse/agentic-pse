@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import re
 import sys
-from typing import TypedDict
+from typing import Iterable, TypedDict
 
 _KIT_DIR = (
     Path(__file__).resolve().parent
@@ -110,8 +110,9 @@ def project_settings(text: str) -> Settings:
         raise ValueError(f"workflow rigor must be one of: {', '.join(RIGOR_VALUES)}")
     if gate is not None and gate not in PROSE_GATE_VALUES:
         raise ValueError(f"prose gate must be one of: {', '.join(PROSE_GATE_VALUES)}")
-    # Prose blocks by default only where writing skills are on, which includes every undeclared repository.
-    gate = gate or ("block" if "write" in resolve_pack_skills(packs, include, exclude) else "off")
+    # Check core settings before returning; prose blocks by default unless opted down.
+    resolve_pack_skills(packs, include, exclude)
+    gate = gate or "block"
     return {"packs": packs, "include_skills": include, "exclude_skills": exclude,
             "workflow_rigor": rigor, "prose_gate": gate}
 
@@ -163,22 +164,50 @@ def load_packs() -> dict:
     return json.loads(workflow_asset("packs.json", "").read_text(encoding="utf-8"))
 
 
+LEGACY_COMPANION_PACKS = frozenset({"figures", "sources", "writing"})
+LEGACY_COMPANION_SKILLS = frozenset({
+    "beamer", "digitize", "flowsheet", "latex", "plot", "prose",
+    "quarto", "tikz", "touying", "write", "zotero",
+})
+
+
+def legacy_pack_advisory(packs: list[str] | None = None, include: Iterable[str] = (),
+                         exclude: Iterable[str] = ()) -> str | None:
+    """Return one advisory line when CONTEXT.md names pre-split companion packs or skills, else None."""
+    ignored_packs = list(dict.fromkeys(p for p in (packs or ()) if p in LEGACY_COMPANION_PACKS))
+    ignored_skills = list(dict.fromkeys(s for s in (*include, *exclude) if s in LEGACY_COMPANION_SKILLS))
+    if not ignored_packs and not ignored_skills:
+        return None
+    parts = []
+    if ignored_packs:
+        parts.append(f"pse packs ({', '.join(ignored_packs)})")
+    if ignored_skills:
+        parts.append(f"companion skills ({', '.join(ignored_skills)})")
+    return (f"Advisory: legacy {' and '.join(parts)} ignored in core; "
+            "companion skills now live in pse-visualize and pse-sources when installed.")
+
+
 def resolve_pack_skills(packs: list[str] | None = None, include: list[str] | tuple = (),
                         exclude: list[str] | tuple = ()) -> set[str]:
     """Skills enabled by the named packs plus the always-on packs, then the per-skill overrides.
 
     None enables every pack except auto-suggested ones, which a repository turns on only by naming them.
+    Legacy pre-split companion packs (`figures`, `sources`, `writing`) and moved companion skill names are
+    accepted and ignored so existing repositories refresh without errors or Stop-hook drift loops.
     """
     manifest = load_packs()["packs"]
-    if unknown := set(packs or ()) - set(manifest):
+    active_packs = None if packs is None else [p for p in packs if p not in LEGACY_COMPANION_PACKS]
+    if unknown := set(active_packs or ()) - set(manifest):
         raise ValueError(f"unknown PSE pack: {', '.join(sorted(unknown))}")
     every = {skill for pack in manifest.values() for skill in pack["skills"]}
-    if unknown := (set(include) | set(exclude)) - every:
+    active_include = [s for s in include if s not in LEGACY_COMPANION_SKILLS]
+    active_exclude = [s for s in exclude if s not in LEGACY_COMPANION_SKILLS]
+    if unknown := (set(active_include) | set(active_exclude)) - every:
         raise ValueError(f"unknown PSE skill: {', '.join(sorted(unknown))}")
     enabled = {skill for name, pack in manifest.items()
-               if (packs is None and pack["default"] != "auto") or name in (packs or ()) or pack["default"] == "always"
+               if (active_packs is None and pack["default"] != "auto") or name in (active_packs or ()) or pack["default"] == "always"
                for skill in pack["skills"]}
-    return (enabled | set(include)) - set(exclude)
+    return (enabled | set(active_include)) - set(active_exclude)
 
 
 def scope_lines(text: str, packs: list[str] | None, include: list[str] | tuple = (),

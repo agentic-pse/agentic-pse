@@ -37,7 +37,7 @@ uses only the Python standard library and runs offline.
    recovery from the retained streams, check the ranking and figure, and
    bound the claim. A fresh reviewer recomputed the flash by a different
    method and found the claim Supported (see the [scientific records](docs/pse/README.md)).
-5. **`pse:write`** carries the supported conclusion into a short article after
+5. **`pse-visualize:write`** (when installed) carries the supported conclusion into a short article after
    investigator approval of the reviewed revision for teaching use.
 
 ## The one result-level test

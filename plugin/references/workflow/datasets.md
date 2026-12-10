@@ -107,8 +107,8 @@ column that names it. Text columns such as a phase label need no declaration.
 ## Checking
 
 ```bash
-python3 <plugin>/scripts/sources/check_dataset.py [PATH ...] [--strict] [--json] [--origin-root DIR]
-python3 <plugin>/scripts/sources/check_dataset.py --init PATH
+python3 <plugin>/scripts/workflow/check_dataset.py [PATH ...] [--strict] [--json] [--origin-root DIR]
+python3 <plugin>/scripts/workflow/check_dataset.py --init PATH
 ```
 
 The checker uses only the Python 3.11 standard library and never writes files.
@@ -154,6 +154,6 @@ Review.
 
 ## Run outputs are not datasets
 
-Per-case sweep results follow [analysis sets](../workflow/analysis-sets.md):
+Per-case sweep results follow [analysis sets](analysis-sets.md):
 one table per sweep, not one file per case. A `dataset.toml` is for retained
 inputs and reference data, not for regenerable run output.

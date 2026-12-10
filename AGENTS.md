@@ -1,10 +1,10 @@
 # Agentic PSE
 
-This repository is the canonical source for the `pse` plugin (Agentic PSE), its validation suite, worked examples, and the `pse-zotero/` companion.
+This repository is the canonical source for the `pse` core plugin (Agentic PSE), its validation suite, and worked examples (and temporarily stages `pse-visualize/` and `pse-sources/` during the modular split).
 
 - `plugin/` owns the installable `pse` plugin payload: skills, references, shared `kit/`, assets, scripts, and Setup.
 - `scripts/`, `tests/`, `docs/`, and `examples/` own validation, packaging, architecture documentation, and worked studies.
-- `pse-zotero/` owns the source-linked research companion for Zotero (read `pse-zotero/AGENTS.md` and run its commands from `pse-zotero/` when changing it).
+- `pse-visualize/` and `pse-sources/` (including `pse-sources/pse-zotero/`) are staged complete repository trees for extraction with history.
 - `.github/` owns the issue and pull request templates, public hygiene check, CI workflows, and shared contributing and security files.
 
 ## Plugin rules
@@ -21,4 +21,4 @@ This repository is the canonical source for the `pse` plugin (Agentic PSE), its 
 - Identify delivered plugin content by source commit and payload hash, not release numbers. No version bump, release tag, or benchmark score is required for merge. Verify installation when deployment is requested.
 - This repository is public. Run `.github/check-public-hygiene.sh` before committing; CI rejects local home paths, credentials, private repository names, private benchmark material, and unpublished project data. Generalize field examples before committing them.
 
-Do not edit deployed copies or plugin caches. After a merge that changes `plugin/` or `pse-zotero/`, update a clean `main` checkout and, when deployment is authorized, run `./scripts/sync-live.sh --validate` there. The [contributor guide](docs/CONTRIBUTING.md#validation-and-contributor-checks) lists what the script installs and which hosts need a separate step.
+Do not edit deployed copies or plugin caches. After a merge that changes `plugin/`, update a clean `main` checkout and, when deployment is authorized, run `./scripts/sync-live.sh --validate` there. The [contributor guide](docs/CONTRIBUTING.md#validation-and-contributor-checks) lists what the script installs and which hosts need a separate step.

@@ -2,7 +2,7 @@
 """Check in-repo scientific datasets: dataset.toml manifests and self-describing CSVs.
 
 Standard library only and read-only. The convention is owned by
-references/sources/datasets.md.
+references/workflow/datasets.md.
 
     check_dataset.py [PATH ...] [--strict] [--json] [--origin-root DIR]
     check_dataset.py --init PATH

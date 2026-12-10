@@ -380,8 +380,9 @@ class SetupReconciliationTests(unittest.TestCase):
         self.assertEqual(self.context(), context)
         updated = self.block(self.agents())
         self.assertNotIn(ADOPTION_POINTER, updated)
-        line = next(line for line in updated.splitlines() if line.startswith("For a writing retrospective"))
-        for target in ("pse:write", "pse:prose", "pse:review", "references/workflow/retrospective.md", "pse:audit"):
+        self.assertIn("Companion plugins (`pse-visualize` and `pse-sources`) route their own skills when installed.", updated)
+        line = next(line for line in updated.splitlines() if line.startswith("For retrospectives,"))
+        for target in ("pse:audit", "references/workflow/retrospective.md"):
             self.assertIn(f"`{target}`", line)
         self.assertEqual(0, self.check().returncode)
 
@@ -1087,6 +1088,7 @@ class SetupReconciliationTests(unittest.TestCase):
         facts = self.detect(home)
         self.assertEqual("skills-only", facts["recommended_footprint"])
         self.assertEqual(["core", "idaes"], facts["recommended_packs"])
+        self.assertEqual(["pse"], facts["recommended_plugins"])
         self.assertEqual(["IDAES"], facts["ecosystem_orgs"])
         self.assertTrue(facts["pr_template_llm_disclosure"])
         self.assertEqual(["idaes", "pyomo"], facts["python_stack"])
@@ -1107,7 +1109,8 @@ class SetupReconciliationTests(unittest.TestCase):
         (self.repo / "paper.tex").write_text("\\documentclass{article}\n", encoding="utf-8")
         facts = self.detect(Path(self.tmp.name))
         self.assertEqual("committed", facts["recommended_footprint"])
-        self.assertEqual(["core", "writing"], facts["recommended_packs"])
+        self.assertEqual(["core"], facts["recommended_packs"])
+        self.assertEqual(["pse", "pse-visualize"], facts["recommended_plugins"])
         self.assertTrue(facts["latex"])
 
     def test_switching_footprint_to_skills_only_never_deletes_records(self):
@@ -1121,14 +1124,14 @@ class SetupReconciliationTests(unittest.TestCase):
     def test_pack_scoping_and_skill_overrides_render_without_false_drift(self):
         from pse_hook_common import resolve_pack_skills
 
-        applied = self.approve("--packs", "core,study", "--include-skills", "plot", "--exclude-skills", "audit")
+        applied = self.approve("--packs", "core,study", "--include-skills", "idaes", "--exclude-skills", "audit")
         self.assertEqual(0, applied.returncode, applied.stderr)
         context = self.context()
-        for line in ("pse packs: core,study", "pse include skills: plot", "pse exclude skills: audit"):
+        for line in ("pse packs: core,study", "pse include skills: idaes", "pse exclude skills: audit"):
             self.assertIn(line, context)
         block = self.block(self.agents())
-        named = set(__import__("re").findall(r"pse:([a-z][a-z-]*)", block))
-        self.assertEqual(resolve_pack_skills(["core", "study"], ["plot"], ["audit"]), named)
+        named = set(__import__("re").findall(r"(?<![\w-])pse:([a-z][a-z-]*)", block))
+        self.assertEqual(resolve_pack_skills(["core", "study"], ["idaes"], ["audit"]), named)
         self.assertEqual(0, self.check().returncode)
         report = json.loads(run("--repo", str(self.repo), "--refresh", "--json", cwd=self.repo).stdout)
         self.assertFalse(report["agents_protocol"]["drift"], report["agents_protocol"])
@@ -1139,6 +1142,44 @@ class SetupReconciliationTests(unittest.TestCase):
         refused = self.approve("--packs", "core,figure")
         self.assertEqual(1, refused.returncode)
         self.assertIn("unknown PSE pack: figure", refused.stderr)
+
+    def test_legacy_companion_packs_refresh_with_one_advisory_and_zero_stop_hook_drift(self):
+        """Acceptance check A6: `pse packs: core,writing,figures` refreshes to core-only + 1 advisory + zero Stop drift."""
+        self._init_git_repo()
+        self.assertEqual(0, self.approve("--agent-role", ROLE, "--packs", "core").returncode)
+        context_path = self.repo / "docs/pse/CONTEXT.md"
+        context_path.write_text(
+            context_path.read_text(encoding="utf-8").replace("pse packs: core", "pse packs: core,writing,figures"),
+            encoding="utf-8",
+        )
+        # Write an old pre-split block so `--refresh --approve` refreshes it to core-only.
+        (self.repo / "AGENTS.md").write_text(f"{BEGIN}\n{PRE_FEATURE_PROTOCOL}\n{END}\n", encoding="utf-8")
+        self._git_commit_all("legacy packs")
+
+        refreshed = run("--repo", str(self.repo), "--refresh", "--approve", "--json", cwd=self.repo)
+        self.assertEqual(0, refreshed.returncode, refreshed.stderr)
+        payload = json.loads(refreshed.stdout)
+        self.assertEqual(1, len(payload["advisories"]), payload["advisories"])
+        self.assertIn("writing, figures", payload["advisories"][0])
+        named = set(__import__("re").findall(r"(?<![\w-])pse:([a-z][a-z-]*)", self.block(self.agents())))
+        self.assertEqual({"setup", "diagnose", "build", "review", "research"}, named)
+
+        # Next refresh and next Stop hook run report zero drift.
+        second = json.loads(run("--repo", str(self.repo), "--refresh", "--json", cwd=self.repo).stdout)
+        self.assertFalse(second["agents_protocol"]["drift"], second["agents_protocol"])
+        transcript = self.repo / "session.jsonl"
+        transcript.write_text("", encoding="utf-8")
+        gate = subprocess.run(
+            [sys.executable, str(ROOT / "plugin/scripts/workflow/pse-test-gate.py"), "Stop"],
+            cwd=self.repo,
+            env={**os.environ, "HOME": str(self.repo)},
+            input=json.dumps({"cwd": str(self.repo), "session_id": "a6-next-run", "transcript_path": str(transcript)}),
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(0, gate.returncode, gate.stderr)
+        self.assertEqual("", gate.stdout.strip())
 
     def test_hybrid_role_rigor_and_prose_gate_settings_are_recorded(self):
         applied = self.approve("--workflow-rigor", "gated", "--prose-gate", "advisory", role="hybrid")

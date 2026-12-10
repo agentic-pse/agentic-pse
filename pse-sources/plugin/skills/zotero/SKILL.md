@@ -1,6 +1,6 @@
 ---
 name: zotero
-description: "Find, inspect, add, and cite Zotero sources. Use when asked to sync the bibliography, search the library, add a paper, \"extract the equations from this PDF\", or \"OCR this paper into Markdown\". Source selection goes to research; figure values to digitize."
+description: "Find, inspect, add, and transcribe Zotero library sources. Use when asked to search the Zotero library, add or acquire a paper, \"extract the equations from this PDF\", or \"OCR this paper into Markdown\". Standalone BibTeX checking goes to cite; figure values go to digitize."
 metadata:
   pse-kind: "tool"
   pse-family: "sources"
@@ -34,9 +34,8 @@ token values.
 Add a paper the user requests, or a relevant paper the work finds missing from
 the library, without asking, through `pse-zotero acquire` as the
 [acquisition section](../../references/sources/zotero-companion.md#writes-acquisition-and-bibliography)
-directs. Each call adds one identified paper; finding papers belongs to
-`pse:research`. Follow the canonical
-[Zotero acquisition rules](https://github.com/agentic-pse/agentic-pse/blob/main/pse-zotero/ZOTERO_ACQUISITION.md)
+directs. Each call adds one identified paper; finding papers and judging applicability belong to `pse:research` when installed (otherwise return candidate DOIs or Zotero records without claiming domain suitability). Follow the canonical
+[Zotero acquisition rules](https://github.com/agentic-pse/pse-sources/blob/main/pse-zotero/ZOTERO_ACQUISITION.md)
 for route eligibility and publisher/browser boundaries.
 
 For every other Zotero write — including metadata corrections, collection

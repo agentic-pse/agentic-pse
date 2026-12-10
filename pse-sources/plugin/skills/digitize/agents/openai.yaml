@@ -1,4 +1,4 @@
 interface:
-  display_name: "PSE: Sources — Digitize"
+  display_name: "PSE Sources: Digitize"
   short_description: "Recover calibrated figure values with QA"
-  default_prompt: "Use $pse:digitize to extract calibrated data from this figure."
+  default_prompt: "Use $pse-sources:digitize to extract calibrated data from this figure."

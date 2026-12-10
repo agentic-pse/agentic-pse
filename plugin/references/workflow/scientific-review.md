@@ -73,3 +73,7 @@ Review advises on the stated use. Follow the [investigator promotion procedure](
 for manuscript use. Optional hardening does not expand accepted scope. A correction invalidates
 the affected final-tree conclusion and requires the complete applicable lens
 again; preserve still-valid evidence.
+
+### Materiality of review findings
+
+**A finding must change something a claim or caller relies on:** [fitness for purpose](numerical-testing.md#fitness-for-purpose) applies to review findings as it does to numbers. A finding justifies **Revise** or **Not supported** only when it changes scientific truth, reproducibility, a claim boundary, or physical or numerical validity, and names which. Omit stylistic preferences or list them once as non-blocking, and do not demand repeated defensive scope qualifiers once a bound is stated cleanly in Scope or Methods unless the claim read in place would be false without it. When no material finding remains, return the clean **Supported** or **Ready** verdict.

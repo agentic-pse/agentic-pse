@@ -30,4 +30,4 @@ coordinates, calibration metadata, and a QA overlay; inspect it before use.
 Compare two independent lanes when possible and classify `pass`, `review`, or
 `fail`. Preserve incomplete extraction and limitations rather than guessing or
 reporting unsupported precision. Return the CSV and QA evidence to the
-invoking stage; core PSE owns interpretation and Review advises on claim support.
+invoking stage; numerical interpretation and claim support belong to `pse:analyze` and `pse:review` when installed (otherwise report the calibrated CSV, QA overlay classification, and extraction uncertainty directly).

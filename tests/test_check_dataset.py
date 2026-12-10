@@ -11,7 +11,7 @@ import tempfile
 import unittest
 
 
-SCRIPT = Path(__file__).resolve().parents[1] / "plugin/scripts/sources/check_dataset.py"
+SCRIPT = Path(__file__).resolve().parents[1] / "plugin/scripts/workflow/check_dataset.py"
 
 HEADER = """schema = 1
 id = "amine-co2-vle"

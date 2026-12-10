@@ -11,7 +11,8 @@
     "scripts/check-installed.py": "27483038296fe49462642259225054068241aab7e7534a0b7b01c9d555dcf8cd",
     "scripts/package_inventory.py": "1e759b3c9e646cb9b41f7ba5a3284062a7d58122ab56cc3c9aa82baa0b48934e",
     "scripts/sync-kit.py": "912e413fce95262f741d0be7beb4e0c0646f79e22aceec78e1b67882b1f908ad",
-    "tests/test_install_script.py": "7bb0a9a2df19dd02427a37623fc7d04388da24815bf936385803f6d7b594d836",
+    "tests/test_install_script.py": "f0b5704da6e4af2454cc954b4e49c9dc38f4eb16f8fa67212c1201eed2e26889",
+    "tests/test_payload.py": "a68160c93bc20ee7d621fcb63ea694f79d524fcf866411608c830473fe0baa0d",
     "tests/test_skill_triggers.py": "e06228d66232c177d52dbcd6657aa3ad72228c3f60a9347d1e68948a076ad862"
   },
   "schema": 1

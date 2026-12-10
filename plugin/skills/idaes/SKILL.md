@@ -43,4 +43,4 @@ structure and degrees of freedom follow
 [flowsheets](../../references/workflow/flowsheets.md); test selection and
 tolerances follow [numerical-testing](../../references/workflow/numerical-testing.md).
 Implementation of an accepted model change belongs to `pse:build`, and a
-process diagram of the model to `pse:flowsheet`.
+process diagram of the model goes to `pse-visualize:flowsheet` when installed (otherwise describe unit and stream connectivity in text or a project schematic).

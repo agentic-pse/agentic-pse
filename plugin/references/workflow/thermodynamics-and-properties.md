@@ -125,7 +125,7 @@ overwrite one standard state or basis with another
 ([equation doctrine](scientific-method.md#equation-doctrine)).
 
 **Keep property data self-describing.** Retain thermophysical data and
-parameter sets under the [dataset convention](../sources/datasets.md): declare
+parameter sets under the [dataset convention](datasets.md): declare
 each column's unit, the amount or composition basis, the source and exact
 locator, and any censoring, and record the system, components, property,
 model formulation, convention, and validity domain in the project's scientific

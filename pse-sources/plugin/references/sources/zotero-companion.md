@@ -26,11 +26,11 @@ Read the existing project view before searching anew:
 pse-zotero wiki-context <project> --query "<terms>" --json
 ```
 
-Repeat with `--global` when the project view is absent or incomplete; an empty project result does not establish that the library lacks evidence. For each selected source, read `wiki-source <KEY> --json` and `wiki-evidence <KEY> --query "<terms>" --json`; evidence search reads existing Markdown companions only and never converts a PDF. Decide whether the source adds knowledge, updates existing knowledge, disputes a claim, or adds nothing material, then update the affected paper brief, concept page, and cross-links rather than writing a parallel summary for every visit. Scaffold only a genuinely new page with `wiki-paper-template <KEY> --json` or `wiki-record-template <record_type> --zotero-key <KEY> --json`, then run `wiki-lint`. Keep source statements, unit and basis transformations, derived insights, hypotheses, and project adoption distinct, and surface incompatible conventions instead of merging them. Synchronizing an attachment does not make its tables project data; a selected table enters the project under the [dataset convention](datasets.md).
+Repeat with `--global` when the project view is absent or incomplete; an empty project result does not establish that the library lacks evidence. For each selected source, read `wiki-source <KEY> --json` and `wiki-evidence <KEY> --query "<terms>" --json`; evidence search reads existing Markdown companions only and never converts a PDF. Decide whether the source adds knowledge, updates existing knowledge, disputes a claim, or adds nothing material, then update the affected paper brief, concept page, and cross-links rather than writing a parallel summary for every visit. Scaffold only a genuinely new page with `wiki-paper-template <KEY> --json` or `wiki-record-template <record_type> --zotero-key <KEY> --json`, then run `wiki-lint`. Keep source statements, unit and basis transformations, derived insights, hypotheses, and project adoption distinct, and surface incompatible conventions instead of merging them. Synchronizing an attachment does not make its tables project data; a selected table enters the project under the [dataset convention](../../kit/CONTRACT.md#dataset-convention).
 
 ### Query retained knowledge
 
-Use the project view command above first and `--global` as the fallback, then `wiki-record-search`, `wiki-record`, and `wiki-lineage` for typed equations, datasets, parameters, and validation records. Retained project data lives in the repository under the [dataset convention](datasets.md), not in the corpus. Return the known result, supporting source locators, relevant datasets and existing project decisions, uncertainty, and the precise remaining gap. Query-only work is read-only: file no new page, reclassify no source, and write nothing to the library unless retention is requested. A synthesized page is navigation and interpretation, not independent experimental evidence.
+Use the project view command above first and `--global` as the fallback, then `wiki-record-search`, `wiki-record`, and `wiki-lineage` for typed equations, datasets, parameters, and validation records. Retained project data lives in the repository under the [dataset convention](../../kit/CONTRACT.md#dataset-convention), not in the corpus. Return the known result, supporting source locators, relevant datasets and existing project decisions, uncertainty, and the precise remaining gap. Query-only work is read-only: file no new page, reclassify no source, and write nothing to the library unless retention is requested. A synthesized page is navigation and interpretation, not independent experimental evidence.
 
 ### Check and maintain
 
@@ -46,14 +46,14 @@ Read repository context and the configured Companion corpus before remote search
 
 Typed wiki records describe sources, equations, parameters, and validation records and link them to exact locators. Keep generated source layers separate from protected curated synthesis.
 
-Companion's corpus is local and unversioned unless the user chooses another recovery policy. Scientific datasets live in the project repository beside the code that reads them, under the [dataset convention](datasets.md); Git versions them and the Companion corpus holds no project data. Preserve alternate bases, standard states, model conventions, and parameter-set identities; quarantine unmappable records with stable identity and the missing evidence.
+Companion's corpus is local and unversioned unless the user chooses another recovery policy. Scientific datasets live in the project repository beside the code that reads them, under the [dataset convention](../../kit/CONTRACT.md#dataset-convention); Git versions them and the Companion corpus holds no project data. Preserve alternate bases, standard states, model conventions, and parameter-set identities; quarantine unmappable records with stable identity and the missing evidence.
 
 ## Source data handoff to Analyze
 
 When a selected source table is ready for project use, transcribe or copy it
-into the analysis input directory under the [dataset convention](datasets.md).
+into the analysis input directory under the [dataset convention](../../kit/CONTRACT.md#dataset-convention).
 Name the Zotero parent in the source entry (`zotero_key`) with the exact page,
-table, or figure `locator`, and run `check_dataset.py` before Analyze reads the
+table, or figure `locator`, and validate with `pse:data` (`check_dataset.py`) when core `pse` is installed (otherwise record SHA-256 hashes, units, basis, and source locators directly in `dataset.toml`) before analysis reads the
 file, so the calculation uses a fixed, hashed input snapshot.
 
 Verify the source, version, locator, units, composition basis, conditions,
@@ -89,7 +89,7 @@ retry; continue the task and report acquired item keys and hand-off links. An
 acquired paper is evidence to assess, not claim support.
 
 The canonical
-[Zotero acquisition rules](https://github.com/agentic-pse/agentic-pse/blob/main/pse-zotero/ZOTERO_ACQUISITION.md)
+[Zotero acquisition rules](https://github.com/agentic-pse/pse-sources/blob/main/pse-zotero/ZOTERO_ACQUISITION.md)
 owns route eligibility and publisher/browser boundaries; do not duplicate its
 safety rules here.
 
@@ -121,4 +121,4 @@ attachment keys, content hash, format, and locators. The output is a
 transcription, not validated scientific truth.
 
 Respect the configured consent denylist. Attaching it to Zotero requires a
-separate preview, approval, and verification. Values in a plotted figure go to `pse:digitize`.
+separate preview, approval, and verification. Values in a plotted figure go to `pse-sources:digitize`.

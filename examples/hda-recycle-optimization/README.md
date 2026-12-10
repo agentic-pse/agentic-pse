@@ -66,7 +66,7 @@ Omit `/tmp/hda-replay` to regenerate the retained tables and figures in place.
    [Methods](docs/pse/methods.md), [Evidence](docs/pse/evidence.md)
 4. **`pse:review`** checks mass, atom, energy, economic, KKT, and global-bound
    closure via `scripts/recompute.py` and bounds the property-model claim.
-5. **`pse:write`** presents the bound-certified conclusion and explicit
+5. **`pse-visualize:write`** (when installed) presents the bound-certified conclusion and explicit
    investigator-promotion boundary in the
    [short manuscript](docs/pse/latex/manuscript.tex).
 

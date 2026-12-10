@@ -30,13 +30,12 @@ for phase-split Gibbs checks, Gibbs–Duhem consistency, or property applicabili
 for identifiability, held-out series evaluation, or full-order surrogate verification;
 and [dynamics-and-tea](../../references/workflow/dynamics-and-tea.md) for
 closed-loop control, dynamic discretization checks, TEA sensitivity, or LCA reporting.
-Use
-`pse:plot` when an installed rendering capability is required and
+Use `pse-visualize:plot` when installed (otherwise retain plotted values and render with the project's plotting script) and
 `pse:data` after checking the data capability and retained-input authority, columns,
 lineage, or a bounded query is unresolved; an authoritative retained input
 needs no Data probe.
 For a source table moving into an analysis, retain it under the
-[dataset convention](../../references/sources/datasets.md) and run its check
+[dataset convention](../../references/workflow/datasets.md) and run its check
 before the calculation.
 For an adopted analysis with a local Snakefile, use its optional `calculate`
 entry for declared study-level work and `present` for selected displays from

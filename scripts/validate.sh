@@ -53,9 +53,9 @@ export PYTHONDONTWRITEBYTECODE=1
 if [[ -f "$repository_root/plugin/scripts/workflow/install_pse_hooks.py" ]]; then
   "$validation_python" "$repository_root/plugin/scripts/workflow/install_pse_hooks.py" --check
 fi
-if [[ -f "$repository_root/plugin/scripts/sources/check_dataset.py" && -d "$repository_root/examples/heptane-vapor-pressure" ]]; then
+if [[ -f "$repository_root/plugin/scripts/workflow/check_dataset.py" && -d "$repository_root/examples/heptane-vapor-pressure" ]]; then
   # The shipped example must satisfy the dataset convention; -S proves the checker is stdlib-only.
-  "$validation_python" -S "$repository_root/plugin/scripts/sources/check_dataset.py" --strict "$repository_root/examples/heptane-vapor-pressure"
+  "$validation_python" -S "$repository_root/plugin/scripts/workflow/check_dataset.py" --strict "$repository_root/examples/heptane-vapor-pressure"
 fi
 if [[ -f "$repository_root/scripts/validate.local.sh" ]]; then
   bash "$repository_root/scripts/validate.local.sh"
@@ -72,8 +72,10 @@ if rg -n '\[TODO|TODO:' --glob '!scripts/validate.sh' "$repository_root/plugin";
   exit 1
 fi
 
+"$repository_root/.github/check-public-hygiene.sh"
+
 # `bash -n` reads only its first file argument, so check each script separately.
-shell_scripts="$(git -C "$repository_root" ls-files --full-name -- '*.sh')"
+shell_scripts="$(git -C "$repository_root" ls-files -- '*.sh')"
 [[ -n "$shell_scripts" ]] || { printf 'No tracked shell scripts found to check.\n' >&2; exit 1; }
 while IFS= read -r script; do
   bash -n "$repository_root/$script"

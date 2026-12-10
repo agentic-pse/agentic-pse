@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ANALYSIS_DIR = SCRIPT_DIR.parent
-STYLE_PATH = ANALYSIS_DIR.parents[3] / "plugin/assets/visualize/project/matplotlib/pse.mplstyle"
+STYLE_PATH = ANALYSIS_DIR.parents[1] / "docs/pse/figures/pse.mplstyle"
 
 
 def load_sweep(path: Path) -> list[dict[str, float]]:

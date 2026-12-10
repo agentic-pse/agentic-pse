@@ -15,9 +15,7 @@ metadata:
 
 Read first: [operating-model](../../references/workflow/operating-model.md), [scientific-method](../../references/workflow/scientific-method.md).
 
-Use `pse:zotero`,
-`pse:data`, or `pse:digitize` after checking the requested external capability
-owns the unresolved source operation.
+Use `pse:data` for retained repository datasets, or `pse-sources:zotero`, `pse-sources:cite`, and `pse-sources:digitize` when installed (otherwise inspect repository evidence, user-provided files, and primary literature directly).
 
 ## Investigate
 
@@ -40,9 +38,7 @@ Compare conflicting sources by model, convention, data, and intended use.
 Core Research may use repository evidence, user-provided sources, and approved
 ordinary research routes without a source tool. If a required Zotero, Mathpix,
 lineage, or digitization capability is absent, report the exact missing
-executable, corpus, or authentication rather than a scientific failure. Add each
-relevant paper missing from the library through `pse:zotero` acquisition without
-asking; other Zotero writes keep their approval route.
+executable, corpus, or authentication rather than a scientific failure. Add each relevant paper missing from the library through `pse-sources:zotero` acquisition when installed (otherwise list its DOI or URL in the report) without asking; other Zotero writes keep their approval route.
 
 ## Continue
 

@@ -27,7 +27,8 @@ if str(_KIT_DIR) not in sys.path:
     sys.path.insert(0, str(_KIT_DIR))
 
 from pse_hook_common import (
-    CONTEXT_PATHS, agent_role_state, block_adoption, context_root, instruction_block_opted_out, managed_block,
+    CONTEXT_PATHS, agent_role_state, block_adoption, context_root, instruction_block_opted_out,
+    legacy_pack_advisory, managed_block,
     nearest_context, project_settings, render_protocol, repository_role, role_state,
 )
 from check_prose import IDENTIFIER_SUFFIXES, identifier_warnings, violations
@@ -443,7 +444,12 @@ def setup_report(project: Path, context: Path, *, refresh: bool = False) -> str 
                     content = before.replace(block, replacement).encode("utf-8", errors="surrogateescape")
                     skipped = refresh_agents(project, content)
                     if skipped is None:
-                        return f"PSE setup refreshed the managed PSE Protocol block in root AGENTS.md from {records}/CONTEXT.md."
+                        note = f"PSE setup refreshed the managed PSE Protocol block in root AGENTS.md from {records}/CONTEXT.md."
+                        if advisory := legacy_pack_advisory(
+                            settings["packs"], settings["include_skills"], settings["exclude_skills"]
+                        ):
+                            note += f" {advisory}"
+                        return note
                 drift = ("the managed PSE Protocol block in root AGENTS.md differs from the one the installed "
                          f"PSE renders from {records}/CONTEXT.md")
     if drift is None:

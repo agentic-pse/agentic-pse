@@ -18,14 +18,13 @@
     "numerical-analysis",
     "numerical-diagnosis",
     "scientific-workflow",
-    "scientific-writing",
     "evidence-review"
   ],
   "skills": "./skills/",
   "interface": {
     "displayName": "Agentic PSE",
     "shortDescription": "Agentic coding for process systems engineering",
-    "longDescription": "Develop and check process systems engineering research, from equations and data through modeling, simulation, optimization, numerical verification, and manuscript writing. Independent review and investigator approval connect retained results to published claims.",
+    "longDescription": "Develop and check process systems engineering research, from equations and retained datasets through modeling, simulation, optimization, numerical diagnosis, and independent evidence review.",
     "developerName": "Tanner Polley",
     "category": "Productivity",
     "capabilities": [
@@ -35,8 +34,8 @@
     "defaultPrompt": [
       "Set up this research repository.",
       "Design a numerical study for this question.",
-      "Write from accepted scientific evidence.",
-      "Inspect this scientific writing without rewriting it.",
+      "Diagnose why this solver fails to converge.",
+      "Analyze retained study results and balances.",
       "Review the full reasoning chain."
     ]
   }

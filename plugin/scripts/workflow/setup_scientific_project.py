@@ -17,7 +17,8 @@ try:
     from .pse_hook_common import (
         ADOPTION_DECL, AGENT_ROLE_DECLARATION, DECLARATION_LINE, HEADING, LEGACY_RECORDS, LLM_DISCLOSURE_RE,
         PROSE_GATE_VALUES, RECORDS, RIGOR_VALUES, ROLE_VALUES, agent_role_state, block_adoption, declaration_pattern,
-        find_pr_templates, find_records_dir, glossary_paths, has_source, instruction_block_opted_out, managed_block,
+        find_pr_templates, find_records_dir, glossary_paths, has_source, instruction_block_opted_out,
+        legacy_pack_advisory, managed_block,
         markdown_tables, project_settings, read_glossaries, render_protocol, repository_role, resolve_pack_skills,
         role_state, split_csv,
     )
@@ -26,7 +27,8 @@ except ImportError:
     from pse_hook_common import (
         ADOPTION_DECL, AGENT_ROLE_DECLARATION, DECLARATION_LINE, HEADING, LEGACY_RECORDS, LLM_DISCLOSURE_RE,
         PROSE_GATE_VALUES, RECORDS, RIGOR_VALUES, ROLE_VALUES, agent_role_state, block_adoption, declaration_pattern,
-        find_pr_templates, find_records_dir, glossary_paths, has_source, instruction_block_opted_out, managed_block,
+        find_pr_templates, find_records_dir, glossary_paths, has_source, instruction_block_opted_out,
+        legacy_pack_advisory, managed_block,
         markdown_tables, project_settings, read_glossaries, render_protocol, repository_role, resolve_pack_skills,
         role_state, split_csv,
     )
@@ -372,6 +374,10 @@ def plan_reconciliation(repo: Path, role: str | None = None, source_data_adoptio
     merged = set_settings(merged, settings)
     merged = (canonical_context(merged, selected_role) if selected_role
               else DECLARATION_LINE.sub("", merged).strip() + "\n")
+    merged_settings = project_settings(merged)
+    advisory = legacy_pack_advisory(
+        merged_settings["packs"], merged_settings["include_skills"], merged_settings["exclude_skills"]
+    )
     creates = [
         rel for rel in (f"{records.as_posix()}/CONTEXT.md", f"{records.as_posix()}/README.md",
                         *(f"{records.as_posix()}/{OPTIONAL[name]}" for name in selected_optional))
@@ -389,6 +395,7 @@ def plan_reconciliation(repo: Path, role: str | None = None, source_data_adoptio
         "optional": selected_optional,
         "records_dir": records.as_posix(),
         "settings": settings,
+        "advisories": [advisory] if advisory else [],
         "instruction_targets": wired or ["none"],
         "creates": creates,
         "merged_context": merged,
@@ -405,6 +412,8 @@ def plan_text(plan: dict) -> str:
         lines.append(f"Source/data adoption: {plan['source_data_adoption']}")
     for key, value in plan.get("settings", {}).items():
         lines.append(f"Setting `{key}`: {value or '(removed)'}")
+    for advisory in plan.get("advisories", ()):
+        lines.append(advisory)
     if plan["glossaries"]:
         lines += ["", "Glossary files read:", *[f"- `{path}`" for path in plan["glossaries"]]]
     if plan["sourceless_terms"]:
@@ -837,6 +846,11 @@ def refresh_report(repo: Path) -> dict:
     hook_shells = _audit_hook_shells(repo)
     obsolete_snakemake = _audit_obsolete_snakemake(repo, context_text)
     analysis_authority = _audit_analysis_authority(repo)
+    advisory = legacy_pack_advisory(
+        routing["settings"]["packs"],
+        routing["settings"]["include_skills"],
+        routing["settings"]["exclude_skills"],
+    )
     report = {
         "mode": "refresh",
         "applied": False,
@@ -845,6 +859,7 @@ def refresh_report(repo: Path) -> dict:
         "records_dir": records.as_posix(),
         "records_migration": records_migration_state(repo),
         "dirty_tracked_files": dirty_tracked_files(repo),
+        "advisories": [advisory] if advisory else [],
         "has_drift": any((
             agents_protocol["drift"],
             claude_md["drift"],
@@ -941,6 +956,7 @@ def apply_refresh(repo: Path, *, allow_dirty: bool = False, prune_empty_hooks: b
         "applied_actions": applied_actions,
         "removed_exclude_entries": removed_exclude_entries,
         "pruned_hook_shells": pruned_hook_shells,
+        "advisories": after["advisories"],
         "routing_satisfied": routing_ok,
         "after": after,
         "next_steps": next_steps,
@@ -1008,6 +1024,8 @@ def refresh_text(result: dict) -> str:
     migration = report["records_migration"]
     if migration["status"] != "none":
         lines.append(f"7. Records directory: {report['records_dir']} ({migration['detail']})")
+    for advisory in report.get("advisories", ()):
+        lines += ["", advisory]
     if proto["diff"] and not applied:
         lines += ["", "Proposed AGENTS.md diff:", proto["diff"].rstrip("\n")]
     lines += ["", "Next steps:", *[f"- {step}" for step in result["next_steps"]]]
@@ -1139,7 +1157,11 @@ def detect(repo: Path) -> dict:
     upstream = bool(orgs) or "upstream" in remotes
     shared = upstream or bool(templates)
     packs = ["core"] + (["idaes"] if orgs or set(stack) - {"pyomo"} else [])
-    packs += ["writing"] if any(name.endswith((".tex", ".qmd")) for name in files) else []
+    plugins = ["pse"]
+    if any(name.endswith((".tex", ".qmd", ".typ", ".pptx", ".mplstyle")) for name in files):
+        plugins.append("pse-visualize")
+    if any(name.endswith(".bib") for name in files):
+        plugins.append("pse-sources")
     return {
         "repository": str(repo),
         "os": sys.platform,
@@ -1158,6 +1180,7 @@ def detect(repo: Path) -> dict:
         "analysis_authority": _audit_analysis_authority(repo),
         "recommended_footprint": "skills-only" if shared else "committed",
         "recommended_packs": packs,
+        "recommended_plugins": plugins,
     }
 
 

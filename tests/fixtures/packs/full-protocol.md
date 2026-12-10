@@ -25,14 +25,12 @@ the task needs before selecting the evidence-justified route.
 - pse:build — implement an agreed model, method, data transformation, or correction
 - pse:analyze — run an accepted study and interpret its numbers
 - pse:review — independently check a plan, a delivered result, or a change
-- pse:write — turn accepted evidence into manuscript or report prose
-- pse:prose — inspect scientific writing without editing it
-- pse:zotero, pse:data, pse:digitize — sources, datasets, figure values, and PDF transcription
-- pse:plot, pse:tikz, pse:flowsheet, pse:latex, pse:quarto, pse:beamer — figures, flowsheets, diagrams, and documents. For PowerPoint .pptx/.potx decks, read the PSE reference `references/visualize/slide-decks.md`.
-- pse:touying — Typst presentations and conference posters (Touying)
+- pse:data — query, validate, or trace the lineage of retained scientific datasets
 - pse:audit — inspect software ceremony, duplicated values, misplaced records, or untraced numerical limits read-only
 
-For a writing retrospective, invoke the skill for the work under review (`pse:write`, `pse:prose`, or `pse:review`) and read the installed `references/workflow/retrospective.md`. For other retrospectives, invoke `pse:audit` and use the same reference.
+Companion plugins (`pse-visualize` and `pse-sources`) route their own skills when installed.
+
+For retrospectives, invoke `pse:audit` and read the installed `references/workflow/retrospective.md`.
 
 Report the engineering result or capability, supporting evidence, meaning,
 and limits before software provenance. Do not invent physical results.

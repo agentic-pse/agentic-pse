@@ -19,7 +19,9 @@ the task needs before selecting the evidence-justified route.
 
 {skill_routing}
 
-For a writing retrospective, invoke the skill for the work under review (`pse:write`, `pse:prose`, or `pse:review`) and read the installed `references/workflow/retrospective.md`. For other retrospectives, invoke `pse:audit` and use the same reference.
+Companion plugins (`pse-visualize` and `pse-sources`) route their own skills when installed.
+
+For retrospectives, invoke `pse:audit` and read the installed `references/workflow/retrospective.md`.
 
 Report the engineering result or capability, supporting evidence, meaning,
 and limits before software provenance. Do not invent physical results.

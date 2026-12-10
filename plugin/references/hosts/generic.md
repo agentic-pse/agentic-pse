@@ -104,7 +104,7 @@ installed `skills/` directory (or the `pse-*` skill folders of a flat install).
 
 When your host discovers `SKILL.md` directories natively, invoke a stage by
 name (for example `pse:setup`, `pse:design`, `pse:build`, `pse:analyze`,
-`pse:review`, or `pse:write`); a flat install names them `pse-setup`,
+`pse:review`, or `pse:data`); a flat install names them `pse-setup`,
 `pse-design`, and so on. Otherwise, tell the agent directly which skill file to
 follow:
 

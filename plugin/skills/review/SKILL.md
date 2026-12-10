@@ -8,7 +8,7 @@ metadata:
   pse-tags: "workflow"
   pse-routing:
     direct: [operating-model, scientific-review]
-    conditional: [code-surface-review, scientific-method, numerical-testing, failure-triage, flowsheets, thermodynamics-and-properties, estimation-and-surrogates, dynamics-and-tea, scientific-writing, manuscript-review, manuscript-checkpoint, analysis-sets, dependent-scientific-changes, slide-decks, retrospective, tutorials-and-notebooks]
+    conditional: ["CONTRACT", code-surface-review, scientific-method, numerical-testing, failure-triage, flowsheets, thermodynamics-and-properties, estimation-and-surrogates, dynamics-and-tea, analysis-sets, dependent-scientific-changes, retrospective]
 ---
 
 # Review scientific work
@@ -25,18 +25,14 @@ and its [model adoption and comparison rule](../../references/workflow/scientifi
 Activate [thermodynamics-and-properties](../../references/workflow/thermodynamics-and-properties.md) for phase stability, thermodynamic consistency, or `ThermophysicalRecord` provenance;
 [estimation-and-surrogates](../../references/workflow/estimation-and-surrogates.md) for identifiability, held-out splits, or full-order surrogate verification;
 and [dynamics-and-tea](../../references/workflow/dynamics-and-tea.md) for DAE initialization, dynamic discretization, TEA cost basis, or LCA boundaries.
-For a requested writing retrospective, read [retrospective](../../references/workflow/retrospective.md).
-For tutorials and executable notebooks, activate
-[tutorials-and-notebooks](../../references/visualize/tutorials-and-notebooks.md).
+For a requested retrospective, read [retrospective](../../references/workflow/retrospective.md).
 
 Review is independent of the two execution phases and occurs at two moments.
 Use a fresh reviewer for design readiness before Build, when
 [workflow rigor](../../references/workflow/operating-model.md#workflow-rigor)
 is `gated` or the user requests it, and a separate fresh reviewer for
 delivered acceptance. Neither reviewer authored the material it
-checks. Follow the [manuscript structure review](../../references/workflow/manuscript-review.md#manuscript-structure-review)
-where it specifies independent review jobs. Who reviews, and with
-which tools, is the user's choice.
+checks. Who reviews, and with which tools, is the user's choice.
 
 ## Design readiness
 
@@ -61,21 +57,15 @@ denominators against the study's entry in [`analyses/authority.json`](../../refe
 [analysis-sets](../../references/workflow/analysis-sets.md); for the Capability
 lens, activate [code-surface-review](../../references/workflow/code-surface-review.md).
 
-For manuscripts and decks, the Result lens owns scientific claim support,
-display and value accuracy against retained files, and
-[manuscript reference coverage](../../references/workflow/manuscript-checkpoint.md#manuscript-reference-coverage)
-(running `python3 <plugin>/scripts/sources/verify_citations.py <references.bib>` to verify BibTeX metadata and retractions without Zotero Companion),
-reading applicable [standing decisions](../../references/workflow/manuscript-review.md#standing-editorial-decisions)
-where they scope claims or displays. Apply
-[methods reproducibility](../../references/workflow/scientific-writing.md#methods-reproducibility),
-the [evidence guard](../../references/workflow/scientific-writing.md#evidence-guard),
-[comparison reconciliation](../../references/workflow/manuscript-checkpoint.md#comparison-reconciliation),
-and the [display read](../../references/workflow/scientific-writing.md#shared-article-requirements).
-Hold manuscript findings to the
-[materiality of manuscript findings](../../references/workflow/manuscript-review.md#materiality-of-manuscript-findings),
-which keeps stylistic nitpicks and repeated scope qualifiers from blocking a supported manuscript.
-For an internal referee assignment, use the [round procedure](../../references/workflow/manuscript-review.md#internal-referee-rounds).
-For decks, verify plotted quantities, reported numbers, and required scientific limits against retained results and
-[slide-decks](../../references/visualize/slide-decks.md); writing quality, editorial compliance, and story-spine checks belong to `pse:prose`.
-For source, figure, and deck identifier advisories, follow the shared
-[reader-facing identifier check](../../references/workflow/manuscript-review.md#reader-facing-identifiers).
+For manuscripts, reports, tutorials, and decks, the Result lens owns scientific
+claim support and display and value accuracy against retained files under the
+[deliverable evidence rules](../../kit/CONTRACT.md#deliverable-evidence-rules)
+([evidence guard](../../kit/CONTRACT.md#evidence-guard),
+[methods reproducibility](../../kit/CONTRACT.md#methods-reproducibility),
+[comparison reconciliation](../../kit/CONTRACT.md#comparison-reconciliation),
+and [fitness for purpose](../../kit/CONTRACT.md#fitness-for-purpose)), reading
+`docs/pse/writing/STYLE.md` ([shared records](../../kit/CONTRACT.md#records))
+where standing decisions scope claims or displays. Hold claim findings to
+[materiality of review findings](../../references/workflow/scientific-review.md#materiality-of-review-findings).
+Route writing quality, manuscript structure review, internal referee rounds, standing editorial compliance, deck and tutorial pedagogy, and reader-facing identifier checks to `pse-visualize:prose` when installed (otherwise run `python3 <plugin>/kit/check_prose.py` and inspect `docs/pse/writing/STYLE.md` and claims directly).
+Route bibliography metadata and retraction verification to `pse-sources:cite` or `pse-sources:zotero` when installed (otherwise report `"citation verification not run"`).

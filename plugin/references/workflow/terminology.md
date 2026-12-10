@@ -1,6 +1,6 @@
 # PSE glossary
 
-This is the plugin-wide glossary for conversations, questions,
+This is the core glossary for conversations, questions,
 issues, source files, figures, notebooks, manuscripts, and review reports.
 Project-specific `GLOSSARY.md` files may add domain terms, but they should not
 repurpose the workflow and tool terms below without an explicit decision.
@@ -23,24 +23,19 @@ scoped or exception-bearing writing rules under `## Prose avoid rules`.
 
 **Workflow stage**:
 One step in the agent path: `setup`, `research`, `diagnose`, `design`, `build`,
-`analyze`, `review`, or `write`.
+`analyze`, or `review` (plus `pse-visualize:write` when installed; otherwise direct deliverable authoring from accepted evidence).
 _Avoid_: “context” as a phase name or tool when referring to a stage.
 
 **Supporting tool**:
 A capability invoked by a workflow stage and normally returning evidence or
-files to that stage. Sources tools are `zotero`, `data`, and
-`digitize`. Visualize tools are `plot`, `tikz`, `flowsheet`, `latex`, `quarto`,
-`beamer`, and `touying`. `prose` inspects scientific writing, including the
-[story-spine read](manuscript-review.md#story-spine-read) during revisions and
-[cohesion at the final checkpoint](manuscript-checkpoint.md#final-manuscript-checkpoint),
-without authoring or accepting scientific claims.
+files to that stage. Core tools are `audit`, `data`, and `idaes`; companion
+plugins add visualization, prose-inspection, and source tools when installed.
 _Avoid_: workflow stage or an extra step in the agent path.
 
 **Skill family**:
-The primary discovery group shown in the skill picker: Workflow, Supporting,
-Sources, or Visualize. Route tags such as `quarto-pipeline`, `latex-toolbox`,
-`matplotlib`, `source-pipeline`, and `zotero` may overlap; they do not create
-more workflow stages.
+The primary discovery group shown in the skill picker: Workflow, Supporting, or
+Ecosystem (companion plugins add Sources and Visualize when installed). Route
+tags may overlap; they do not create more workflow stages.
 
 **Starting stage**:
 The workflow stage where the task enters the agent path. Use this in
@@ -109,38 +104,6 @@ or replace Review.
 The recorded origin, transformation, and identity of a source, input, result,
 or figure value.
 
-## Sources and extraction
-
-**Source record**:
-The bibliographic item owned by Zotero, including its metadata, collection
-membership, and attachments.
-
-**Source evidence**:
-A source passage, equation, table, figure, row, or retained value with an
-exact locator and applicability check.
-
-**Source-linked Markdown companion**:
-A Markdown transcription linked to a confirmed Zotero PDF when no usable
-Markdown child exists. It is transcription, not validated scientific truth.
-
-**Data extraction**:
-Recovering machine-readable values from a source table, supplement, vector
-file, PDF, or figure. Use the narrower term when the source permits it.
-
-**Figure digitization**:
-Calibrated recovery of values from a source figure, with axis transforms,
-provenance, and independent QA.
-_Avoid_: extraction stage or treating digitized values as more
-precise than the source supports.
-
-**Plotting**:
-Rendering a figure from retained values and explicit visual semantics. It is
-not the numerical analysis that generated those values.
-
 **Analysis set**:
 The retained inputs, scripts, results, figures, and interpretation
 for one coherent scientific question.
-
-**Manuscript**:
-An author-controlled raw-LaTeX article that selects supported results and
-presents one continuous scientific argument from abstract through conclusion.

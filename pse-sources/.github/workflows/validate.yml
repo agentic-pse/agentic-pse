@@ -1,0 +1,100 @@
+name: Validate PSE Sources plugin
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Ensure ripgrep is installed
+        run: |
+          if ! command -v rg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y ripgrep
+          fi
+
+      - name: Install validation and digitizer dependencies
+        run: python -m pip install --upgrade pip uv opencv-python-headless -r requirements-validation.txt
+
+      - name: Check public hygiene
+        run: .github/check-public-hygiene.sh
+
+      - name: Run PSE Sources validation
+        env:
+          PSE_VALIDATION_PYTHON: python3
+        run: ./scripts/validate.sh
+
+      - name: Run isolated installation tests
+        run: python -m unittest discover -s tests/integration -p 'test_installation.py' -v
+
+  windows-validate:
+    runs-on: windows-latest
+    steps:
+      - name: Keep LF line endings
+        run: git config --global core.autocrlf false
+
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Report readiness
+        run: python plugin/scripts/sources/check_readiness.py --json
+
+      - name: Install flat pack and check readiness from the install
+        run: |
+          $ErrorActionPreference = "Stop"
+          $target = "$env:RUNNER_TEMP\pse-sources-flat"
+          python install.py --layout flat --packs sources --target $target
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($path in "pse-sources-cite\SKILL.md", "pse-sources-zotero\SKILL.md", "pse-sources-digitize\SKILL.md", "pse-sources-shared") {
+            if (-not (Test-Path "$target\$path")) { throw "missing from flat install: $path" }
+          }
+          python "$target\pse-sources-shared\scripts\sources\check_readiness.py" --json
+
+      - name: Run cross-platform tests
+        run: python -m unittest tests/test_readiness.py tests/test_verify_citations.py tests/test_sync_bibliography.py tests/test_install_script.py -v
+
+  zotero:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install uv and Poppler
+        run: |
+          python -m pip install uv
+          sudo apt-get update && sudo apt-get install -y poppler-utils
+
+      - name: Run offline PSE Zotero validation
+        working-directory: pse-zotero
+        env:
+          UV_LOCKED: "1"
+        run: ./scripts/validate.sh

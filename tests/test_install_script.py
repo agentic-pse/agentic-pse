@@ -380,7 +380,7 @@ class FlatLayoutTests(unittest.TestCase):
         # A tampered manifest still cannot name anything outside <plugin>-(shared|<its skills>) children.
         manifest_path = self.target / SHARED_DIR / MANIFEST_NAME
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        manifest["managed_dirs"] += ["my-other-skill", "../home", "notes.txt", "pse-visualize-plot", f"{PLUGIN_NAME}-custom"]
+        manifest["managed_dirs"] += ["my-other-skill", "../home", "notes.txt", "pse-other-plot", f"{PLUGIN_NAME}-custom"]
         manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
 
         self.install("--packs", ALWAYS_PACKS[0])
@@ -417,7 +417,7 @@ class FlatLayoutTests(unittest.TestCase):
     def test_companion_plugin_name_coexists_in_shared_flat_target(self):
         # Co-install a synthetic companion plugin alongside this repo's flat install and verify
         # distinct <plugin>-<skill> folders, extra_assets gating, prefix rewriting, and zero interference.
-        companion_repo = self.root / "pse-visualize-repo"
+        companion_repo = self.root / "pse-companion-repo"
         companion_plugin = companion_repo / "plugin"
         for folder in (".claude-plugin", ".codex-plugin", ".antigravity-plugin", "kit",
                        "references", "scripts/visualize", "assets/visualize/extra-sym",
@@ -426,7 +426,7 @@ class FlatLayoutTests(unittest.TestCase):
         shutil.copy2(INSTALL_PY, companion_repo / "install.py")
         for host in (".claude-plugin", ".codex-plugin", ".antigravity-plugin"):
             (companion_plugin / host / "plugin.json").write_text(
-                json.dumps({"name": "pse-visualize", "displayName": "PSE Visualize", "description": "Visuals"}),
+                json.dumps({"name": "pse-companion", "displayName": "PSE Companion", "description": "Visuals"}),
                 encoding="utf-8",
             )
         for name in ("BANNED.md", "CONTRACT.md"):
@@ -450,7 +450,7 @@ class FlatLayoutTests(unittest.TestCase):
             encoding="utf-8",
         )
         (companion_plugin / "skills/plot/agents/openai.yaml").write_text(
-            'interface:\n  default_prompt: "Use $pse-visualize:plot to plot."\n', encoding="utf-8",
+            'interface:\n  default_prompt: "Use $pse-companion:plot to plot."\n', encoding="utf-8",
         )
         (companion_plugin / "skills/flowsheet/SKILL.md").write_text(
             "---\nname: flowsheet\ndescription: Use when drawing.\n---\nSee `<plugin>/assets`.\n",
@@ -464,28 +464,28 @@ class FlatLayoutTests(unittest.TestCase):
             cwd=companion_repo, env=env, text=True, capture_output=True, check=False,
         )
         self.assertEqual(0, comp.returncode, comp.stderr)
-        self.assertTrue((self.target / "pse-visualize-plot/SKILL.md").is_file())
-        self.assertTrue((self.target / "pse-visualize-shared/.pse-visualize-install-manifest.json").is_file())
-        self.assertFalse((self.target / "pse-visualize-shared/assets/visualize/extra-sym").exists())
+        self.assertTrue((self.target / "pse-companion-plot/SKILL.md").is_file())
+        self.assertTrue((self.target / "pse-companion-shared/.pse-companion-install-manifest.json").is_file())
+        self.assertFalse((self.target / "pse-companion-shared/assets/visualize/extra-sym").exists())
 
-        plot_md = (self.target / "pse-visualize-plot/SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("name: pse-visualize-plot", plot_md)
-        self.assertIn("(../pse-visualize-shared/references/guide.md)", plot_md)
+        plot_md = (self.target / "pse-companion-plot/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("name: pse-companion-plot", plot_md)
+        self.assertIn("(../pse-companion-shared/references/guide.md)", plot_md)
         self.assertIn("`pse-analyze`", plot_md)
         self.assertIn("`pse-sources-digitize`", plot_md)
-        plot_yaml = (self.target / "pse-visualize-plot/agents/openai.yaml").read_text(encoding="utf-8")
-        self.assertIn("$pse-visualize-plot", plot_yaml)
+        plot_yaml = (self.target / "pse-companion-plot/agents/openai.yaml").read_text(encoding="utf-8")
+        self.assertIn("$pse-companion-plot", plot_yaml)
 
-        # Adding flowsheet brings extra_assets in; re-running this repo's installer leaves pse-visualize-* intact.
+        # Adding flowsheet brings extra_assets in; re-running this repo's installer leaves pse-companion-* intact.
         comp_all = subprocess.run(
             [sys.executable, str(companion_repo / "install.py"), "--layout", "flat", "--packs", "all", "--target", str(self.target)],
             cwd=companion_repo, env=env, text=True, capture_output=True, check=False,
         )
         self.assertEqual(0, comp_all.returncode, comp_all.stderr)
-        self.assertTrue((self.target / "pse-visualize-shared/assets/visualize/extra-sym/lib.typ").is_file())
+        self.assertTrue((self.target / "pse-companion-shared/assets/visualize/extra-sym/lib.typ").is_file())
         self.install("--packs", ALWAYS_PACKS[0])
-        self.assertTrue((self.target / "pse-visualize-plot/SKILL.md").is_file())
-        self.assertTrue((self.target / "pse-visualize-flowsheet/SKILL.md").is_file())
+        self.assertTrue((self.target / "pse-companion-plot/SKILL.md").is_file())
+        self.assertTrue((self.target / "pse-companion-flowsheet/SKILL.md").is_file())
         self.assertTrue((self.target / f"{PLUGIN_NAME}-{FIRST_SKILL}/SKILL.md").is_file())
 
 

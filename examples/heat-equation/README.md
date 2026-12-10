@@ -71,7 +71,7 @@ equation (16), printed pages 54-55; the error-damping discussion is in Section
 
 `docs/pse/latex/references.bib` is a one-record, path-sanitized
 snapshot of the canonical Zotero Better BibTeX export. Regenerate it from
-Zotero with `pse:zotero`; never edit it by hand.
+Zotero with `pse-sources:zotero` or `pse-sources:cite` when installed; never edit it by hand.
 
 ## Claim boundary
 

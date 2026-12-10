@@ -1,9 +1,9 @@
-# Agentic PSE
+# Agentic PSE (`pse`)
 
-*Full-stack, provider- and model-agnostic agentic coding for process systems engineering*
+*Core scientific workflow, numerical diagnosis, modeling, and independent review for process systems engineering*
 
 Agentic PSE turns a coding agent into a disciplined process systems engineering
-collaborator across four connected layers:
+collaborator across reusable packages and scientific studies:
 
 1. **Thermodynamic & solver packages (`repository role: tool`):** exact first
    and second derivatives and Hessians, CAPE-OPEN Thermo v1.1 interface
@@ -17,17 +17,18 @@ collaborator across four connected layers:
    IPOPT diagnostics (`DiagnosticsToolbox`, `SVDToolbox`, `derivative_test`),
    certified global bounds alongside local incumbents, and AACE RP 18R-97 /
    DOE/NETL QGESS techno-economic analysis.
-4. **Manuscripts, figures & peer review:** standalone `verify_citations.py`,
-   `check_prose.py` (`--claims`), `latex_visual_qa.py`,
-   `submission_preflight.py`, structured referee rebuttals, and ISO 10628
-   BFDs/PFDs.
+4. **Companion plugins (when installed):** `pse-visualize` adds figures,
+   diagrams, flowsheets, LaTeX/Quarto/Beamer/Touying rendering, scientific
+   writing, and prose inspection (`pse-visualize:<skill>` when installed);
+   `pse-sources` adds tool-agnostic citation verification, Zotero evidence and
+   PDF transcription, and figure digitization (`pse-sources:<skill>` when installed).
 
 It works with any simulator and any coding agent. Reviewers who did not produce
 a result check it, selected claims are recomputed independently from retained
 records, and the investigator approves the exact reviewed revision, its
-intended use, and its limits before the manuscript uses it. The plugin supplies
-its skills as `pse:<skill>` for Claude Code, Codex, Antigravity, and any agent or IDE reading
-`SKILL.md` and `AGENTS.md`.
+intended use, and its limits before a deliverable uses it. Core supplies its
+10 skills as `pse:<skill>` for Claude Code, Codex, Antigravity, and any agent or
+IDE reading `SKILL.md` and `AGENTS.md`.
 
 ## Worked examples
 
@@ -50,14 +51,11 @@ its skills as `pse:<skill>` for Claude Code, Codex, Antigravity, and any agent o
   product specification changes the selection between two flash pressures.
   [Flash pressure selection](https://github.com/agentic-pse/agentic-pse/tree/main/examples/flash-pressure-selection)
 
-An additional numerical-verification and manuscript example lives under
-`examples/heat-equation`.
+An additional numerical-verification example lives under `examples/heat-equation`.
 
 ## Install
 
 ### Claude Code
-
-With Claude Code installed, run:
 
 ```bash
 claude plugin marketplace add https://github.com/agentic-pse/agentic-pse.git
@@ -66,16 +64,12 @@ claude plugin install pse@pse
 
 ### Codex
 
-With Codex installed, run:
-
 ```bash
 codex plugin marketplace add https://github.com/agentic-pse/agentic-pse.git
 codex plugin add pse@pse
 ```
 
 ### Antigravity
-
-With the Antigravity CLI installed, run this from a clone of the repository:
 
 ```bash
 git clone https://github.com/agentic-pse/agentic-pse.git
@@ -105,15 +99,12 @@ the skills, and `core` is always installed.
 
 ### Feature packs
 
-The 21 skills form six packs, owned by `packs.json`:
+The 10 core skills form three packs, owned by `packs.json`:
 
 | Pack | Skills |
 |---|---|
 | `core` (always on) | `setup`, `diagnose`, `build`, `review`, `research` |
-| `study` | `design`, `analyze`, `audit` |
-| `figures` | `plot`, `flowsheet` |
-| `sources` | `zotero`, `data`, `digitize` |
-| `writing` | `write`, `prose`, `latex`, `quarto`, `beamer`, `touying`, `tikz` |
+| `study` | `design`, `analyze`, `audit`, `data` |
 | `idaes` (suggested when detected) | `idaes` |
 
 `pse:idaes` applies IDAES, PrOMMiS, WaterTAP, and PARETO conventions. Before an
@@ -133,50 +124,38 @@ unnecessary for a first run.
 
 ## Check your machine
 
-Ask the agent to run this from the installed plugin root (the directory with
-`skills/` and `scripts/`):
+Run this from the installed plugin root (the directory with `skills/` and `scripts/`):
 
 ```bash
 python3 scripts/workflow/check_readiness.py
 ```
 
-In a source checkout, run it from `plugin/`. It reports local tools,
-missing capabilities, and the skills they enable. It installs nothing and
-contacts no paid service. Readiness is reported across independent categories:
+In a source checkout, run it from `plugin/`. It reports core prerequisites,
+optional workflow automation, and Stop-hook availability; companion plugins
+(`pse-visualize` and `pse-sources`) report their own readiness when installed.
 
 | Category | External tools | What you can do |
 |---|---|---|
-| Core | Git and Python ≥ 3.11 | Setup, planning, Design, Build, Analyze, Review, `check_prose.py`, `check_dataset.py`, `verify_citations.py`, and `submission_preflight.py` |
-| Documents (Plain LaTeX) | Any of `lualatex`, `pdflatex`, `xelatex`, or `tectonic`; `latexmk`, `biber`/`bibtex`, and the LuaLaTeX + Biber house templates are reported separately | Compile LaTeX articles (`pse:latex`) and TikZ figures (`pse:tikz`) |
-| Documents (Quarto / Beamer / ChemE) | Quarto, `beamer.cls`, `mhchem.sty`, LaTeX toolchain check | Render Quarto manuscripts (`pse:quarto`) and slide decks (`pse:beamer`) |
-| Visuals & QA | `matplotlib`, `cv2`, PDF QA (`pymupdf-lite>=2.2,<3`, `numpy`), `pdffonts`, Typst 0.15 or newer (on `PATH` or the pinned copy) + Latin Modern OTF | Publication plots (`pse:plot`), plot digitization (`pse:digitize`), `latex_visual_qa.py`, process flowsheets (`pse:flowsheet`), and Typst presentations and posters (`pse:touying`) |
-| Sources | `pse-zotero`; optional Mathpix credentials | Local Zotero source lineage, evidence search, and bibliography export; standalone `verify_citations.py` and `check_dataset.py` work without Zotero |
+| Core | Git and Python ≥ 3.11 | `pse:setup`, `pse:research`, `pse:diagnose`, `pse:design`, `pse:build`, `pse:analyze`, `pse:review`, `pse:audit`, `pse:data`, `pse:idaes`, `check_prose.py`, `check_dataset.py`, and `check_analysis_authority.py` |
 | Workflow automation (opt-in) | Snakemake | Optional step automation only when a repository uses a `Snakefile` or explicitly requests Snakemake |
-
-Running a project's model also requires that project's scientific software.
-The readiness report distinguishes an executable being present from a complete
-rendering toolchain or a configured source library. A missing category leaves
-independent work available. A flat install without `flowsheet` or `touying`
-omits the symbol library, and the report says so.
+| Stop hooks (opt-in) | POSIX shell + Python ≥ 3.11 | Optional Stop-time prose, setup-drift, and analysis-authority checks |
 
 ## Your first five minutes
 
-You do not need to memorize commands—describe your goal in plain English or
-start with `/pse:setup` in Claude Code, `$pse:setup` in Codex, or
-`skills/setup/SKILL.md` in any other host.
+Describe your goal in plain English or start with `/pse:setup` in Claude Code,
+`$pse:setup` in Codex, or `skills/setup/SKILL.md` in any other host.
 
 **Short `pse:setup` interview:** Setup detects the repository (remotes,
 Python stack, PR template, documents, existing records) and asks two or three
 questions: the footprint (`skills-only` writes nothing and is the
 default recommendation for shared upstream repositories; `local` keeps records
-out of Git; `committed` tracks them), the packs to enable, and, only when records are
-written, the repository role (`analysis`, `tool`, or `hybrid`), workflow rigor,
-and host instruction files. Defaults are no hooks, no source/data adoption, and
-no Snakemake. After preview and approval, Setup writes `docs/pse/README.md`,
-`docs/pse/CONTEXT.md`, and the managed protocol block in `AGENTS.md`.
-Repositories set up with the earlier `docs/scientific/` directory keep
-working. After a plugin update, ask your agent to refresh PSE setup to
-preview and apply mechanical setup upgrades cleanly in one pass.
+out of Git; `committed` tracks them), the packs (and companion plugins when installed),
+and, only when records are written, the repository role (`analysis`, `tool`, or
+`hybrid`), workflow rigor, and host instruction files. After preview and approval,
+Setup writes `docs/pse/README.md`, `docs/pse/CONTEXT.md`, and the managed
+protocol block in `AGENTS.md`. Repositories with legacy `docs/scientific/` or
+legacy `pse packs:` (`figures`, `sources`, `writing`) keep working and refresh
+without drift loops.
 
 ### `tool` vs. `analysis` workflows side by side
 
@@ -186,58 +165,28 @@ preview and apply mechanical setup upgrades cleanly in one pass.
 | `pse:build` | Implement the numerical kernel under one owner with exact derivatives and boundary validation. | Implement the agreed model, study scripts, and checks. |
 | `pse:analyze` | Run multi-state verification sweeps and work-count checks when numerical evidence is needed. | Run the study, inspect balances/residuals/convergence, and keep **retained values** with provenance. |
 | `pse:review` | Check derivatives, physical invariants, boundary refusals, and work-count ceilings (Capability lens). | Independently verify retained records, recompute selected claims, and bound claim limits (Result lens). |
-| `pse:write` | Document equations, usage boundaries, or a methods paper when publishing. | Promote investigator-approved results into a manuscript ([Review and investigator promotion](references/workflow/operating-model.md#continuation-and-investigator-promotion)) and run the [story-spine read](references/workflow/manuscript-review.md#story-spine-read). |
+| Deliverables | Document equations and usage boundaries (or draft a methods paper via `pse-visualize:write` when installed). | Promote investigator-approved results ([Review and investigator promotion](references/workflow/operating-model.md#continuation-and-investigator-promotion)) and author deliverables (`pse-visualize:write` when installed). |
 
 **Quick feasibility probe (opt-in escape hatch):** when solver convergence,
 equation-of-state behavior, or flowsheet initialization is uncertain, `pse:design`
 allows one bounded exploratory probe before paying for a full study design.
-Probe outputs are stamped exploratory and cannot be cited as confirmatory
-evidence without full Design, Build, and Review.
 
-### Standalone publishing and QA checks (zero Zotero required)
+### Standalone checks (zero external services required)
 
-Run these directly from the plugin root on any manuscript or BibTeX file:
+Run these directly from the plugin root:
 
-- `python3 scripts/sources/verify_citations.py references.bib --annotate` —
-  zero-dependency verifier checking Crossref, DataCite, OpenAlex, and arXiv for
-  title, author, year, and retraction signals (`--json` for a structured report).
-- `python3 scripts/sources/check_dataset.py data/ [--strict]` — read-only,
-  standard-library check of `dataset.toml` manifests and self-describing CSVs:
+- `python3 scripts/workflow/check_dataset.py data/ [--strict]` — read-only,
+  standard-library check of `dataset.toml` files and self-describing CSVs:
   units, basis, sources, censoring, and file hashes (`--init` prints a starter
   `dataset.toml`).
-- `python3 scripts/visualize/submission_preflight.py paper.tex [--double-blind]` —
-  pre-upload audit for archive size, `.bbl` presence, missing or
-  case-mismatched includes, stray editorial/aux files, private comments,
-  optional `--double-blind` leaks, and a stale bibliography snapshot when a
-  Better BibTeX export is recorded or passed with `--bib-source`.
+- `python3 scripts/workflow/check_analysis_authority.py validate` — validates
+  `analyses/authority.json` reportable result files and Git fingerprints.
 - `python3 kit/check_prose.py --claims paper.tex` — checks banned
   terminology, glossary rules, reader-facing internal identifiers, numeric
-  density, and, with `--claims`, paragraphs of at least 40 words that lack a
-  number, citation, or equation/figure/table/section reference.
-  An Editorial Health Summary opens the report when it finds repeated
-  qualifiers, caveat endings, internal residue, or long raw supplement tables.
-- `python3 scripts/visualize/latex_visual_qa.py paper.pdf --profile article --output-dir .qa` —
-  checks text overlaps, page margins, embedded raster DPI, and grayscale contrast
-  for the `article`, `beamer`, and `standalone` profiles.
+  density, and, with `--claims`, unanchored prose paragraphs.
 
-The first session establishes the question and next action. Research and
-design covers Setup, Research, Diagnose, and Design; Execute and deliver covers
-Build, Analyze, and authorized Write and delivery. Independent `review` checks
-scientific support, and `prose` checks writing quality. The
-[workflow terminology](references/workflow/terminology.md) defines these terms.
-
-## Process diagrams and visualization
-
-`pse:flowsheet` includes a Typst chemical-engineering symbol library for
-publication-grade BFDs and PFDs aligned with ISO 10628-1/2 and minimal
-ANSI/ISA-5.1 primary regulatory control loops (`TIC`, `PIC`, `FIC`, `LIC`) tied
-to a retained H&MB table. Full P&IDs, piping specifications, and safety
-interlock diagrams are outside scope.
-
-![Process engineering symbol gallery](assets/visualize/process-symbols/gallery.png)
-
-*Built-in Typst chemical-engineering flowsheet symbol library in
-`assets/visualize/process-symbols/`.*
+The [workflow terminology](references/workflow/terminology.md) and
+[cross-plugin shared agreement](kit/CONTRACT.md) define shared terms and records.
 
 ## Prior art and credits
 
@@ -255,12 +204,10 @@ interlock diagrams are outside scope.
 
 ## Platform support
 
-Validation and commands are tested on Linux in CI. macOS is supported (including
-native Apple Silicon and Intel Typst builds for process flowsheets). On native
-Windows, `install.py`, readiness and setup detection, `upstream_preflight.py`,
-and the `build.py` figure builder (alongside `build.sh`) run, with a Windows CI
-job; POSIX shell helpers (such as Quarto's `render.sh`) need Git Bash or WSL,
-and the optional Stop hooks are POSIX-only (use WSL).
+Validation and commands are tested on Linux in CI. macOS is supported. On native
+Windows, `install.py`, readiness and setup detection, `check_dataset.py`,
+`check_analysis_authority.py`, and `upstream_preflight.py` run natively with a
+Windows CI job; the optional Stop hooks are POSIX-only (use WSL).
 
 The [public source](https://github.com/agentic-pse/agentic-pse) identifies
 payloads by source commit and content hash. Contributor checks live in
