@@ -80,12 +80,18 @@ class SyncBibliographyTests(unittest.TestCase):
             raw_export = (
                 "@article{smith2024,\n"
                 "  author = {Smith, Alice},\n"
-                "  title = {Phase Equilibrium in {MEA} Solutions},\n"
+                '  title = {Phase Equilibrium in 2" {MEA} Solutions},\n'
                 f"  file = {{{secret_pdf}}},\n"
                 f'  localfile = "{local_pdf}",\n'
                 "  bdsk-file-1 = {YnBsaXN0MDDUAQIDBAUG\n"
                 "    multilinebase64==},\n"
                 "  year = {2024}\n"
+                "}\n\n"
+                "@article{jones2025,\n"
+                "  author = {Jones, Bob},\n"
+                "  title = {Second Entry After Inch Mark},\n"
+                f"  file = {{{local_pdf}}},\n"
+                "  year = {2025}\n"
                 "}\n"
             )
             export.write_text(raw_export, encoding="utf-8")
@@ -111,8 +117,10 @@ class SyncBibliographyTests(unittest.TestCase):
             self.assertNotIn("localfile", synced_text.lower())
             self.assertNotIn("bdsk-file-1", synced_text.lower())
             self.assertIn("author = {Smith, Alice}", synced_text)
-            self.assertIn("title = {Phase Equilibrium in {MEA} Solutions}", synced_text)
+            self.assertIn('title = {Phase Equilibrium in 2" {MEA} Solutions}', synced_text)
+            self.assertIn("author = {Jones, Bob}", synced_text)
             self.assertIn("year = {2024}", synced_text)
+            self.assertIn("year = {2025}", synced_text)
 
             # Once stripped, --check reports current against the raw export.
             stripped_check = self.run_script(

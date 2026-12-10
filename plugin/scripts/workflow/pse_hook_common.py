@@ -189,8 +189,9 @@ def legacy_pack_advisory(packs: list[str] | None = None, include: Iterable[str] 
 
 def _flat_install_manifest() -> dict | None:
     if Path(__file__).with_name("pse-protocol.md").is_file():
-        return None
-    manifest_path = Path(__file__).resolve().parents[2] / ".pse-install-manifest.json"
+        manifest_path = Path(__file__).with_name("pse-install-manifest.json")
+    else:
+        manifest_path = Path(__file__).resolve().parents[2] / ".pse-install-manifest.json"
     if not manifest_path.is_file():
         return None
     try:

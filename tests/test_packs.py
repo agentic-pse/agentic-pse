@@ -196,6 +196,23 @@ class PackTests(unittest.TestCase):
 
             subprocess.run(["git", "add", "AGENTS.md"], cwd=repo, check=True)
             subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "refresh"], cwd=repo, check=True)
+
+            # Installing and invoking the Stop hook from the flat install must preserve flat routes without drift.
+            hook_installer = skills_target / "pse-shared/scripts/workflow/install_pse_hooks.py"
+            hook_install = subprocess.run(
+                [sys.executable, str(hook_installer), "--agent", "codex", "--repo", str(repo)],
+                cwd=repo, env=env, text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(0, hook_install.returncode, hook_install.stdout + hook_install.stderr)
+            stop_gate = home / ".local/share/pse/hooks/pse-test-gate.py"
+            stop_run = subprocess.run(
+                [sys.executable, str(stop_gate), "Stop"],
+                input=json.dumps({"cwd": str(repo)}),
+                cwd=repo, env=env, text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(0, stop_run.returncode, stop_run.stdout + stop_run.stderr)
+            self.assertEqual(agents_text, (repo / "AGENTS.md").read_text(encoding="utf-8"))
+
             recheck = subprocess.run(
                 [sys.executable, str(setup_script), "--repo", str(repo), "--refresh", "--json"],
                 cwd=repo, env=env, text=True, capture_output=True, check=False,

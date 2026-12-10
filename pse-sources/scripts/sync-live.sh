@@ -205,6 +205,10 @@ for idx, item in enumerate(records):
         shutil.move(str(target), str(failed_root / str(idx)))
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.move(str(slot), str(target))
+    reg_slot = item.get("registry_slot")
+    reg_target = item.get("registry_target")
+    if reg_slot and reg_target and Path(reg_slot).is_file():
+        shutil.copy2(reg_slot, reg_target)
 PY
     then
       echo "Rollback failed while restoring the prior Claude Code $plugin_id cache." >&2
@@ -310,7 +314,14 @@ for home in [Path(h).resolve() for h in homes if h and Path(h).is_dir()]:
         slot = backup_root / str(len(records))
         slot.parent.mkdir(parents=True, exist_ok=True)
         shutil.copytree(target, slot, symlinks=True)
-        records.append({"slot": str(slot), "target": str(target)})
+        record = {"slot": str(slot), "target": str(target)}
+        reg_target = home / "plugins" / "installed_plugins.json"
+        if reg_target.is_file():
+            reg_slot = backup_root / f"installed_plugins_{len(records)}.json"
+            shutil.copy2(reg_target, reg_slot)
+            record["registry_slot"] = str(reg_slot)
+            record["registry_target"] = str(reg_target)
+        records.append(record)
 if records:
     backup_root.mkdir(parents=True, exist_ok=True)
     (backup_root / "manifest.json").write_text(json.dumps(records), encoding="utf-8")

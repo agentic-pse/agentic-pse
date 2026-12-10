@@ -127,7 +127,7 @@ def atomic_write(target: Path, content: bytes, mode: int) -> None:
 
 def runtime_files(home: Path):
     directory = home.resolve() / RUNTIME_DIRECTORY
-    return tuple((source.read_bytes(), directory / name, mode) for source, name, mode in (
+    sources = [
         (RUNTIME_SOURCE, "pse-test-gate.py", 0o755),
         (COMMON_SOURCE, "pse_hook_common.py", 0o644),
         (CONTRACT_SOURCE, "pse_contract.py", 0o644),
@@ -138,7 +138,11 @@ def runtime_files(home: Path):
         (ROOT / "assets/workflow/protocol.md", "pse-protocol.md", 0o644),
         (ROOT / "assets/workflow/skill-routing.txt", "pse-skill-routing.txt", 0o644),
         (ROOT / "packs.json", "pse-packs.json", 0o644),
-    ))
+    ]
+    flat_manifest = ROOT / ".pse-install-manifest.json"
+    if flat_manifest.is_file():
+        sources.append((flat_manifest, "pse-install-manifest.json", 0o644))
+    return tuple((source.read_bytes(), directory / name, mode) for source, name, mode in sources)
 
 
 def check_runtime_targets(home: Path, replace: bool):
@@ -149,7 +153,10 @@ def check_runtime_targets(home: Path, replace: bool):
         if target.exists() and target.read_bytes() != content and not replace:
             raise InstallError(f"stable hook differs: {target}; use --replace-runtime for a deliberate hook update")
     directory = home.resolve() / RUNTIME_DIRECTORY
-    retired = [directory / name for name in RETIRED_RUNTIME if replace and (directory / name).exists()]
+    retired_names = list(RETIRED_RUNTIME)
+    if not (ROOT / ".pse-install-manifest.json").is_file():
+        retired_names.append("pse-install-manifest.json")
+    retired = [directory / name for name in retired_names if replace and (directory / name).exists()]
     for target in retired:
         check_target(target)
     return files, directory, retired
