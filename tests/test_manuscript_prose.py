@@ -1,5 +1,7 @@
 import json
+import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -603,3 +605,326 @@ The equation of state predicts the mixture at constant temperature and pressure 
             with self.subTest(prose=prose):
                 (self.root / "paper.md").write_text(prose)
                 self.assertEqual(1, self.kinds(paths=("paper.md",)).get("internal-slug"))
+
+    def tells(self, text, name="paper.md"):
+        (self.root / name).write_text(text + "\n")
+        output = self.run_checker(paths=(name,))
+        return re.findall(r"writing tell '([^']+)'", output)
+
+    def test_decorative_verbs_are_flagged_in_every_inflection(self):
+        cases = {
+            "The design unlocks savings.": ["unlocks"],
+            "Savings unlocked by the new flowsheet follow.": ["unlocked"],
+            "Unlocking the potential of the column matters.": ["Unlocking"],
+            "We unlock capacity.": ["unlock"],
+            "Valve timing unlocks savings at the gate.": ["unlocks"],
+            "The model harnesses the data and harnessed it before, harnessing more.": ["harnesses", "harnessed", "harnessing"],
+            "We harness the power of the data.": ["harness"],
+            "The workflow harnesses simulation data.": ["harnesses"],
+            "The solver empowers users and empowered them, empowering teams.": ["empowers", "empowered", "empowering"],
+            "We leverage prior runs and leveraged them, to leverage more, leveraging it.": ["We leverage", "leveraged", "to leverage", "leveraging"],
+            "It can leverage the existing data.": ["can leverage"],
+        }
+        for text, expected in cases.items():
+            with self.subTest(text=text):
+                self.assertEqual(expected, self.tells(text))
+
+    def test_harness_verb_is_flagged_after_a_singular_determiner(self):
+        self.assertEqual(["harnesses"], self.tells("A tool that harnesses simulation data."))
+        self.assertEqual(["harnessing"], self.tells("The team is harnessing simulation data."))
+
+    def test_literal_harness_leverage_and_unlock_stay_clean(self):
+        for text in ("The test harness runs the suite.", "The wiring harness connects the sensors.",
+                     "High leverage points dominate the fit.", "The leverage statistic is 0.3 for the last observation.",
+                     "Mechanical leverage increases the torque.", "The lever rule gives the phase fractions.",
+                     "The operator unlocked the interlock.", "Unlock the safety valve before service.",
+                     "The mutex is unlocked after the write.", "The door unlocks at 8 am.",
+                     "The harnesses were tested.", "Each cable harness carries 12 signals.",
+                     "We use two spare harnesses to connect the sensors.", "A harness carries 12 signals.",
+                     "Order 4 harnesses for the rack."):
+            with self.subTest(text=text):
+                self.assertEqual([], self.tells(text))
+
+    def test_promotional_powered_by_and_powers(self):
+        for text, expected in {
+            "The tool is powered by machine learning.": ["powered by"],
+            "A framework that powers the analysis follows.": ["powers the"],
+            "The model is powered by machine learning and estimates compressor power.": ["powered by"],
+            "A framework tied to the turbine log powers the analysis.": ["powers the"],
+        }.items():
+            with self.subTest(text=text):
+                self.assertEqual(expected, self.tells(text))
+        for text in ("The sensor is powered by two AA batteries.", "The pump is powered by a 5 kW electric motor.", "The compressor is powered by steam from the grid.",
+                     "Solar panels powered by sunlight charge the battery.", "The turbine powers the generator.",
+                     "Heat powers the cycle.", "The series uses powers of ten.", "Integer powers of the matrix converge."):
+            with self.subTest(text=text):
+                self.assertEqual([], self.tells(text))
+
+    def test_promotional_beating_of_baselines(self):
+        for text, expected in {
+            "The new model beats existing methods.": ["beats existing methods"],
+            "Beating the baseline took two solvers.": ["Beating the baseline"],
+            "The correlation beat all conventional correlations.": ["beat all conventional correlations"],
+            "We are beating state-of-the-art approaches.": ["beating state-of-the-art"],
+            "Our model beat the baseline.": ["beat the baseline"],
+            "It succeeded by beating prior methods.": ["beating prior methods"],
+        }.items():
+            with self.subTest(text=text):
+                self.assertEqual(expected, self.tells(text))
+        for text in ("The beat frequency was 3 Hz.", "Beating between two close tones produced a 3 Hz envelope.",
+                     "The heart beat was recorded.", "We beat the mixture for ten minutes.",
+                     "The beat model predicts the acoustic envelope.", "A beat method separates the tones.",
+                     "Beat models predict the acoustic envelope."):
+            with self.subTest(text=text):
+                self.assertEqual([], self.tells(text))
+
+    def test_untapped_and_vague_levers(self):
+        self.assertEqual(["untapped"], self.tells("An untapped heat source remains."))
+        self.assertEqual(["levers"], self.tells("Cost levers for improvement follow."))
+        self.assertEqual(["levers"], self.tells("Valve timing and heat integration are cost levers."))
+        self.assertEqual(["levers"], self.tells("Price and valve timing are cost levers that affect actuator torque."))
+        for text in ("Two levers open the valve.", "Two levers actuate the clamp.", "The lever rule gives the phase fractions of the mixture.", "Two levers in the linkage pivot on one fulcrum.",
+                     "The brake levers transmit torque to the valve."):
+            with self.subTest(text=text):
+                self.assertEqual([], self.tells(text))
+
+    def test_typst_prose_is_checked_and_comments_and_raw_code_are_ignored(self):
+        source = r"""#import "@preview/touying:0.5.0": *
+#let flash_drum_model = 3
+// This unlocks savings and mentions flash_drum_state
+/* harness the power of the model
+   across lines, with FlashDrumModel */
+= Results <sec-flash_drum>
+The column is powered by machine learning, so savings unlocked by it follow.
+Use `flash_drum_state` and `unlock` here, or
+```python
+unlocked = FlashDrumModel()
+```
+See https://example.com/flash_drum_state for the source.
+#slide[
+  The model empowers operators.
+  #grid(columns: (1fr, 1fr), [The solver stores flash_drum_state.], [Left cell prose])
+]
+"""
+        (self.root / "deck.typ").write_text(source)
+        output = self.run_checker(paths=("deck.typ",))
+        found = re.findall(r"^deck\.typ:(\d+): warning: (writing tell '[^']+'|snake_case name '[^']+')", output, re.M)
+        self.assertEqual(
+            [("7", "writing tell 'unlocked'"), ("7", "writing tell 'powered by'"), ("14", "writing tell 'empowers'"),
+             ("15", "snake_case name 'flash_drum_state'")], found, output)
+        self.assertNotIn("CamelCase", output)
+
+    def typst_tells(self, source):
+        (self.root / "deck.typ").write_text(source)
+        return re.findall(r"^deck\.typ:(\d+): warning: (writing tell '[^']+'|snake_case name '[^']+'|CamelCase name '[^']+')",
+                          self.run_checker(paths=("deck.typ",)), re.M)
+
+    def test_typst_raw_spans_and_comments_are_scanned_alike_in_code_and_markup(self):
+        self.assertEqual([("2", "writing tell 'unlocks'")],
+                         self.typst_tells("#let snippet = { `// note` }\nThe design unlocks savings.\n"))
+        self.assertEqual([("4", "writing tell 'unlocks'")], self.typst_tells(
+            '#if x == "[" { // see [note]\n  y\n}\nThe design unlocks savings.\n'
+            "#let table = (key: // unlocks [x\n 1)\n"))
+        for truncated in ("#let x = {", "#let s = `", "#text(\"abc", "/* open", "#let a = { /* x", "#let a = (b: "):
+            with self.subTest(source=truncated):
+                self.typst_tells(truncated)  # the scan reports nothing and raises nothing
+
+    def test_typst_comment_after_a_colon_is_masked_but_urls_stay(self):
+        self.assertEqual([("2", "writing tell 'unlocks'")], self.typst_tells(
+            "Note:// The process unlocks savings.\nThe design unlocks savings. See https://example.com/flash_drum_state.\n"))
+        tell = [("1", "writing tell 'unlocks'")]
+        for source in ("Source:https://example.com. The design unlocks savings.\n",
+                       "See https://example.com/a//b for details; it unlocks savings.\n",
+                       "(http://example.com) unlocks savings.\n"):
+            with self.subTest(source=source):
+                self.assertEqual(tell, self.typst_tells(source))
+        self.assertEqual([], self.typst_tells("Note:// The process unlocks savings.\n"))
+
+    def test_typst_show_rule_titles_print_and_other_strings_stay_code(self):
+        title = '"The design unlocks savings with FlashDrumModel."'
+        self.assertEqual([("1", "writing tell 'unlocks'"), ("1", "CamelCase name 'FlashDrumModel'")],
+                         self.typst_tells(f"#show: deck.with(title: {title})\n"))
+        self.assertEqual([], self.typst_tells(f"#set document(title: {title})\n"))
+        self.assertEqual([], self.typst_tells('#show: deck.with(font: "FlashDrumModel")\n'))
+
+    def test_typst_branch_operands_survive_parentheses_and_comments(self):
+        tell = [("1", "writing tell 'unlocks'")]
+        for source in ("#if ([FlashDrumModel] == [FlashDrumModel]) { [The design unlocks savings.] }\n",
+                       "#if [FlashDrumModel] == /* comment */ [FlashDrumModel] { [The design unlocks savings.] }\n",
+                       "#if [FlashDrumModel] /* c */ == [FlashDrumModel] { [The design unlocks savings.] }\n"):
+            with self.subTest(source=source):
+                self.assertEqual(tell, self.typst_tells(source))
+        self.assertEqual(tell, self.typst_tells("#if x == 1 [The design unlocks savings.]\n"))
+
+    def test_typst_branch_conditions_are_code_and_bodies_are_prose(self):
+        self.assertEqual([("1", "writing tell 'unlocks'")], self.typst_tells(
+            "#if [FlashDrumModel] == [FlashDrumModel] { [The design unlocks savings.] }\n"))
+        self.assertEqual([("1", "writing tell 'unlocks'")], self.typst_tells("#if x == 1 [The design unlocks savings.] else [Plain.]\n"))
+
+    def test_typst_printed_strings_are_scanned_and_code_strings_are_not(self):
+        printed = {
+            '#text("The process unlocks savings with FlashDrumModel.")\n': [("1", "writing tell 'unlocks'"), ("1", "CamelCase name 'FlashDrumModel'")],
+            '#text(size: 10pt, "The design unlocks savings.")\n': [("1", "writing tell 'unlocks'")],
+            '#strong("The design unlocks savings.") #emph("It empowers users.")\n': [("1", "writing tell 'unlocks'"), ("1", "writing tell 'empowers'")],
+            '#box("The process unlocks savings with FlashDrumModel.")\n': [("1", "writing tell 'unlocks'"), ("1", "CamelCase name 'FlashDrumModel'")],
+            '#align(center, "The design unlocks savings.")\n': [("1", "writing tell 'unlocks'")],
+            '#heading("Unlocking savings")\n': [("1", "writing tell 'Unlocking'")],
+            '#slide(title: "Unlocking savings")[Body]\n': [("1", "writing tell 'Unlocking'")],
+            '#figure(image("unlock_flash_drum.png"), caption: "The flowsheet unlocks savings.")\n': [("1", "writing tell 'unlocks'")],
+        }
+        for source, expected in printed.items():
+            with self.subTest(source=source):
+                self.assertEqual(expected, self.typst_tells(source))
+        code = ('#import "unlock_flash_drum.typ": *\n#include "empowers_flash_drum.typ"\n#image("unlocks_flash_drum.png", alt: "x")\n'
+                '#text(font: "Unlocking Sans", fill: rgb("#unlock"), "Plain copy.")\n#set document(title: "Unlocking savings")\n')
+        self.assertEqual([], self.typst_tells(code))
+
+    def test_plain_text_is_scanned_only_when_named(self):
+        text = "The design unlocks savings and flash_drum_state appears.\n"
+        (self.root / "extracted.txt").write_text(text)
+        output = self.run_checker(paths=("extracted.txt",))
+        self.assertIn("extracted.txt:1: warning: writing tell 'unlocks'", output)
+        self.assertIn("extracted.txt:1: warning: snake_case name 'flash_drum_state'", output)
+        folder = self.root / "notes"
+        folder.mkdir()
+        (folder / "requirements.txt").write_text(text)
+        self.assertIn("Summary: 0 advisories", self.run_checker(paths=("notes",)))
+
+    def test_plain_text_lines_starting_with_markup_characters_are_scanned(self):
+        text = "> 95% Unlocked savings\n% Unlocking savings\nThe \"quoted unlocks\" passage stays masked.\n"
+        (self.root / "extracted.txt").write_text(text)
+        output = self.run_checker("--forbid", "savings", paths=("extracted.txt",), status=1)
+        for number in ("1", "2"):
+            self.assertIn(f"extracted.txt:{number}:", output)
+        self.assertEqual({"1", "2"}, set(re.findall(r"^extracted\.txt:(\d+): warning: writing tell", output, re.M)), output)
+        self.assertNotIn("extracted.txt:3:", output)
+        tool = self.fake_pdftotext(text.rstrip("\n"))
+        (self.root / "deck.pdf").write_bytes(b"%PDF-1.4\n")
+        result = subprocess.run([sys.executable, str(CHECKER), "--root", str(self.root), "--forbid", "savings", "--pdf", "deck.pdf"],
+                                cwd=self.root, text=True, capture_output=True,
+                                env={**os.environ, "PATH": os.pathsep.join([str(tool), "/usr/bin", "/bin"])})
+        self.assertEqual(1, result.returncode, result.stdout + result.stderr)
+        self.assertEqual({"1", "2"}, set(re.findall(r"^deck\.pdf \(extracted text\):(\d+): warning: writing tell", result.stdout, re.M)), result.stdout)
+
+    def test_raw_names_skip_formulas_units_math_urls_and_proper_names(self):
+        raw = "The flash_drum_state and FlashDrumModel and HeatExchangerModel objects appear."
+        (self.root / "slides.txt").write_text(raw + "\n")
+        output = self.run_checker(paths=("slides.txt",))
+        for name in ("flash_drum_state", "FlashDrumModel", "HeatExchangerModel"):
+            self.assertIn(f"'{name}'", output)
+        clean = (
+            "H2O, CO2, NaCl, CaCO3, LiPF6, Fe2O3, TiO2, MgCl2 and LiCoO2 dissolve at 5 MPa, 3 kPa, 2 kJ, 4 mL, pH 7, 3 kWh, 2 mPa, 1 kW, 2 MW.\n"
+            "The critical point T_c, mole fraction x_i, and P_{sat} follow, with alpha_ij and k_eff.\n"
+            "PyTorch, SciPy, NumPy, GitHub, LaTeX, BibTeX, PowerPoint, LibreOffice, McCabe-Thiele and VanderWaals apply.\n"
+            "See https://example.com/flash_drum_state and doi 10.1000/flash_drum_state, or {template_field}.\n")
+        (self.root / "slides.txt").write_text(clean)
+        self.assertIn("Summary: 0 advisories", self.run_checker(paths=("slides.txt",)))
+        (self.root / "slides.md").write_text("Use `flash_drum_state` and `FlashDrumModel` in code.\n")
+        self.assertEqual({}, self.kinds(paths=("slides.md",)))
+
+    def test_camel_case_flags_class_names_and_spares_two_hump_product_names(self):
+        flagged = "FlashDrumModel ProcessFlowsheetModel CO2CaptureModel EOSFlashModel HTTPClientFactory"
+        spared = ("OpenType TrueType MathJax WaveLab SeaSlides DataCite OpenAlex WebPlotDigitizer HTTPServer NaHCO3 CaCO3 CH3COOH "
+                  "Fe2O3 LiCoO2 NaCl.")
+        (self.root / "slides.txt").write_text(flagged + "\n" + spared + "\n")
+        output = self.run_checker(paths=("slides.txt",))
+        self.assertEqual(flagged.split(), re.findall(r"CamelCase name '([^']+)'", output), output)
+
+    def fake_pdftotext(self, output):
+        folder = self.root / "bin"
+        folder.mkdir(exist_ok=True)
+        tool = folder / "pdftotext"
+        tool.write_text(f"#!/bin/sh\ncat <<'TEXT'\n{output}\nTEXT\n")
+        tool.chmod(0o755)
+        return folder
+
+    def run_pdf(self, path_dirs, *pdfs):
+        (self.root / "deck.pdf").write_bytes(b"%PDF-1.4\n")
+        result = subprocess.run(
+            [sys.executable, str(CHECKER), "--root", str(self.root), *(a for pdf in pdfs for a in ("--pdf", pdf))],
+            cwd=self.root, text=True, capture_output=True,
+            env={**os.environ, "PATH": os.pathsep.join(str(item) for item in path_dirs)})
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        return result.stdout
+
+    def test_pdf_text_is_scanned_through_pdftotext(self):
+        tool = self.fake_pdftotext("Slide one\nThe design unlocks savings for FlashDrumModel and NaCl.\nflash_drum_state at 5 MPa.")
+        output = self.run_pdf([tool, "/usr/bin", "/bin"], "deck.pdf")
+        self.assertIn("deck.pdf (extracted text):2: warning: writing tell 'unlocks'", output)
+        self.assertIn("deck.pdf (extracted text):2: warning: CamelCase name 'FlashDrumModel'", output)
+        self.assertIn("deck.pdf (extracted text):3: warning: snake_case name 'flash_drum_state'", output)
+        self.assertNotIn("NaCl", output)
+        self.assertIn("Files: deck.pdf (extracted text) 3.", output)
+        self.assertIn("0 scan notices", output)
+
+    def test_missing_or_failing_pdftotext_is_an_incomplete_scan_notice(self):
+        empty = self.root / "empty"
+        empty.mkdir()
+        output = self.run_pdf([empty], "deck.pdf")
+        self.assertIn("deck.pdf: incomplete scan: pdftotext is not installed", output)
+        self.assertIn("1 scan notice", output)
+        failing = self.root / "failing"
+        failing.mkdir()
+        tool = failing / "pdftotext"
+        tool.write_text("#!/bin/sh\necho 'Syntax Error' >&2\nexit 1\n")
+        tool.chmod(0o755)
+        output = self.run_pdf([failing, "/usr/bin", "/bin"], "deck.pdf")
+        self.assertIn("deck.pdf: incomplete scan: pdftotext failed: Syntax Error", output)
+        self.assertIn("Summary: 0 advisories", output)
+
+    @unittest.skipUnless(shutil.which("pdftotext"), "pdftotext is not installed")
+    def test_real_pdf_text_is_scanned(self):
+        content = b"BT /F1 12 Tf 72 720 Td (Savings unlocked by flash_drum_state.) Tj ET"
+        (self.root / "real.pdf").write_bytes(
+            b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n"
+            b"3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n"
+            b"4 0 obj<</Length " + str(len(content)).encode() + b">>stream\n" + content + b"\nendstream endobj\n"
+            b"5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n")
+        result = subprocess.run([sys.executable, str(CHECKER), "--root", str(self.root), "--pdf", "real.pdf"],
+                                cwd=self.root, text=True, capture_output=True)
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        self.assertIn("real.pdf (extracted text):1: warning: writing tell 'unlocked'", result.stdout)
+        self.assertIn("snake_case name 'flash_drum_state'", result.stdout)
+
+    def test_pdf_findings_use_the_pdf_path_for_scoped_rules_and_approvals(self):
+        tool = self.fake_pdftotext("The deck shows prefix_flash_drum_state and flash_drum_state.")
+        (self.root / "docs/scientific/writing/STYLE.md").write_text(
+            "## Deck\nSources: deck.pdf\n| Scope | Standing owner decision | Authority |\n| --- | --- | --- |\n"
+            "| deck.pdf | Approved scientific labels: `flash_drum_state` | Owner, dated |\n")
+        rules = self.root / "rules.toml"
+        rules.write_text('[[terminology]]\nAvoid = "shows"\nPrefer = "reports"\nMeaning = "m"\nScope = ["*.pdf"]\n'
+                         'Exceptions = []\nEvidence = "Owner"\n')
+        (self.root / "deck.pdf").write_bytes(b"%PDF-1.4\n")
+        result = subprocess.run([sys.executable, str(CHECKER), "--root", str(self.root), "--config", str(rules), "--pdf", "deck.pdf"],
+                                cwd=self.root, text=True, capture_output=True,
+                                env={**os.environ, "PATH": os.pathsep.join([str(tool), "/usr/bin", "/bin"])})
+        self.assertIn("avoid 'shows'", result.stdout + result.stderr)
+        self.assertIn("snake_case name 'prefix_flash_drum_state'", result.stdout)
+        self.assertNotIn("name 'flash_drum_state'", result.stdout)
+
+    def test_pdf_findings_follow_the_pdf_under_since(self):
+        tool = self.fake_pdftotext("The design unlocks savings for flash_drum_state.")
+        env = {**os.environ, "PATH": os.pathsep.join([str(tool), "/usr/bin", "/bin"])}
+
+        def run(*since, pdf="deck.pdf"):
+            result = subprocess.run([sys.executable, str(CHECKER), "--root", str(self.root), "--pdf", pdf, *since],
+                                    cwd=self.root, text=True, capture_output=True, env=env)
+            self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+            return result.stdout
+
+        def git(*args):
+            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args], cwd=self.root, check=True, capture_output=True)
+
+        (self.root / "deck.pdf").write_bytes(b"%PDF-1.4\n")
+        git("init", "-q")
+        git("add", "-A")
+        git("commit", "-q", "-m", "base")
+        self.assertIn("Summary: 2 advisories", run())
+        self.assertIn("Summary: 0 advisories", run("--since", "HEAD"))  # the PDF is unchanged
+        (self.root / "deck.pdf").write_bytes(b"%PDF-1.4\n% rebuilt\n")
+        output = run("--since", "HEAD")
+        self.assertIn("deck.pdf (extracted text):1: warning: writing tell 'unlocks'", output)
+        self.assertIn("Summary: 2 advisories", output)
+        git("commit", "-q", "-am", "rebuild")
+        (self.root / "new.pdf").write_bytes(b"%PDF-1.4\n")  # untracked, so new
+        self.assertIn("Summary: 2 advisories", run("--since", "HEAD", pdf="new.pdf"))

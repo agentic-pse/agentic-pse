@@ -41,7 +41,7 @@ Measure symptoms with the [streamlining measures](streamlining.md#measure-stream
 
 ## Trace numerical limits
 
-Inventory active languages; search semantic names (tol, eps, max_iter, bounds,
+Inventory active languages; search semantic names (tol, eps, `max_iter`, bounds,
 floors, ceilings, cutoffs, retries) and control sites: comparisons, loops/ranges,
 solver arguments/defaults, min/max/clip, and numeric tables. Include integers
 such as 7, signed/scientific notation, expressions, and named/default/derived

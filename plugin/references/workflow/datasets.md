@@ -35,7 +35,7 @@ one line.
 **Copy with a lock:** a dataset copied from another repository keeps its own
 copy and a `dataset.toml` whose `[origin]` names the upstream repository,
 commit, and path. The hashes prove the copy is unedited offline; checking
-against a local upstream checkout reveals upstream changes. Unlocked copies
+against a local upstream checkout reveals upstream changes. Copies without a lock
 drift apart without anyone noticing.
 
 **Legacy headers stay:** when downstream code expects an existing unitless
