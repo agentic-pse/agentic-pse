@@ -732,6 +732,29 @@ See https://example.com/flash_drum_state for the source.
     def test_typst_comment_after_a_colon_is_masked_but_urls_stay(self):
         self.assertEqual([("2", "writing tell 'unlocks'")], self.typst_tells(
             "Note:// The process unlocks savings.\nThe design unlocks savings. See https://example.com/flash_drum_state.\n"))
+        tell = [("1", "writing tell 'unlocks'")]
+        for source in ("Source:https://example.com. The design unlocks savings.\n",
+                       "See https://example.com/a//b for details; it unlocks savings.\n",
+                       "(http://example.com) unlocks savings.\n"):
+            with self.subTest(source=source):
+                self.assertEqual(tell, self.typst_tells(source))
+        self.assertEqual([], self.typst_tells("Note:// The process unlocks savings.\n"))
+
+    def test_typst_show_rule_titles_print_and_other_strings_stay_code(self):
+        title = '"The design unlocks savings with FlashDrumModel."'
+        self.assertEqual([("1", "writing tell 'unlocks'"), ("1", "CamelCase name 'FlashDrumModel'")],
+                         self.typst_tells(f"#show: deck.with(title: {title})\n"))
+        self.assertEqual([], self.typst_tells(f"#set document(title: {title})\n"))
+        self.assertEqual([], self.typst_tells('#show: deck.with(font: "FlashDrumModel")\n'))
+
+    def test_typst_branch_operands_survive_parentheses_and_comments(self):
+        tell = [("1", "writing tell 'unlocks'")]
+        for source in ("#if ([FlashDrumModel] == [FlashDrumModel]) { [The design unlocks savings.] }\n",
+                       "#if [FlashDrumModel] == /* comment */ [FlashDrumModel] { [The design unlocks savings.] }\n",
+                       "#if [FlashDrumModel] /* c */ == [FlashDrumModel] { [The design unlocks savings.] }\n"):
+            with self.subTest(source=source):
+                self.assertEqual(tell, self.typst_tells(source))
+        self.assertEqual(tell, self.typst_tells("#if x == 1 [The design unlocks savings.]\n"))
 
     def test_typst_branch_conditions_are_code_and_bodies_are_prose(self):
         self.assertEqual([("1", "writing tell 'unlocks'")], self.typst_tells(
@@ -766,6 +789,22 @@ See https://example.com/flash_drum_state for the source.
         folder.mkdir()
         (folder / "requirements.txt").write_text(text)
         self.assertIn("Summary: 0 advisories", self.run_checker(paths=("notes",)))
+
+    def test_plain_text_lines_starting_with_markup_characters_are_scanned(self):
+        text = "> 95% Unlocked savings\n% Unlocking savings\nThe \"quoted unlocks\" passage stays masked.\n"
+        (self.root / "extracted.txt").write_text(text)
+        output = self.run_checker("--forbid", "savings", paths=("extracted.txt",), status=1)
+        for number in ("1", "2"):
+            self.assertIn(f"extracted.txt:{number}:", output)
+        self.assertEqual({"1", "2"}, set(re.findall(r"^extracted\.txt:(\d+): warning: writing tell", output, re.M)), output)
+        self.assertNotIn("extracted.txt:3:", output)
+        tool = self.fake_pdftotext(text.rstrip("\n"))
+        (self.root / "deck.pdf").write_bytes(b"%PDF-1.4\n")
+        result = subprocess.run([sys.executable, str(CHECKER), "--root", str(self.root), "--forbid", "savings", "--pdf", "deck.pdf"],
+                                cwd=self.root, text=True, capture_output=True,
+                                env={**os.environ, "PATH": os.pathsep.join([str(tool), "/usr/bin", "/bin"])})
+        self.assertEqual(1, result.returncode, result.stdout + result.stderr)
+        self.assertEqual({"1", "2"}, set(re.findall(r"^deck\.pdf \(extracted text\):(\d+): warning: writing tell", result.stdout, re.M)), result.stdout)
 
     def test_raw_names_skip_formulas_units_math_urls_and_proper_names(self):
         raw = "The flash_drum_state and FlashDrumModel and HeatExchangerModel objects appear."
