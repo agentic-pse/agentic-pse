@@ -617,8 +617,10 @@ The equation of state predicts the mixture at constant temperature and pressure 
             "Savings unlocked by the new flowsheet follow.": ["unlocked"],
             "Unlocking the potential of the column matters.": ["Unlocking"],
             "We unlock capacity.": ["unlock"],
-            "The model harnesses the data and harnessed it before, harnessing more.": ["harnesses the", "harnessed", "harnessing"],
-            "We harness the power of the data.": ["harness the"],
+            "Valve timing unlocks savings at the gate.": ["unlocks"],
+            "The model harnesses the data and harnessed it before, harnessing more.": ["harnesses", "harnessed", "harnessing"],
+            "We harness the power of the data.": ["harness"],
+            "The workflow harnesses simulation data.": ["harnesses"],
             "The solver empowers users and empowered them, empowering teams.": ["empowers", "empowered", "empowering"],
             "We leverage prior runs and leveraged them, to leverage more, leveraging it.": ["We leverage", "leveraged", "to leverage", "leveraging"],
             "It can leverage the existing data.": ["can leverage"],
@@ -630,7 +632,10 @@ The equation of state predicts the mixture at constant temperature and pressure 
     def test_literal_harness_leverage_and_unlock_stay_clean(self):
         for text in ("The test harness runs the suite.", "The wiring harness connects the sensors.",
                      "High leverage points dominate the fit.", "The leverage statistic is 0.3 for the last observation.",
-                     "Mechanical leverage increases the torque.", "The lever rule gives the phase fractions."):
+                     "Mechanical leverage increases the torque.", "The lever rule gives the phase fractions.",
+                     "The operator unlocked the interlock.", "Unlock the safety valve before service.",
+                     "The mutex is unlocked after the write.", "The door unlocks at 8 am.",
+                     "The harnesses were tested.", "Each cable harness carries 12 signals."):
             with self.subTest(text=text):
                 self.assertEqual([], self.tells(text))
 
@@ -638,6 +643,8 @@ The equation of state predicts the mixture at constant temperature and pressure 
         for text, expected in {
             "The tool is powered by machine learning.": ["powered by"],
             "A framework that powers the analysis follows.": ["powers the"],
+            "The model is powered by machine learning and estimates compressor power.": ["powered by"],
+            "A framework tied to the turbine log powers the analysis.": ["powers the"],
         }.items():
             with self.subTest(text=text):
                 self.assertEqual(expected, self.tells(text))
@@ -657,14 +664,16 @@ The equation of state predicts the mixture at constant temperature and pressure 
             with self.subTest(text=text):
                 self.assertEqual(expected, self.tells(text))
         for text in ("The beat frequency was 3 Hz.", "Beating between two close tones produced a 3 Hz envelope.",
-                     "The heart beat was recorded.", "We beat the mixture for ten minutes."):
+                     "The heart beat was recorded.", "We beat the mixture for ten minutes.",
+                     "The beat model predicts the acoustic envelope.", "A beat method separates the tones."):
             with self.subTest(text=text):
                 self.assertEqual([], self.tells(text))
 
     def test_untapped_and_vague_levers(self):
         self.assertEqual(["untapped"], self.tells("An untapped heat source remains."))
         self.assertEqual(["levers"], self.tells("Cost levers for improvement follow."))
-        for text in ("The lever rule gives the phase fractions of the mixture.", "Two levers in the linkage pivot on one fulcrum.",
+        self.assertEqual(["levers"], self.tells("Valve timing and heat integration are cost levers."))
+        for text in ("Two levers actuate the clamp.", "The lever rule gives the phase fractions of the mixture.", "Two levers in the linkage pivot on one fulcrum.",
                      "The brake levers transmit torque to the valve."):
             with self.subTest(text=text):
                 self.assertEqual([], self.tells(text))
@@ -695,6 +704,37 @@ See https://example.com/flash_drum_state for the source.
              ("15", "snake_case name 'flash_drum_state'")], found, output)
         self.assertNotIn("CamelCase", output)
 
+    def typst_tells(self, source):
+        (self.root / "deck.typ").write_text(source)
+        return re.findall(r"^deck\.typ:(\d+): warning: (writing tell '[^']+'|snake_case name '[^']+'|CamelCase name '[^']+')",
+                          self.run_checker(paths=("deck.typ",)), re.M)
+
+    def test_typst_raw_spans_and_comments_are_scanned_alike_in_code_and_markup(self):
+        self.assertEqual([("2", "writing tell 'unlocks'")],
+                         self.typst_tells("#let snippet = { `// note` }\nThe design unlocks savings.\n"))
+        self.assertEqual([("4", "writing tell 'unlocks'")], self.typst_tells(
+            '#if x == "[" { // see [note]\n  y\n}\nThe design unlocks savings.\n'
+            "#let table = (key: // unlocks [x\n 1)\n"))
+        for truncated in ("#let x = {", "#let s = `", "#text(\"abc", "/* open", "#let a = { /* x", "#let a = (b: "):
+            with self.subTest(source=truncated):
+                self.typst_tells(truncated)  # the scan reports nothing and raises nothing
+
+    def test_typst_printed_strings_are_scanned_and_code_strings_are_not(self):
+        printed = {
+            '#text("The process unlocks savings with FlashDrumModel.")\n': [("1", "writing tell 'unlocks'"), ("1", "CamelCase name 'FlashDrumModel'")],
+            '#text(size: 10pt, "The design unlocks savings.")\n': [("1", "writing tell 'unlocks'")],
+            '#strong("The design unlocks savings.") #emph("It empowers users.")\n': [("1", "writing tell 'unlocks'"), ("1", "writing tell 'empowers'")],
+            '#heading("Unlocking savings")\n': [("1", "writing tell 'Unlocking'")],
+            '#slide(title: "Unlocking savings")[Body]\n': [("1", "writing tell 'Unlocking'")],
+            '#figure(image("unlock_flash_drum.png"), caption: "The flowsheet unlocks savings.")\n': [("1", "writing tell 'unlocks'")],
+        }
+        for source, expected in printed.items():
+            with self.subTest(source=source):
+                self.assertEqual(expected, self.typst_tells(source))
+        code = ('#import "unlock_flash_drum.typ": *\n#include "empowers_flash_drum.typ"\n#image("unlocks_flash_drum.png", alt: "x")\n'
+                '#text(font: "Unlocking Sans", fill: rgb("#unlock"), "Plain copy.")\n#set document(title: "Unlocking savings")\n')
+        self.assertEqual([], self.typst_tells(code))
+
     def test_plain_text_is_scanned_only_when_named(self):
         text = "The design unlocks savings and flash_drum_state appears.\n"
         (self.root / "extracted.txt").write_text(text)
@@ -721,6 +761,14 @@ See https://example.com/flash_drum_state for the source.
         self.assertIn("Summary: 0 advisories", self.run_checker(paths=("slides.txt",)))
         (self.root / "slides.md").write_text("Use `flash_drum_state` and `FlashDrumModel` in code.\n")
         self.assertEqual({}, self.kinds(paths=("slides.md",)))
+
+    def test_camel_case_flags_class_names_and_spares_two_hump_product_names(self):
+        flagged = "FlashDrumModel ProcessFlowsheetModel CO2CaptureModel EOSFlashModel HTTPClientFactory"
+        spared = ("OpenType TrueType MathJax WaveLab SeaSlides DataCite OpenAlex WebPlotDigitizer HTTPServer NaHCO3 CaCO3 CH3COOH "
+                  "Fe2O3 LiCoO2 NaCl.")
+        (self.root / "slides.txt").write_text(flagged + "\n" + spared + "\n")
+        output = self.run_checker(paths=("slides.txt",))
+        self.assertEqual(flagged.split(), re.findall(r"CamelCase name '([^']+)'", output), output)
 
     def fake_pdftotext(self, output):
         folder = self.root / "bin"
@@ -777,3 +825,30 @@ See https://example.com/flash_drum_state for the source.
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         self.assertIn("real.pdf (extracted text):1: warning: writing tell 'unlocked'", result.stdout)
         self.assertIn("snake_case name 'flash_drum_state'", result.stdout)
+
+    def test_pdf_findings_follow_the_pdf_under_since(self):
+        tool = self.fake_pdftotext("The design unlocks savings for flash_drum_state.")
+        env = {**os.environ, "PATH": os.pathsep.join([str(tool), "/usr/bin", "/bin"])}
+
+        def run(*since, pdf="deck.pdf"):
+            result = subprocess.run([sys.executable, str(CHECKER), "--root", str(self.root), "--pdf", pdf, *since],
+                                    cwd=self.root, text=True, capture_output=True, env=env)
+            self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+            return result.stdout
+
+        def git(*args):
+            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args], cwd=self.root, check=True, capture_output=True)
+
+        (self.root / "deck.pdf").write_bytes(b"%PDF-1.4\n")
+        git("init", "-q")
+        git("add", "-A")
+        git("commit", "-q", "-m", "base")
+        self.assertIn("Summary: 2 advisories", run())
+        self.assertIn("Summary: 0 advisories", run("--since", "HEAD"))  # the PDF is unchanged
+        (self.root / "deck.pdf").write_bytes(b"%PDF-1.4\n% rebuilt\n")
+        output = run("--since", "HEAD")
+        self.assertIn("deck.pdf (extracted text):1: warning: writing tell 'unlocks'", output)
+        self.assertIn("Summary: 2 advisories", output)
+        git("commit", "-q", "-am", "rebuild")
+        (self.root / "new.pdf").write_bytes(b"%PDF-1.4\n")  # untracked, so new
+        self.assertIn("Summary: 2 advisories", run("--since", "HEAD", pdf="new.pdf"))
