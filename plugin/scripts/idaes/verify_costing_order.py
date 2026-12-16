@@ -157,6 +157,61 @@ class Trace(ast.NodeVisitor):
                     "No cost_process() call found in this trace", loc))
 
 
+class DirectCalls(ast.NodeVisitor):
+    """Collect calls in the same lexical scope that Trace visits."""
+
+    def __init__(self):
+        self.names = set()
+
+    def visit_FunctionDef(self, node):
+        pass
+
+    visit_AsyncFunctionDef = visit_ClassDef = visit_Lambda = visit_FunctionDef
+
+    def visit_Call(self, node):
+        if isinstance(node.func, ast.Name):
+            self.names.add(node.func.id)
+        self.generic_visit(node)
+
+
+def in_cycle(func, calls):
+    pending = list(calls[func])
+    seen = set()
+    while pending:
+        target = pending.pop()
+        if target == func:
+            return True
+        if target not in seen:
+            seen.add(target)
+            pending.extend(calls[target])
+    return False
+
+
+def discover(tree, module):
+    calls = {}
+    for func, definition in module.functions.items():
+        collector = DirectCalls()
+        for statement in definition.body:
+            collector.visit(statement)
+        calls[func] = collector.names & module.functions.keys()
+    called_names = set().union(*calls.values())
+    covered = module.visited.copy()
+    # Visit roots first, then disconnected cycles. Each root owns its ordering
+    # state and recursion guard, even when two builders share a helper.
+    for cycles in (False, True):
+        for func in calls:
+            if func in covered or (func in called_names) != cycles:
+                continue
+            if cycles and not in_cycle(func, calls):
+                continue
+            trace = Trace(module.path, tree)
+            trace.inline(func)
+            covered.update(trace.visited)
+            if trace.events:
+                trace.check_order()
+                yield from trace.findings
+
+
 def static(paths, entry):
     files = set()
     for path in paths:
@@ -181,17 +236,10 @@ def static(paths, entry):
                                 f"Entry {entry!r} misses costing calls in {func!r}",
                                 trace.location(trace.functions[func])))
                             break
-        else:
-            for func in trace.functions:
-                if func in trace.visited:
-                    continue
-                events, issues = len(trace.events), len(trace.findings)
-                trace.inline(func)
-                # Ignore range checks from unrelated functions discovered by the scan.
-                if len(trace.events) == events:
-                    del trace.findings[issues:]
         trace.check_order()
         findings.extend(trace.findings)
+        if not entry:
+            findings.extend(discover(tree, trace))
     if entry and not matched:
         findings.append(finding("COSTING_ENTRY_NOT_FOUND", "error",
                                 f"No top-level function named {entry!r} found"))

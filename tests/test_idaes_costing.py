@@ -41,6 +41,46 @@ class CostingTests(unittest.TestCase):
                          [("COSTING_AGGREGATE_BEFORE_PROCESS", "error")])
         self.assertEqual(self.trace(0, PACKAGE, UNIT, PROCESS, LCOW), [])
 
+    def test_helper_defined_before_builder(self):
+        source = f"""
+def add_unit_costing(m):
+    {UNIT}
+
+def build_model():
+    {PACKAGE}
+    add_unit_costing(m)
+    {PROCESS}
+    {LCOW}
+"""
+        self.assertEqual(self.trace(0, source), [])
+        second = f"""
+def build_other():
+    {PACKAGE}
+    add_unit_costing(m)
+    {PROCESS}
+"""
+        self.assertEqual(self.trace(0, source + second), [])
+        self.assertEqual(self.trace(1, source + second.replace(PACKAGE, "pass")),
+                         [("COSTING_UNIT_BEFORE_FLOWSHEET", "error")])
+
+    def test_cycle_inlines_helper_before_checking_order(self):
+        source = f"""
+def helper(m):
+    {UNIT}
+
+def build():
+    {PACKAGE}
+    helper(m)
+    again()
+    {PROCESS}
+
+def again():
+    build()
+"""
+        self.assertEqual(self.trace(0, source), [])
+        self.assertEqual(self.trace(1, source.replace(PROCESS, "pass")),
+                         [("COSTING_PROCESS_MISSING", "error")])
+
     def test_recursive_helper_and_explicit_entry(self):
         source = f"""
 def helper(m):

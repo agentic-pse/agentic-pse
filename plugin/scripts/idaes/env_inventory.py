@@ -54,7 +54,7 @@ def collect_inventory(require=(), require_solver=()):
         path = shutil.which(name)
         if not path and bin_dir:
             path = shutil.which(name, path=str(bin_dir))
-        solvers[name] = path
+        solvers[name] = str(Path(path).resolve()) if path else None
         if not path and name in required_solvers:
             findings.append(common.finding("ENV_SOLVER_MISSING", "error",
                                            f"Solver {name} is missing", solver=name))

@@ -47,17 +47,28 @@ class InventoryTests(unittest.TestCase):
     def test_idaes_alias_and_bin(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "idaes.py").write_text("import os\nbin_directory = os.getcwd()\n")
+            bin_dir = root / "bin"
+            bin_dir.mkdir()
+            (root / "idaes.py").write_text(
+                'import os\nbin_directory = os.path.join(os.path.dirname(__file__), "bin")\n')
             (root / "idaes_pse-1.2.dist-info").mkdir()
             (root / "idaes_pse-1.2.dist-info/METADATA").write_text("Name: idaes-pse\nVersion: 1.2\n")
-            solver = root / ("example-solver.cmd" if os.name == "nt" else "example-solver")
+            solver = bin_dir / ("example-solver.cmd" if os.name == "nt" else "example-solver")
             solver.touch()
             if os.name != "nt":
                 solver.chmod(0o755)
             result = self.cli("--cwd", tmp, "--require", "idaes",
                               "--require-solver", "example-solver")
             self.assertEqual(result["summary"]["packages"]["idaes-pse"], "1.2")
-            self.assertEqual(Path(result["summary"]["solvers"]["example-solver"]), solver)
+            actual = Path(result["summary"]["solvers"]["example-solver"])
+            self.assertTrue(actual.is_absolute())
+            self.assertEqual(actual.resolve(), solver.resolve())
+            self.assertEqual(os.path.normcase(str(actual.resolve())), os.path.normcase(str(solver.resolve())))
+
+    def test_relative_solver_lookup(self):
+        with patch.object(inventory.shutil, "which", return_value="example-solver.cmd"):
+            summary, _ = inventory.collect_inventory(require_solver=["example-solver"])
+        self.assertEqual(summary["solvers"]["example-solver"], str(Path("example-solver.cmd").resolve()))
 
     def test_imports(self):
         with tempfile.TemporaryDirectory() as tmp:
