@@ -1,6 +1,6 @@
 # IDAES ecosystem overview
 
-`pse:idaes` and the five specialist `pse:idaes-*` skills below apply the
+`pse:idaes` and the five specialist skills below apply the
 [operating model](../workflow/operating-model.md#operating-model) to IDAES projects.
 Use [flowsheets](../workflow/flowsheets.md#process-flowsheets) for structure,
 degrees of freedom and solver diagnosis,
@@ -70,6 +70,6 @@ Otherwise run `scripts/idaes/env_inventory.py --check-imports` or use its
 
 **Engineering verification.** Keep deterministic JSON diagnostic capture,
 root-cause analysis, scaling, initialization, properties, unit models and
-costing with the `pse:idaes-*` specialists. Verify findings against project
+costing with the IDAES specialists. Verify findings against project
 tests and use `pse:idaes` for upstream pull request preflight so maintainers
 can reproduce the evidence independently of the interactive session.

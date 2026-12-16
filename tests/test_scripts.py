@@ -927,7 +927,11 @@ class ScriptBehaviorTests(unittest.TestCase):
                 self.assertEqual(0, result.returncode, result.stderr)
                 identity = json.loads(result.stdout)
                 self.assertEqual("pse", identity["pluginId"])
-                self.assertEqual(10, len(identity["payloadSkills"]))
+                packs = json.loads((ROOT / "plugin/packs.json").read_text(encoding="utf-8"))["packs"]
+                self.assertCountEqual(
+                    identity["payloadSkills"],
+                    [skill for pack in packs.values() for skill in pack["skills"]],
+                )
                 self.assertIn("data", identity["payloadSkills"])
                 self.assertNotIn("prose", identity["payloadSkills"])
                 for excluded in ("archive", "tests", "docs", "examples", "AGENTS.md", ".claude-plugin/marketplace.json"):

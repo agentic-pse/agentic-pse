@@ -229,9 +229,12 @@ def main(argv=None):
     parser.add_argument("--child", action="store_true", help=argparse.SUPPRESS)
     argv = sys.argv[1:] if argv is None else argv
     args = parser.parse_args(argv)
-    if bool(args.static) == bool(args.module or args.file):
-        parser.error("Specify exactly one of --static, --module or --file")
     try:
+        if bool(args.static) == bool(args.module or args.file):
+            message = "Specify exactly one of --static, --module or --file"
+            if not args.json:
+                parser.error(message)
+            raise ValueError(message)
         if args.child:
             result = _run(args)
         else:

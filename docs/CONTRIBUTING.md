@@ -1,6 +1,6 @@
 # Agentic PSE contributor guide
 
-This repository is the source for the 10-skill `pse` core plugin (`core`,
+This repository is the source for the 15-skill `pse` core plugin (`core`,
 `study`, and `idaes` packs) and the canonical shared `plugin/kit/`. Sibling
 organization repositories own visualization and manuscript skills
 ([`agentic-pse/pse-visualize`](https://github.com/agentic-pse/pse-visualize))

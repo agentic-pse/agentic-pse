@@ -260,9 +260,12 @@ def main():
     parser.add_argument("--block")
     parser.add_argument("--child", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
-    if sum(bool(x) for x in (args.static, args.file, args.module)) != 1:
-        parser.error("Choose one of --static, --module or --file")
     try:
+        if sum(bool(x) for x in (args.static, args.file, args.module)) != 1:
+            message = "Choose one of --static, --module or --file"
+            if not args.json:
+                parser.error(message)
+            raise ValueError(message)
         if not args.child:
             result = run_fresh(Path(__file__).resolve(), ["--child", "--json", *sys.argv[1:]],
                                cwd=args.cwd, timeout=args.timeout)

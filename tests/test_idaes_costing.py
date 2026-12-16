@@ -25,11 +25,14 @@ class CostingTests(unittest.TestCase):
         self.assertEqual(proc.returncode, code, proc.stdout + proc.stderr)
         result = json.loads(proc.stdout)
         self.assertEqual(result["tool"], "verify_costing_order")
-        self.assertEqual(result["status"], {0: "ok", 1: "findings", 3: "unavailable"}[code])
+        self.assertEqual(result["status"], {0: "ok", 1: "findings", 2: "error", 3: "unavailable"}[code])
         return [(item["id"], item["severity"]) for item in result["findings"]]
 
     def trace(self, code, *lines):
         return self.diagnose(code, "--static", "model.py", source="\n".join(lines))
+
+    def test_missing_input_returns_json_error(self):
+        self.assertEqual(self.diagnose(2), [("COSTING_ERROR", "error")])
 
     def test_lcow_order(self):
         self.assertEqual(self.trace(1, PACKAGE, UNIT, LCOW, PROCESS),

@@ -30,6 +30,9 @@ class ScalingTests(unittest.TestCase):
         self.assertEqual(result["tool"], "audit_scaling")
         return result
 
+    def test_missing_input_returns_json_error(self):
+        self.assertEqual(self.cli(code=2)["status"], "error")
+
     def test_static(self):
         cases = [
             (IMPORTS + """def configure(m):
