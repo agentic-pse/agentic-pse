@@ -1,0 +1,26 @@
+{
+  "tool": "audit_scaling",
+  "schema_version": 1,
+  "status": "findings",
+  "environment": {
+    "python": "3.13.18",
+    "pyomo": "6.10.1",
+    "idaes": "2.13.0",
+    "watertap": "1.8.0",
+    "prommis": "1.1.0+g68c88dba2",
+    "project-pareto": null
+  },
+  "findings": [
+    {
+      "id": "SCALING_MIXED_MECHANISM",
+      "severity": "error",
+      "message": "Legacy and modern scaling in scale_seeded",
+      "location": "seeded_defects.py:16",
+      "evidence": {
+        "legacy_line": 16,
+        "modern_line": 14
+      }
+    }
+  ],
+  "summary": {}
+}

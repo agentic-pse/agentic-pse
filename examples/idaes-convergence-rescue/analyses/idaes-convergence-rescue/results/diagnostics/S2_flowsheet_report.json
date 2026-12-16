@@ -1,0 +1,94 @@
+{
+  "tool": "flowsheet_report",
+  "schema_version": 1,
+  "status": "findings",
+  "environment": {
+    "python": "3.13.18",
+    "pyomo": "6.10.1",
+    "idaes": "2.13.0",
+    "watertap": "1.8.0",
+    "prommis": "1.1.0+g68c88dba2",
+    "project-pareto": null
+  },
+  "findings": [
+    {
+      "id": "CHECK_PHYSICAL_EXIT_FAILED",
+      "severity": "error",
+      "message": "Expected optimal termination and physical streams",
+      "location": null,
+      "evidence": {
+        "termination": "maxIterations"
+      }
+    },
+    {
+      "id": "BALANCE_NOT_CLOSED",
+      "severity": "error",
+      "message": "Unclosed benzene balance",
+      "location": null,
+      "evidence": {
+        "component": "benzene",
+        "generation": 0.0,
+        "relative_residual": 0.9459478361422101,
+        "tolerance": 1e-06,
+        "in": 49.99858434969625,
+        "out": 2.7025316739273104
+      }
+    },
+    {
+      "id": "BALANCE_NOT_CLOSED",
+      "severity": "error",
+      "message": "Unclosed toluene balance",
+      "location": null,
+      "evidence": {
+        "component": "toluene",
+        "generation": 0.0,
+        "relative_residual": 0.48372813127348707,
+        "tolerance": 1e-06,
+        "in": 49.99953253343945,
+        "out": 25.813352096490863
+      }
+    },
+    {
+      "id": "BALANCE_NOT_CLOSED",
+      "severity": "error",
+      "message": "Unclosed energy balance",
+      "location": null,
+      "evidence": {
+        "component": "energy",
+        "generation": -1410411.9045941154,
+        "relative_residual": 0.09311223495979695,
+        "tolerance": 1e-06,
+        "in": 3051199.9494490274,
+        "out": 1356683.9982524936
+      }
+    },
+    {
+      "id": "CHECK_NOT_RUN",
+      "severity": "warning",
+      "message": "No evidence for cold_start",
+      "location": null,
+      "evidence": {
+        "check": "cold_start"
+      }
+    },
+    {
+      "id": "CHECK_NOT_RUN",
+      "severity": "warning",
+      "message": "No evidence for tight_tolerance",
+      "location": null,
+      "evidence": {
+        "check": "tight_tolerance"
+      }
+    }
+  ],
+  "summary": {
+    "verdict": "failed",
+    "checklist": {
+      "physical_exit": "fail",
+      "cold_start": "not_run",
+      "tight_tolerance": "not_run",
+      "balance_closure": "fail"
+    },
+    "units": {}
+  }
+}

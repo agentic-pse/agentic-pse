@@ -1,0 +1,24 @@
+{
+  "tool": "flowsheet_report",
+  "schema_version": 1,
+  "status": "ok",
+  "environment": {
+    "python": "3.13.18",
+    "pyomo": "6.10.1",
+    "idaes": "2.13.0",
+    "watertap": "1.8.0",
+    "prommis": "1.1.0+g68c88dba2",
+    "project-pareto": null
+  },
+  "findings": [],
+  "summary": {
+    "verdict": "converged",
+    "checklist": {
+      "physical_exit": "pass",
+      "cold_start": "pass",
+      "tight_tolerance": "pass",
+      "balance_closure": "pass"
+    },
+    "units": {}
+  }
+}

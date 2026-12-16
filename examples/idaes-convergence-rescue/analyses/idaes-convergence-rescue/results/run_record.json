@@ -1,0 +1,261 @@
+{
+  "versions": {
+    "python": "3.13.18",
+    "pyomo": "6.10.1",
+    "idaes": "2.13.0",
+    "watertap": "1.8.0",
+    "prommis": "1.1.0+g68c88dba2",
+    "project-pareto": null
+  },
+  "OMP_NUM_THREADS": "1",
+  "solver_options": {
+    "nlp_scaling_method": "user-scaling",
+    "max_iter": 100,
+    "loose": {
+      "tol": 0.1,
+      "constr_viol_tol": 10000
+    },
+    "strict": {
+      "tol": 1e-08,
+      "constr_viol_tol": 1e-08
+    }
+  },
+  "tear_history": {
+    "S0": [],
+    "S1": [],
+    "S2": [],
+    "S3": [
+      [
+        50.0,
+        0.5,
+        0.5,
+        35000.0,
+        101325.0
+      ],
+      [
+        45.29113688419382,
+        0.4121175977229312,
+        0.5878824022770689,
+        27259.228503646566,
+        101325.0
+      ],
+      [
+        52.839616979066875,
+        0.41211746662534837,
+        0.5878825333746516,
+        27259.22365324197,
+        101325.0
+      ]
+    ],
+    "S4": [
+      [
+        50.0,
+        0.5,
+        0.5,
+        35000.0,
+        101325.0
+      ],
+      [
+        45.29113688419382,
+        0.4121175977229312,
+        0.5878824022770689,
+        27259.228503646566,
+        101325.0
+      ],
+      [
+        52.839616979066875,
+        0.41211746662534837,
+        0.5878825333746516,
+        27259.22365324197,
+        101325.0
+      ],
+      [
+        60.388120601300955,
+        0.4121174403724891,
+        0.587882559627511,
+        27259.2226819536,
+        101325.0
+      ],
+      [
+        60.388098670199646,
+        0.41211732852730254,
+        0.5878826714726975,
+        27259.218543539435,
+        101325.0
+      ],
+      [
+        60.38811431230806,
+        0.4121174229009284,
+        0.5878825770990718,
+        27259.222035496216,
+        101325.0
+      ]
+    ],
+    "FTPx": [
+      [
+        50.0,
+        0.5,
+        0.5,
+        365.0,
+        101325.0
+      ],
+      [
+        45.29113688419374,
+        0.4121175977229312,
+        0.5878824022770688,
+        368.0,
+        101325.0
+      ],
+      [
+        52.8396169692939,
+        0.41211746659535564,
+        0.5878825334046445,
+        368.0,
+        101325.0
+      ],
+      [
+        60.3881206199451,
+        0.4121174403799234,
+        0.5878825596200766,
+        368.0,
+        101325.0
+      ],
+      [
+        60.38809950531213,
+        0.4121173355077139,
+        0.5878826644922865,
+        368.0,
+        101325.0
+      ],
+      [
+        60.38811377982263,
+        0.41211742290117626,
+        0.5878825770988237,
+        368.0,
+        101325.0
+      ]
+    ]
+  },
+  "wall_time_s": {
+    "S0": 1.1533765849890187,
+    "S1": 1.7290068969887216,
+    "S2": 1.6177275390073191,
+    "S3": 2.889348534983583,
+    "S4": 5.154805174010107,
+    "FTPx": 9.34970381500898
+  },
+  "ftpx_control": {
+    "summary": {
+      "stage": "FTPx",
+      "dof": 0,
+      "termination": "optimal",
+      "exit_message": "Optimal Solution Found.",
+      "iterations": 3,
+      "restoration_iters": 0,
+      "condition_number": 5876.1125001974715,
+      "idaes_condition": 19533.567066091156,
+      "flash_K": 368.0,
+      "liquid_vapor_mol_s": 0.04333412300221391,
+      "heat_W": 1676924.2222325797,
+      "vapor_mol_s": 39.6118957331646,
+      "liquid_K": 368.0,
+      "split_inlet_vapor_mol_s": 0.08666824600452118,
+      "eps_K": 0.01,
+      "max_scaled_residual": 1.3322676295501878e-15,
+      "worst_equation": "fs.split.mixed_state[0.0].eq_temperature_dew[Vap,Liq]",
+      "cold_exit": "optimal",
+      "cold_rtol": 0.0,
+      "cold_heat_W": 1676924.2222325797,
+      "cold_vapor_mol_s": 39.6118957331646,
+      "cold_liquid_K": 368.0,
+      "tight_exit": "optimal",
+      "tight_rtol": 1.6383576304109304e-14,
+      "tight_heat_W": 1676924.2222325522,
+      "tight_vapor_mol_s": 39.61189573316448,
+      "tight_liquid_K": 368.0,
+      "benzene_residual": 0.0,
+      "toluene_residual": 2.842170943040401e-16,
+      "energy_residual": 0.0007630685308198055,
+      "physical_exit": "pass",
+      "cold_start": "pass",
+      "tight_tolerance": "pass",
+      "balance_closure": "fail",
+      "verdict": "failed",
+      "wall_time_s": 9.34970381500898
+    },
+    "streams": [
+      {
+        "stage": "FTPx",
+        "name": "fs.feed.properties[0]",
+        "role": "inlet",
+        "total_flow": 100.0,
+        "T": 300.0,
+        "P": 200000.0,
+        "enthalpy_flow": 3050982.416915595,
+        "flow_mol_comp[benzene]": 50.0,
+        "flow_mol_comp[toluene]": 50.0
+      },
+      {
+        "stage": "FTPx",
+        "name": "fs.vap.properties[0]",
+        "role": "outlet",
+        "total_flow": 39.6118957331646,
+        "T": 368.0,
+        "P": 101325.00000000001,
+        "enthalpy_flow": 3083547.919687692,
+        "flow_mol_comp[benzene]": 25.113010095662062,
+        "flow_mol_comp[toluene]": 14.498885637502543
+      },
+      {
+        "stage": "FTPx",
+        "name": "fs.liq.properties[0]",
+        "role": "outlet",
+        "total_flow": 60.388104266835384,
+        "T": 368.0,
+        "P": 101325.00000000001,
+        "enthalpy_flow": 1647969.1912708909,
+        "flow_mol_comp[benzene]": 24.886989904337934,
+        "flow_mol_comp[toluene]": 35.50111436249745
+      }
+    ],
+    "trace": [
+      {
+        "stage": "FTPx",
+        "iteration": 0,
+        "restoration": 0,
+        "inf_pr": 75900.0,
+        "inf_du": 1.0
+      },
+      {
+        "stage": "FTPx",
+        "iteration": 1,
+        "restoration": 0,
+        "inf_pr": 758.0,
+        "inf_du": 1.59
+      },
+      {
+        "stage": "FTPx",
+        "iteration": 2,
+        "restoration": 0,
+        "inf_pr": 7.26,
+        "inf_du": 9.57
+      },
+      {
+        "stage": "FTPx",
+        "iteration": 3,
+        "restoration": 0,
+        "inf_pr": 2.33e-09,
+        "inf_du": 0.483
+      }
+    ]
+  },
+  "solver": "This is Ipopt version 3.13.2, running with linear solver ma27.",
+  "core_wall_time_s": 15.985165053018136,
+  "half_eps_liquid_product": {
+    "termination": "optimal",
+    "eps_K": 0.005,
+    "delta_K": -0.4749736754477567,
+    "heat_W": 1678760.6709900994,
+    "vapor_mol_s": 39.611895733164324
+  }
+}

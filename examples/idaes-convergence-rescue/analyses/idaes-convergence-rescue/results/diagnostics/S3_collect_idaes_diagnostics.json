@@ -1,0 +1,1419 @@
+{
+  "tool": "collect_idaes_diagnostics",
+  "schema_version": 1,
+  "status": "findings",
+  "environment": {
+    "python": "3.13.18",
+    "pyomo": "6.10.1",
+    "idaes": "2.13.0",
+    "watertap": "1.8.0",
+    "prommis": "1.1.0+g68c88dba2",
+    "project-pareto": null
+  },
+  "findings": [
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.feed.properties[0.0].total_flow_balance",
+      "evidence": {
+        "residual": 0.06581351429659558,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.feed.properties[0.0].component_flow_balances[benzene]",
+      "evidence": {
+        "residual": 0.0458985568843886,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.feed.properties[0.0].component_flow_balances[toluene]",
+      "evidence": {
+        "residual": 0.019914957412410672,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.feed.properties[0.0].enth_mol_eqn",
+      "evidence": {
+        "residual": 48.02724977334947,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.material_mixing_equations[0.0,benzene]",
+      "evidence": {
+        "residual": 0.048668681362830986,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.material_mixing_equations[0.0,toluene]",
+      "evidence": {
+        "residual": 0.017148686038316683,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.enthalpy_mixing_equations[0.0]",
+      "evidence": {
+        "residual": 4984.460707145464,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.feed_state[0.0].total_flow_balance",
+      "evidence": {
+        "residual": 0.06581351429670193,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.feed_state[0.0].component_flow_balances[benzene]",
+      "evidence": {
+        "residual": 0.045898556884203856,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.feed_state[0.0].component_flow_balances[toluene]",
+      "evidence": {
+        "residual": 0.01991495741238225,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.feed_state[0.0].enth_mol_eqn",
+      "evidence": {
+        "residual": 48.02724977378966,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.recycle_state[0.0].total_flow_balance",
+      "evidence": {
+        "residual": 0.06580064737747703,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.recycle_state[0.0].component_flow_balances[benzene]",
+      "evidence": {
+        "residual": 0.04291574229695527,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.recycle_state[0.0].component_flow_balances[toluene]",
+      "evidence": {
+        "residual": 0.022884905080559292,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.recycle_state[0.0].phase_fraction_constraint[Liq]",
+      "evidence": {
+        "residual": 0.006338685774238684,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.recycle_state[0.0].phase_fraction_constraint[Vap]",
+      "evidence": {
+        "residual": 0.06065189079728735,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.recycle_state[0.0].enth_mol_eqn",
+      "evidence": {
+        "residual": 20.309070598534163,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.recycle_state[0.0]._t1_constraint_Vap_Liq",
+      "evidence": {
+        "residual": 0.0012472953529254482,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.recycle_state[0.0].equilibrium_constraint[Vap,Liq,benzene]",
+      "evidence": {
+        "residual": 0.013914842369558755,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.recycle_state[0.0].equilibrium_constraint[Vap,Liq,toluene]",
+      "evidence": {
+        "residual": 0.009022889891639352,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.mixed_state[0.0].total_flow_balance",
+      "evidence": {
+        "residual": 0.0657967942729285,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.mixed_state[0.0].component_flow_balances[benzene]",
+      "evidence": {
+        "residual": 0.046498174235580336,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.mixed_state[0.0].component_flow_balances[toluene]",
+      "evidence": {
+        "residual": 0.019298620037375258,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.mixed_state[0.0].phase_fraction_constraint[Liq]",
+      "evidence": {
+        "residual": 0.00276194663351248,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.mixed_state[0.0].phase_fraction_constraint[Vap]",
+      "evidence": {
+        "residual": 0.008543089217058791,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.mixed_state[0.0].enth_mol_eqn",
+      "evidence": {
+        "residual": 25.97613108560836,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.mixed_state[0.0]._t1_constraint_Vap_Liq",
+      "evidence": {
+        "residual": 0.0004977241534902532,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.mixed_state[0.0].eq_temperature_bubble[Vap,Liq]",
+      "evidence": {
+        "residual": 0.08725827977832523,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.mixed_state[0.0].eq_mole_frac_tbub[Vap,Liq,benzene]",
+      "evidence": {
+        "residual": 0.24178942662547342,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.mixed_state[0.0].eq_mole_frac_tbub[Vap,Liq,toluene]",
+      "evidence": {
+        "residual": 0.15453114685078617,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.mixed_state[0.0].eq_mole_frac_tdew[Vap,Liq,benzene]",
+      "evidence": {
+        "residual": 0.20935096804169007,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.mixed_state[0.0].eq_mole_frac_tdew[Vap,Liq,toluene]",
+      "evidence": {
+        "residual": 0.1411962543716072,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.mixed_state[0.0].equilibrium_constraint[Vap,Liq,benzene]",
+      "evidence": {
+        "residual": 0.19895398106018547,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.mixed_state[0.0].equilibrium_constraint[Vap,Liq,toluene]",
+      "evidence": {
+        "residual": 0.12715906423545675,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.heater.control_volume.material_balances[0.0,benzene]",
+      "evidence": {
+        "residual": 0.04014551233845548,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.heater.control_volume.material_balances[0.0,toluene]",
+      "evidence": {
+        "residual": 0.025651234599209833,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.heater.control_volume.enthalpy_balances[0.0]",
+      "evidence": {
+        "residual": 2266.429945211363,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.heater.control_volume.properties_in[0.0].total_flow_balance",
+      "evidence": {
+        "residual": 0.06579674740624773,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.heater.control_volume.properties_in[0.0].component_flow_balances[benzene]",
+      "evidence": {
+        "residual": 0.04649812012146981,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.heater.control_volume.properties_in[0.0].component_flow_balances[toluene]",
+      "evidence": {
+        "residual": 0.019298626818951448,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.heater.control_volume.properties_in[0.0].phase_fraction_constraint[Liq]",
+      "evidence": {
+        "residual": 0.002761833327468821,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.heater.control_volume.properties_in[0.0].phase_fraction_constraint[Vap]",
+      "evidence": {
+        "residual": 0.008543213460400045,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.heater.control_volume.properties_in[0.0].enth_mol_eqn",
+      "evidence": {
+        "residual": 25.976085436032008,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.heater.control_volume.properties_in[0.0]._t1_constraint_Vap_Liq",
+      "evidence": {
+        "residual": 0.0004976989308147495,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.heater.control_volume.properties_in[0.0].eq_temperature_bubble[Vap,Liq]",
+      "evidence": {
+        "residual": 0.08725827977832523,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.heater.control_volume.properties_in[0.0].eq_mole_frac_tbub[Vap,Liq,benzene]",
+      "evidence": {
+        "residual": 0.2417894266109215,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.heater.control_volume.properties_in[0.0].eq_mole_frac_tbub[Vap,Liq,toluene]",
+      "evidence": {
+        "residual": 0.1545311468289583,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.heater.control_volume.properties_in[0.0].eq_mole_frac_tdew[Vap,Liq,benzene]",
+      "evidence": {
+        "residual": 0.20935096804169007,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.heater.control_volume.properties_in[0.0].eq_mole_frac_tdew[Vap,Liq,toluene]",
+      "evidence": {
+        "residual": 0.1411962543716072,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.heater.control_volume.properties_in[0.0].equilibrium_constraint[Vap,Liq,benzene]",
+      "evidence": {
+        "residual": 0.19895576698763762,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.heater.control_volume.properties_in[0.0].equilibrium_constraint[Vap,Liq,toluene]",
+      "evidence": {
+        "residual": 0.12716022954919026,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.heater.control_volume.properties_out[0.0].component_flow_balances[benzene]",
+      "evidence": {
+        "residual": 0.006352607783412623,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.heater.control_volume.properties_out[0.0].component_flow_balances[toluene]",
+      "evidence": {
+        "residual": 0.006352607780726771,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.heater.control_volume.properties_out[0.0].phase_fraction_constraint[Liq]",
+      "evidence": {
+        "residual": 0.028633530642110827,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.heater.control_volume.properties_out[0.0].phase_fraction_constraint[Vap]",
+      "evidence": {
+        "residual": 0.028633530642096616,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.heater.control_volume.properties_out[0.0].eq_temperature_bubble[Vap,Liq]",
+      "evidence": {
+        "residual": 0.08725827985472279,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.heater.control_volume.properties_out[0.0].eq_mole_frac_tbub[Vap,Liq,benzene]",
+      "evidence": {
+        "residual": 0.24178942668368109,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.heater.control_volume.properties_out[0.0].eq_mole_frac_tbub[Vap,Liq,toluene]",
+      "evidence": {
+        "residual": 0.15453114683623426,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.heater.control_volume.properties_out[0.0].eq_mole_frac_tdew[Vap,Liq,benzene]",
+      "evidence": {
+        "residual": 0.20935096795437858,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.heater.control_volume.properties_out[0.0].eq_mole_frac_tdew[Vap,Liq,toluene]",
+      "evidence": {
+        "residual": 0.14119625437888317,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.flash.control_volume.properties_in[0.0].component_flow_balances[benzene]",
+      "evidence": {
+        "residual": 0.006352607782417863,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.flash.control_volume.properties_in[0.0].component_flow_balances[toluene]",
+      "evidence": {
+        "residual": 0.006352607782460495,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.flash.control_volume.properties_in[0.0].phase_fraction_constraint[Liq]",
+      "evidence": {
+        "residual": 0.028633530644384564,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.flash.control_volume.properties_in[0.0].phase_fraction_constraint[Vap]",
+      "evidence": {
+        "residual": 0.028633530644356142,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.flash.control_volume.properties_in[0.0].eq_temperature_bubble[Vap,Liq]",
+      "evidence": {
+        "residual": 0.08725827985472279,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.flash.control_volume.properties_in[0.0].eq_mole_frac_tbub[Vap,Liq,benzene]",
+      "evidence": {
+        "residual": 0.24178942668368109,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.flash.control_volume.properties_in[0.0].eq_mole_frac_tbub[Vap,Liq,toluene]",
+      "evidence": {
+        "residual": 0.15453114683259628,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.flash.control_volume.properties_in[0.0].eq_mole_frac_tdew[Vap,Liq,benzene]",
+      "evidence": {
+        "residual": 0.20935096794710262,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.flash.control_volume.properties_in[0.0].eq_mole_frac_tdew[Vap,Liq,toluene]",
+      "evidence": {
+        "residual": 0.14119625437888317,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.flash.control_volume.properties_out[0.0].component_flow_balances[benzene]",
+      "evidence": {
+        "residual": 0.006352607780385711,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.flash.control_volume.properties_out[0.0].component_flow_balances[toluene]",
+      "evidence": {
+        "residual": 0.0063526077803715,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.flash.control_volume.properties_out[0.0].phase_fraction_constraint[Liq]",
+      "evidence": {
+        "residual": 0.028633530644370353,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.flash.control_volume.properties_out[0.0].phase_fraction_constraint[Vap]",
+      "evidence": {
+        "residual": 0.028633530644363248,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.flash.control_volume.properties_out[0.0].eq_temperature_bubble[Vap,Liq]",
+      "evidence": {
+        "residual": 0.08725827967282385,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.flash.control_volume.properties_out[0.0].eq_mole_frac_tbub[Vap,Liq,benzene]",
+      "evidence": {
+        "residual": 0.24178942655271385,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.flash.control_volume.properties_out[0.0].eq_mole_frac_tbub[Vap,Liq,toluene]",
+      "evidence": {
+        "residual": 0.15453114687261404,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.flash.control_volume.properties_out[0.0].eq_mole_frac_tdew[Vap,Liq,benzene]",
+      "evidence": {
+        "residual": 0.20935096801258624,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.flash.control_volume.properties_out[0.0].eq_mole_frac_tdew[Vap,Liq,toluene]",
+      "evidence": {
+        "residual": 0.1411962544589187,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.material_splitting_eqn[0.0,purge,benzene]",
+      "evidence": {
+        "residual": 0.020819547831037514,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.material_splitting_eqn[0.0,purge,toluene]",
+      "evidence": {
+        "residual": 0.012087352141912651,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.material_splitting_eqn[0.0,recycle,benzene]",
+      "evidence": {
+        "residual": 0.020819547831772926,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.material_splitting_eqn[0.0,recycle,toluene]",
+      "evidence": {
+        "residual": 0.012087352139027847,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.mixed_state[0.0].total_flow_balance",
+      "evidence": {
+        "residual": 0.06578561588803898,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.mixed_state[0.0].component_flow_balances[benzene]",
+      "evidence": {
+        "residual": 0.04227656865582219,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.mixed_state[0.0].component_flow_balances[toluene]",
+      "evidence": {
+        "residual": 0.023509047232224134,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.mixed_state[0.0].phase_fraction_constraint[Liq]",
+      "evidence": {
+        "residual": 0.0029809933487712215,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.mixed_state[0.0].phase_fraction_constraint[Vap]",
+      "evidence": {
+        "residual": 0.017722524780596535,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.mixed_state[0.0].enth_mol_eqn",
+      "evidence": {
+        "residual": 35.9073777557569,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.mixed_state[0.0]._t1_constraint_Vap_Liq",
+      "evidence": {
+        "residual": 0.000586778066633542,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.mixed_state[0.0].equilibrium_constraint[Vap,Liq,benzene]",
+      "evidence": {
+        "residual": 0.0031422151514561847,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.mixed_state[0.0].equilibrium_constraint[Vap,Liq,toluene]",
+      "evidence": {
+        "residual": 0.0020374659943627194,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.purge_state[0.0].total_flow_balance",
+      "evidence": {
+        "residual": 0.06579970791605175,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.purge_state[0.0].component_flow_balances[benzene]",
+      "evidence": {
+        "residual": 0.041957832158406205,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.purge_state[0.0].component_flow_balances[toluene]",
+      "evidence": {
+        "residual": 0.023841875763721987,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.purge_state[0.0].phase_fraction_constraint[Liq]",
+      "evidence": {
+        "residual": 0.0015047121939346653,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.purge_state[0.0].phase_fraction_constraint[Vap]",
+      "evidence": {
+        "residual": 0.0417823778816596,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.purge_state[0.0].enth_mol_eqn",
+      "evidence": {
+        "residual": 35.88951425222331,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.purge_state[0.0]._t1_constraint_Vap_Liq",
+      "evidence": {
+        "residual": 0.000586778066633542,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.purge_state[0.0].equilibrium_constraint[Vap,Liq,benzene]",
+      "evidence": {
+        "residual": 0.003142215035040863,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.purge_state[0.0].equilibrium_constraint[Vap,Liq,toluene]",
+      "evidence": {
+        "residual": 0.002037465979810804,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.recycle_state[0.0].total_flow_balance",
+      "evidence": {
+        "residual": 0.06579970791406718,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.recycle_state[0.0].component_flow_balances[benzene]",
+      "evidence": {
+        "residual": 0.04195783215955018,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.recycle_state[0.0].component_flow_balances[toluene]",
+      "evidence": {
+        "residual": 0.0238418757549681,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.recycle_state[0.0].phase_fraction_constraint[Liq]",
+      "evidence": {
+        "residual": 0.0015047122035340976,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.recycle_state[0.0].phase_fraction_constraint[Vap]",
+      "evidence": {
+        "residual": 0.04178237789083508,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.recycle_state[0.0].enth_mol_eqn",
+      "evidence": {
+        "residual": 35.88951424030529,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.recycle_state[0.0]._t1_constraint_Vap_Liq",
+      "evidence": {
+        "residual": 0.000586778066633542,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.recycle_state[0.0].equilibrium_constraint[Vap,Liq,benzene]",
+      "evidence": {
+        "residual": 0.0031422129832208157,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.recycle_state[0.0].equilibrium_constraint[Vap,Liq,toluene]",
+      "evidence": {
+        "residual": 0.0020374659361550584,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.vap.properties[0.0].total_flow_balance",
+      "evidence": {
+        "residual": 0.06579527944165268,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.vap.properties[0.0].component_flow_balances[benzene]",
+      "evidence": {
+        "residual": 0.025215849779804955,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.vap.properties[0.0].component_flow_balances[toluene]",
+      "evidence": {
+        "residual": 0.04057942966185557,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.vap.properties[0.0].phase_fraction_constraint[Liq]",
+      "evidence": {
+        "residual": 0.021544763429007116,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.vap.properties[0.0].phase_fraction_constraint[Vap]",
+      "evidence": {
+        "residual": 0.008216812109267835,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.vap.properties[0.0].enth_mol_eqn",
+      "evidence": {
+        "residual": 17.890535019003437,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.vap.properties[0.0]._teq_constraint_Vap_Liq",
+      "evidence": {
+        "residual": 0.024802152426502744,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.vap.properties[0.0].equilibrium_constraint[Vap,Liq,benzene]",
+      "evidence": {
+        "residual": 0.0033235170849366114,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.vap.properties[0.0].equilibrium_constraint[Vap,Liq,toluene]",
+      "evidence": {
+        "residual": 0.002154940964828711,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.liq.properties[0.0].total_flow_balance",
+      "evidence": {
+        "residual": 0.06580252628150236,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.liq.properties[0.0].component_flow_balances[benzene]",
+      "evidence": {
+        "residual": 0.04697855822412578,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.liq.properties[0.0].component_flow_balances[toluene]",
+      "evidence": {
+        "residual": 0.01882396805664399,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.liq.properties[0.0].phase_fraction_constraint[Liq]",
+      "evidence": {
+        "residual": 0.025893819668993956,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.liq.properties[0.0].phase_fraction_constraint[Vap]",
+      "evidence": {
+        "residual": 0.10643118596136188,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.liq.properties[0.0].enth_mol_eqn",
+      "evidence": {
+        "residual": 7.662519228011661,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.liq.properties[0.0]._t1_constraint_Vap_Liq",
+      "evidence": {
+        "residual": 0.0025387368766587315,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.liq.properties[0.0].equilibrium_constraint[Vap,Liq,benzene]",
+      "evidence": {
+        "residual": 0.057937144352763426,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.liq.properties[0.0].equilibrium_constraint[Vap,Liq,toluene]",
+      "evidence": {
+        "residual": 0.037570499087451026,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.a4_expanded.enth_mol_equality[0.0]",
+      "evidence": {
+        "residual": 0.00030792497273068875,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.a4_expanded.flow_mol_equality[0.0]",
+      "evidence": {
+        "residual": 1.303497280005594,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.a6_expanded.enth_mol_equality[0.0]",
+      "evidence": {
+        "residual": 0.00037248262742650695,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.a6_expanded.flow_mol_equality[0.0]",
+      "evidence": {
+        "residual": 0.7451916328262769,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.a7_expanded.enth_mol_equality[0.0]",
+      "evidence": {
+        "residual": 5.325906749931164e-05,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.a7_expanded.flow_mol_equality[0.0]",
+      "evidence": {
+        "residual": 0.2483974690125308,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "NUMERICAL_WARNING",
+      "severity": "warning",
+      "message": "WARNING: 84 Constraints with large residuals (>1.0E-05)",
+      "location": null,
+      "evidence": {}
+    },
+    {
+      "id": "NUMERICAL_CAUTION",
+      "severity": "info",
+      "message": "Caution: 9 Variables with value close to their bounds (abs=1.0E-04, rel=1.0E-04)",
+      "location": null,
+      "evidence": {}
+    },
+    {
+      "id": "NUMERICAL_CAUTION",
+      "severity": "info",
+      "message": "Caution: 7 Variables with value close to zero (tol=1.0E-08)",
+      "location": null,
+      "evidence": {}
+    },
+    {
+      "id": "NUMERICAL_CAUTION",
+      "severity": "info",
+      "message": "Caution: 1 Variable with extreme value (<1.0E-04 or >1.0E+04)",
+      "location": null,
+      "evidence": {}
+    },
+    {
+      "id": "NUMERICAL_CAUTION",
+      "severity": "info",
+      "message": "Caution: 19 Constraints with mismatched terms",
+      "location": null,
+      "evidence": {}
+    },
+    {
+      "id": "NUMERICAL_CAUTION",
+      "severity": "info",
+      "message": "Caution: 15 Constraints with potential cancellation of terms",
+      "location": null,
+      "evidence": {}
+    },
+    {
+      "id": "NUMERICAL_CAUTION",
+      "severity": "info",
+      "message": "Caution: 28 extreme Jacobian Entries (<1.0E-04 or >1.0E+04)",
+      "location": null,
+      "evidence": {}
+    }
+  ],
+  "summary": {
+    "scaling": {
+      "total_vars": 336,
+      "unscaled_vars": 0,
+      "total_constraints": 284,
+      "unscaled_constraints": 0
+    },
+    "dof": 0,
+    "n_free_vars": 284,
+    "n_equalities": 284,
+    "toolbox_report": "====================================================================================\nModel Statistics\n\n        Activated Blocks: 37 (Deactivated: 0)\n        Free Variables in Activated Constraints: 284 (External: 0)\n            Free Variables with only lower bounds: 78\n            Free Variables with only upper bounds: 0\n            Free Variables with upper and lower bounds: 188\n        Fixed Variables in Activated Constraints: 52 (External: 0)\n        Activated Equality Constraints: 284 (Deactivated: 0)\n        Activated Inequality Constraints: 0 (Deactivated: 0)\n        Activated Objectives: 0 (Deactivated: 0)\n\n------------------------------------------------------------------------------------\n0 WARNINGS\n\n    No warnings found!\n\n------------------------------------------------------------------------------------\n1 Cautions\n\n    Caution: 6 variables fixed to 0\n\n------------------------------------------------------------------------------------\nSuggested next steps:\n\n    Try to initialize/solve your model and then call report_numerical_issues()\n\n====================================================================================\n====================================================================================\nModel Statistics\n\n    Jacobian Condition Number: 1.106E+07\n\n------------------------------------------------------------------------------------\n1 WARNINGS\n\n    WARNING: 84 Constraints with large residuals (>1.0E-05)\n\n------------------------------------------------------------------------------------\n6 Cautions\n\n    Caution: 9 Variables with value close to their bounds (abs=1.0E-04, rel=1.0E-04)\n    Caution: 7 Variables with value close to zero (tol=1.0E-08)\n    Caution: 1 Variable with extreme value (<1.0E-04 or >1.0E+04)\n    Caution: 19 Constraints with mismatched terms\n    Caution: 15 Constraints with potential cancellation of terms\n    Caution: 28 extreme Jacobian Entries (<1.0E-04 or >1.0E+04)\n\n------------------------------------------------------------------------------------\nSuggested next steps:\n\n    display_constraints_with_large_residuals()\n    compute_infeasibility_explanation()\n\n====================================================================================\n",
+    "private_api_used": true,
+    "smallest_singular_values": [
+      7.4925853315261475e-06,
+      1.1834693502714066e-05,
+      1.5736772865330907e-05,
+      2.208452028044738e-05,
+      2.2663842423052896e-05,
+      2.3676221691347058e-05,
+      0.0035705658079018604,
+      0.007764418469605469,
+      0.008934965627554102,
+      0.009161607895284684
+    ]
+  }
+}

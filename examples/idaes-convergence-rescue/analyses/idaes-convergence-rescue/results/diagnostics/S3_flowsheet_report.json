@@ -1,0 +1,100 @@
+{
+  "tool": "flowsheet_report",
+  "schema_version": 1,
+  "status": "findings",
+  "environment": {
+    "python": "3.13.18",
+    "pyomo": "6.10.1",
+    "idaes": "2.13.0",
+    "watertap": "1.8.0",
+    "prommis": "1.1.0+g68c88dba2",
+    "project-pareto": null
+  },
+  "findings": [
+    {
+      "id": "CHECK_TIGHT_TOL_FAILED",
+      "severity": "error",
+      "message": "Missing or inconsistent solution value",
+      "location": "heat_W",
+      "evidence": {
+        "base": 1675506.1327658296,
+        "trial": 1678751.5430621153,
+        "tolerance": 0.0001
+      }
+    },
+    {
+      "id": "CHECK_TIGHT_TOL_FAILED",
+      "severity": "error",
+      "message": "Missing or inconsistent solution value",
+      "location": "vapor_mol_s",
+      "evidence": {
+        "base": 40.91539299155901,
+        "trial": 39.612231619912265,
+        "tolerance": 0.0001
+      }
+    },
+    {
+      "id": "CHECK_TIGHT_TOL_FAILED",
+      "severity": "error",
+      "message": "Missing or inconsistent solution value",
+      "location": "liquid_K",
+      "evidence": {
+        "base": 355.5406165126843,
+        "trial": 367.06435564073894,
+        "tolerance": 0.0001
+      }
+    },
+    {
+      "id": "BALANCE_NOT_CLOSED",
+      "severity": "error",
+      "message": "Unclosed benzene balance",
+      "location": null,
+      "evidence": {
+        "component": "benzene",
+        "generation": 0.0,
+        "relative_residual": 0.008778294030995797,
+        "tolerance": 1e-06,
+        "in": 50.04589855688439,
+        "out": 50.4891067815754
+      }
+    },
+    {
+      "id": "BALANCE_NOT_CLOSED",
+      "severity": "error",
+      "message": "Unclosed toluene balance",
+      "location": null,
+      "evidence": {
+        "component": "toluene",
+        "generation": 0.0,
+        "relative_residual": 0.001349777486698219,
+        "tolerance": 1e-06,
+        "in": 50.01991495741241,
+        "out": 49.952399202316336
+      }
+    },
+    {
+      "id": "BALANCE_NOT_CLOSED",
+      "severity": "error",
+      "message": "Unclosed energy balance",
+      "location": null,
+      "evidence": {
+        "component": "energy",
+        "generation": 1675506.1327658296,
+        "relative_residual": 0.01648686945556437,
+        "tolerance": 1e-06,
+        "in": 3055785.146647654,
+        "out": 4810603.064134406
+      }
+    }
+  ],
+  "summary": {
+    "verdict": "failed",
+    "checklist": {
+      "physical_exit": "pass",
+      "cold_start": "pass",
+      "tight_tolerance": "fail",
+      "balance_closure": "fail"
+    },
+    "units": {}
+  }
+}

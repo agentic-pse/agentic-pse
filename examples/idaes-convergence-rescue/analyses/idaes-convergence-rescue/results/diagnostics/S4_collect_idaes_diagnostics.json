@@ -1,0 +1,82 @@
+{
+  "tool": "collect_idaes_diagnostics",
+  "schema_version": 1,
+  "status": "ok",
+  "environment": {
+    "python": "3.13.18",
+    "pyomo": "6.10.1",
+    "idaes": "2.13.0",
+    "watertap": "1.8.0",
+    "prommis": "1.1.0+g68c88dba2",
+    "project-pareto": null
+  },
+  "findings": [
+    {
+      "id": "NUMERICAL_CAUTION",
+      "severity": "info",
+      "message": "Caution: 20 Variables with value close to their bounds (abs=1.0E-04, rel=1.0E-04)",
+      "location": null,
+      "evidence": {}
+    },
+    {
+      "id": "NUMERICAL_CAUTION",
+      "severity": "info",
+      "message": "Caution: 7 Variables with value close to zero (tol=1.0E-08)",
+      "location": null,
+      "evidence": {}
+    },
+    {
+      "id": "NUMERICAL_CAUTION",
+      "severity": "info",
+      "message": "Caution: 20 Variables with extreme value (<1.0E-04 or >1.0E+04)",
+      "location": null,
+      "evidence": {}
+    },
+    {
+      "id": "NUMERICAL_CAUTION",
+      "severity": "info",
+      "message": "Caution: 26 Constraints with mismatched terms",
+      "location": null,
+      "evidence": {}
+    },
+    {
+      "id": "NUMERICAL_CAUTION",
+      "severity": "info",
+      "message": "Caution: 42 Constraints with potential cancellation of terms",
+      "location": null,
+      "evidence": {}
+    },
+    {
+      "id": "NUMERICAL_CAUTION",
+      "severity": "info",
+      "message": "Caution: 98 extreme Jacobian Entries (<1.0E-04 or >1.0E+04)",
+      "location": null,
+      "evidence": {}
+    }
+  ],
+  "summary": {
+    "scaling": {
+      "total_vars": 336,
+      "unscaled_vars": 0,
+      "total_constraints": 284,
+      "unscaled_constraints": 0
+    },
+    "dof": 0,
+    "n_free_vars": 284,
+    "n_equalities": 284,
+    "toolbox_report": "====================================================================================\nModel Statistics\n\n        Activated Blocks: 37 (Deactivated: 0)\n        Free Variables in Activated Constraints: 284 (External: 0)\n            Free Variables with only lower bounds: 78\n            Free Variables with only upper bounds: 0\n            Free Variables with upper and lower bounds: 188\n        Fixed Variables in Activated Constraints: 52 (External: 0)\n        Activated Equality Constraints: 284 (Deactivated: 0)\n        Activated Inequality Constraints: 0 (Deactivated: 0)\n        Activated Objectives: 0 (Deactivated: 0)\n\n------------------------------------------------------------------------------------\n0 WARNINGS\n\n    No warnings found!\n\n------------------------------------------------------------------------------------\n1 Cautions\n\n    Caution: 6 variables fixed to 0\n\n------------------------------------------------------------------------------------\nSuggested next steps:\n\n    Try to initialize/solve your model and then call report_numerical_issues()\n\n====================================================================================\n====================================================================================\nModel Statistics\n\n    Jacobian Condition Number: 9.138E+06\n\n------------------------------------------------------------------------------------\n0 WARNINGS\n\n    No warnings found!\n\n------------------------------------------------------------------------------------\n6 Cautions\n\n    Caution: 20 Variables with value close to their bounds (abs=1.0E-04, rel=1.0E-04)\n    Caution: 7 Variables with value close to zero (tol=1.0E-08)\n    Caution: 20 Variables with extreme value (<1.0E-04 or >1.0E+04)\n    Caution: 26 Constraints with mismatched terms\n    Caution: 42 Constraints with potential cancellation of terms\n    Caution: 98 extreme Jacobian Entries (<1.0E-04 or >1.0E+04)\n\n------------------------------------------------------------------------------------\nSuggested next steps:\n\n    If you still have issues converging your model consider:\n\n        prepare_degeneracy_hunter()\n        prepare_svd_toolbox()\n\n====================================================================================\n",
+    "private_api_used": true,
+    "smallest_singular_values": [
+      1.0375511546216708e-05,
+      1.2740592721430353e-05,
+      1.834478608248815e-05,
+      1.9483369216443033e-05,
+      2.4520661839608474e-05,
+      3.28542273580978e-05,
+      0.0035724388560030534,
+      0.007713394026755627,
+      0.008825520650685724,
+      0.009119589753221257
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "tool": "flowsheet_report",
+  "schema_version": 1,
+  "status": "findings",
+  "environment": {
+    "python": "3.13.18",
+    "pyomo": "6.10.1",
+    "idaes": "2.13.0",
+    "watertap": "1.8.0",
+    "prommis": "1.1.0+g68c88dba2",
+    "project-pareto": null
+  },
+  "findings": [
+    {
+      "id": "BALANCE_NOT_CLOSED",
+      "severity": "error",
+      "message": "Unclosed energy balance",
+      "location": null,
+      "evidence": {
+        "component": "energy",
+        "generation": 1676924.2222325797,
+        "relative_residual": 0.0007630685308198055,
+        "tolerance": 1e-06,
+        "in": 3050982.416915595,
+        "out": 4731517.110958583
+      }
+    }
+  ],
+  "summary": {
+    "verdict": "failed",
+    "checklist": {
+      "physical_exit": "pass",
+      "cold_start": "pass",
+      "tight_tolerance": "pass",
+      "balance_closure": "fail"
+    },
+    "units": {}
+  }
+}
