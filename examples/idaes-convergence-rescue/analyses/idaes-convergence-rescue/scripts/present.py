@@ -39,12 +39,12 @@ def scientific(value, digits=2):
 
 
 def conditioning(ax, rows):
-    log_axis(ax, "Scaled Jacobian condition number", (1e4, 1e19), [4, 8, 12, 16])
-    for power, label in [(12, "Ill-conditioned above"), (8, "Healthy below")]:
+    log_axis(ax, "Scaled Jacobian condition number\n(final iterate)", (1e4, 1e19), [4, 8, 12, 16])
+    for power, label in [(12, "Ill-conditioned screen"), (8, "S4 acceptance limit")]:
         limit = 10**power
         ax.axhline(limit, color=MUTED, ls="--", lw=1)
         ax.annotate(
-            label + rf" $10^{{{power}}}$",
+            label + rf" ($10^{{{power}}}$)",
             (0, limit),
             xytext=(-15, 5),
             textcoords="offset points",
@@ -82,7 +82,7 @@ def conditioning(ax, rows):
 
 
 def traces(ax, rows, trace):
-    log_axis(ax, "IPOPT primal infeasibility", (1e-11, 1e9), range(-9, 9, 4))
+    log_axis(ax, "Ipopt primal infeasibility", (1e-11, 1e9), range(-9, 9, 4))
     # Expand the first four iterations while preserving the full restoration history.
     ax.set_xscale("symlog", linthresh=5)
     ax.set_xlim(-0.3, 108)
@@ -158,12 +158,12 @@ def balances(ax, rows):
             s=52,
         )
     ax.axhline(1e-6, color=MUTED, ls="--", lw=1)
-    ax.text(-0.25, 2.5e-6, "Closure limit  10⁻⁶", color=MUTED, fontsize=9)
+    ax.text(-0.25, 2.5e-6, "Closure limit  $10^{-6}$", color=MUTED, fontsize=9)
     ax.legend(loc="lower left", frameon=False, fontsize=9)
     s3 = rows[3]
     ax.text(
         3.15,
-        1e-4,
+        5e-5,
         f"S3  {s3['termination'].capitalize()} exit, failed closure",
         ha="center",
         va="center",
@@ -171,8 +171,8 @@ def balances(ax, rows):
         weight="bold",
     )
     ax.text(
-        3.88,
-        3e-11,
+        3.6,
+        1e-15,
         "S4 reaches\nmachine precision",
         ha="right",
         va="center",
@@ -232,7 +232,7 @@ def present(analysis_dir: Path) -> Path:
         (a, b, c, d),
         [
             "A   Jacobian conditioning",
-            "B   IPOPT feasibility and restoration",
+            "B   Ipopt feasibility and restoration",
             "C   Boundary balance closure",
             "D   Convergence checks",
         ],

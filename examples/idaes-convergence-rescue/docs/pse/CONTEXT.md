@@ -14,7 +14,6 @@ No shaft work or reaction enters the balances.
 
 ## Controlled comparisons
 
-
 - S0 retains the 50 mol/s tear fix after expansion. It also fixes feed
   pressure at 101325 Pa and flash pressure change at zero while releasing
   discharge pressure. Removing the tear fix alone restores zero degrees
@@ -33,10 +32,10 @@ No shaft work or reaction enters the balances.
   10 kJ/mol and 1 MW.
 
   At fixed S4 values the partial factors raise the spectral condition
-  number from 1.74 million to 619 trillion. The static finding identifies mixed
-  mechanisms.
-
-  The numerical comparison tests the entire factor set.
+  number from 1.74 million to 619 trillion. The numerical comparison
+  tests the entire factor set. `audit_scaling --static` flagged
+  `SCALING_MIXED_MECHANISM` because `scale_seeded` in `seeded_defects.py`
+  combines legacy `set_scaling_factor` with modern `CustomScalerBase`.
   Without initialization, restoration begins at iteration 3 and the
   final scaled benzene balance error at the heater inlet is 0.166.
 
@@ -64,8 +63,11 @@ times the largest of unity and the absolute flows and supply. Require
 each ratio below 0.000001. Only the heater supplies energy. Use phase flow
 terms at product and feed blocks, including the small phases.
 
-Early nonoptimal attempts have no repeat evidence. Require zero restoration
-iterations and scaled Jacobian condition numbers below 100 million for S4.
+Early nonoptimal attempts have no repeat evidence. S4 requires zero
+restoration iterations and scaled Jacobian condition numbers in the
+healthy range. Following the [IDAES scaling playbook](../../../../plugin/references/idaes/scaling-playbook.md),
+`audit_scaling` screens values `< 1e8` as healthy (the S4 acceptance
+criterion), `1e8–1e12` as marginal and `> 1e12` as ill-conditioned.
 The audit reports the spectral norm condition number and IDAES uses
 the Frobenius norm. Ipopt reports unscaled primal infeasibility in the
 trace. The maximum scaled residual uses evaluable rows at the last point.

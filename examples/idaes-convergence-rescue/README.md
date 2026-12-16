@@ -8,7 +8,7 @@ stricter stopping criteria, the flash produced **39.612 mol/s of vapor**
 at a heater duty of **1.679 MW**. Both component balances and the energy
 balance closed within 1 part per million.
 
-![Recycle flowsheet, Ipopt infeasibility history, Jacobian conditioning and convergence checks across five attempts](analyses/idaes-convergence-rescue/figures/convergence-rescue.png)
+![Jacobian conditioning, Ipopt primal infeasibility with restoration, boundary balance closure and the four-check convergence matrix across five attempts](analyses/idaes-convergence-rescue/figures/convergence-rescue.png)
 
 ## Reproduce
 
@@ -29,7 +29,7 @@ solution with its tighter comparison values, and falsify the initial
 degree count. The live tests skip when IDAES or Ipopt is absent.
 
 For a fresh study, use this repository with IDAES 2.13, Pyomo, NumPy,
-SciPy, the PyNumero ASL extension and Ipopt. The
+SciPy, matplotlib, the PyNumero ASL extension and Ipopt. The
 [recorded environment](analyses/idaes-convergence-rescue/results/run_record.json)
 used Ipopt 3.13.2 with MA27. Run the following commands in that environment.
 
@@ -39,12 +39,14 @@ study=analyses/idaes-convergence-rescue
 out=$(mktemp -d)
 python "$study/scripts/run.py" "$out" --ftpx-control
 python "$study/scripts/recompute.py" "$out"
+python "$study/scripts/present.py" "$out"
 python -m unittest discover -s tests -v
 ```
 
-Omit the control flag to run only the five main attempts. Omitting the
-output directory refreshes the retained results. The live tests also
-replay the diagnostic, static scaling and flowsheet reporting commands.
+Omit the control flag to run only the five main attempts. Omit `"$out"`
+from all three scripts to refresh both the retained results and the
+retained figure in place. The live tests also replay the diagnostic,
+static scaling and flowsheet reporting commands.
 
 ## Follow the diagnosis
 
@@ -60,9 +62,12 @@ replay the diagnostic, static scaling and flowsheet reporting commands.
    removes a nearly singular pressure loop. S1 still spends 96 of 100
    iterations in restoration.
 
-3. **Scale and initialize with `pse:idaes-scale-init`.** At the same
-   operating point, scaling all units and connecting equations reduces
+3. **Scale and initialize with `pse:idaes-scale-init`.** At the fixed
+   [S4 operating point](analyses/idaes-convergence-rescue/results/ablations.csv),
+   scaling all units and connecting equations reduces
    the Jacobian condition number from 6.19 × 10¹⁴ to 1.74 × 10⁶.
+   Panel A uses each attempt’s final iterate, yielding a 7.6 × 10¹⁰-fold
+   drop from S1 to S4.
    S2 still enters restoration at iteration 3 from the default guesses.
    Sequential initialization with Wegstein acceleration gives S3 an
    optimal exit in four iterations.
