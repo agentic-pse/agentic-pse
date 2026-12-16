@@ -1,7 +1,6 @@
 """Scaling audits operate on source and duck models without an IDAES installation."""
 
 import json
-import os
 import subprocess
 import sys
 import tempfile
@@ -22,9 +21,9 @@ class UnitScaler(Base):
 
 
 class ScalingTests(unittest.TestCase):
-    def cli(self, *args, code=0, env=None):
+    def cli(self, *args, code=0):
         proc = subprocess.run([sys.executable, audit.__file__, *args, "--json"],
-                              text=True, capture_output=True, env=env)
+                              text=True, capture_output=True)
         self.assertEqual(proc.returncode, code, proc.stdout + proc.stderr)
         result = json.loads(proc.stdout)
         self.assertEqual(result["tool"], "audit_scaling")
@@ -134,11 +133,8 @@ def make():
             self.assertEqual([f["id"] for f in result["findings"]], ["JACOBIAN_MARGINAL"])
 
     def test_missing_pyomo(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            Path(tmp, "pyomo.py").write_text("raise ImportError('missing Pyomo')")
-            result = self.cli("--module", "fake.idaes.mod", code=3,
-                              env=dict(os.environ, PYTHONPATH=tmp))
-            self.assertEqual(result["status"], "unavailable")
+        result = self.cli("--module", "pyomo.missing_test_module", code=3)
+        self.assertEqual(result["status"], "unavailable")
 
 
 if __name__ == "__main__":

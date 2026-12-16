@@ -55,7 +55,7 @@ and retain its output with the case so others can reproduce the observation.
 | `scripts/idaes/collect_idaes_diagnostics.py` | Structural and numerical diagnostics in JSON |
 | `scripts/idaes/audit_scaling.py` | Variable and constraint scaling |
 | `scripts/idaes/verify_property_block.py` | Property block checks |
-| `scripts/idaes/flowsheet_report.py` | Flowsheet structure and degrees of freedom |
+| `scripts/idaes/flowsheet_report.py` | Machine-readable stream tables, overall mass and energy balance closure, and four-item convergence checklist |
 | `scripts/idaes/verify_costing_order.py` | Costing block construction order |
 
 ## Interoperation with DOE PrOMMiS skills

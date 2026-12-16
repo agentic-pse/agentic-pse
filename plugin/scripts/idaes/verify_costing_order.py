@@ -34,16 +34,39 @@ def number(node):
     return None
 
 
+def unit_receiver(node, fallback):
+    key = "flowsheet_costing_block"
+    for kw in node.keywords:
+        if kw.arg == key:
+            return ast.unparse(kw.value)
+    for config in [*node.args, *(kw.value for kw in node.keywords)]:
+        if isinstance(config, ast.Dict):
+            for field, value in zip(config.keys, config.values):
+                if isinstance(field, ast.Constant) and field.value == key:
+                    return ast.unparse(value)
+        elif isinstance(config, ast.Call) and name(config.func) == "dict":
+            for kw in config.keywords:
+                if kw.arg == key:
+                    return ast.unparse(kw.value)
+    if node.args and not isinstance(node.args[0], ast.Dict):
+        return ast.unparse(node.args[0])
+    return fallback
+
+
 class Trace(ast.NodeVisitor):
     """Approximate execution order, visiting each reachable helper body once."""
 
     def __init__(self, path, tree):
         self.path = path
-        self.functions = {f.name: f for f in tree.body if isinstance(f, ast.FunctionDef)}
+        self.functions = {f.name: f for f in tree.body if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef))}
         self.visited = set()
         self.events = []
+        self.last_package = None
         self.findings = []
-        self.costing_calls = set()
+        self.targets = {}
+
+    def record(self, receiver, event, loc):
+        self.events.append((receiver, event, loc))
 
     def location(self, node):
         return f"{self.path}:{node.lineno}"
@@ -71,13 +94,13 @@ class Trace(ast.NodeVisitor):
         targets = node.targets if isinstance(node, ast.Assign) else [node.target]
         if node.value is None:
             return
-        if any(isinstance(t, ast.Attribute) and t.attr == "costing" for t in targets):
-            self.costing_calls.add(node.value)
+        if isinstance(node.value, ast.Call):
+            self.targets[node.value] = targets[0]
         self.visit(node.value)
         for target in targets:
             self.check_range(name(target), node.value)
             if isinstance(target, ast.Attribute) and target.attr in BASE:
-                self.events.append(("base_config", self.location(target)))
+                self.record(ast.unparse(target.value), "base_config", self.location(target))
 
     visit_AnnAssign = visit_Assign
 
@@ -88,17 +111,18 @@ class Trace(ast.NodeVisitor):
         if isinstance(node.func, ast.Name) and func in self.functions:
             self.inline(func)
         elif func in {"FlowsheetCostingBlock", "WaterTAPCosting", "QGESSCosting"} or (
-            node in self.costing_calls and func.endswith("Costing")
+            name(self.targets.get(node)).endswith("costing") and func.endswith("Costing")
         ):
-            self.events.append(("flowsheet_costing", loc))
+            self.last_package = ast.unparse(self.targets[node]) if node in self.targets else None
+            self.record(self.last_package, "flowsheet_costing", loc)
             if any(k.arg in BASE for k in node.keywords):
-                self.events.append(("base_config", loc))
+                self.record(self.last_package, "base_config", loc)
         elif func == "UnitModelCostingBlock":
-            self.events.append(("unit_costing", loc))
+            self.record(unit_receiver(node, self.last_package), "unit_costing", loc)
         elif isinstance(node.func, ast.Attribute) and func == "cost_process":
-            self.events.append(("cost_process", loc))
+            self.record(ast.unparse(node.func.value), "cost_process", loc)
         elif isinstance(node.func, ast.Attribute) and func in AGGREGATES:
-            self.events.append(("aggregate", loc))
+            self.record(ast.unparse(node.func.value), "aggregate", loc)
             if func == "add_LCOW":
                 flow = node.args[0] if node.args else next(
                     (k.value for k in node.keywords if k.arg == "flow"), None)
@@ -109,8 +133,9 @@ class Trace(ast.NodeVisitor):
             self.check_range(kw.arg or "", kw.value)
 
     def check_order(self):
-        first = {}
-        for event, loc in self.events:
+        packages = {}
+        for receiver, event, loc in self.events:
+            first = packages.setdefault(receiver, {})
             first.setdefault(event, loc)
             if event == "unit_costing":
                 if "flowsheet_costing" not in first:
@@ -125,9 +150,9 @@ class Trace(ast.NodeVisitor):
             elif event == "aggregate" and "cost_process" not in first:
                 self.findings.append(finding("COSTING_AGGREGATE_BEFORE_PROCESS", "error",
                     "Call cost_process() before adding aggregate metrics", loc))
-        if "cost_process" not in first:
+        for first in packages.values():
             loc = first.get("unit_costing") or first.get("aggregate")
-            if loc:
+            if loc and "cost_process" not in first:
                 self.findings.append(finding("COSTING_PROCESS_MISSING", "error",
                     "No cost_process() call found in this trace", loc))
 
@@ -144,14 +169,33 @@ def static(paths, entry):
         trace = Trace(path, tree)
         trace.visit(tree)
         if entry:
-            matched |= entry in trace.functions
-            trace.inline(entry)
+            if entry in trace.functions:
+                matched = True
+                trace.inline(entry)
+                if not trace.events:
+                    other = Trace(path, tree)
+                    for func in trace.functions:
+                        other.inline(func)
+                        if other.events:
+                            findings.append(finding("COSTING_UNTRACED_CALLS", "warning",
+                                f"Entry {entry!r} misses costing calls in {func!r}",
+                                trace.location(trace.functions[func])))
+                            break
         else:
-            for func in ("main", "build", "build_model"):
+            for func in trace.functions:
+                if func in trace.visited:
+                    continue
+                events, issues = len(trace.events), len(trace.findings)
                 trace.inline(func)
+                # Ignore range checks from unrelated functions discovered by the scan.
+                if len(trace.events) == events:
+                    del trace.findings[issues:]
         trace.check_order()
         findings.extend(trace.findings)
-    if not files or (entry and not matched):
+    if entry and not matched:
+        findings.append(finding("COSTING_ENTRY_NOT_FOUND", "error",
+                                f"No top-level function named {entry!r} found"))
+    elif not files:
         raise ValueError(f"No matching Python source for entry {entry!r}")
     return envelope(TOOL, findings, {"files": len(files)})
 
@@ -276,7 +320,11 @@ def main():
             root = load_target(args.module, args.file, args.builder)
             result = live(resolve_block(root, args.block))
     except Exception as exc:
-        unavailable = isinstance(exc, ImportError)
+        unavailable = isinstance(exc, ImportError) and (
+            (exc.name or "").split(".")[0] in {
+                "pyomo", "idaes", "watertap", "prommis", "pareto", "reaktoro_pse"
+            } or optional_import("pyomo") is None
+        )
         result = envelope(TOOL, [finding("COSTING_UNAVAILABLE" if unavailable else "COSTING_ERROR",
             "error", str(exc))], {}, status="unavailable" if unavailable else "error")
     return emit(result, args.json)

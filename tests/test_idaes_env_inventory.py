@@ -1,6 +1,7 @@
 """Exercise the inventory CLI with only the standard library installed."""
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -49,12 +50,14 @@ class InventoryTests(unittest.TestCase):
             (root / "idaes.py").write_text("import os\nbin_directory = os.getcwd()\n")
             (root / "idaes_pse-1.2.dist-info").mkdir()
             (root / "idaes_pse-1.2.dist-info/METADATA").write_text("Name: idaes-pse\nVersion: 1.2\n")
-            solver = root / "example-solver"
-            solver.touch(mode=0o755)
+            solver = root / ("example-solver.cmd" if os.name == "nt" else "example-solver")
+            solver.touch()
+            if os.name != "nt":
+                solver.chmod(0o755)
             result = self.cli("--cwd", tmp, "--require", "idaes",
-                              "--require-solver", solver.name)
+                              "--require-solver", "example-solver")
             self.assertEqual(result["summary"]["packages"]["idaes-pse"], "1.2")
-            self.assertEqual(result["summary"]["solvers"][solver.name], str(solver))
+            self.assertEqual(Path(result["summary"]["solvers"]["example-solver"]), solver)
 
     def test_imports(self):
         with tempfile.TemporaryDirectory() as tmp:
