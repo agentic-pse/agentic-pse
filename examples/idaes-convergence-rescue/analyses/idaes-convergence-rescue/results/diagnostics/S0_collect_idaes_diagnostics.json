@@ -1,0 +1,1702 @@
+{
+  "tool": "collect_idaes_diagnostics",
+  "schema_version": 1,
+  "status": "findings",
+  "environment": {
+    "python": "3.13.18",
+    "pyomo": "6.10.1",
+    "idaes": "2.13.0",
+    "watertap": "1.8.0",
+    "prommis": "1.1.0+g68c88dba2",
+    "project-pareto": null
+  },
+  "findings": [
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.feed.properties[0.0].enth_mol_eqn",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.feed.properties[0.0]._t1_constraint_Vap_Liq",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.feed.properties[0.0].eq_temperature_bubble[Vap,Liq]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.feed.properties[0.0].eq_mole_frac_tbub[Vap,Liq,benzene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.feed.properties[0.0].eq_mole_frac_tbub[Vap,Liq,toluene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.feed.properties[0.0]._teq_constraint_Vap_Liq",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.feed.properties[0.0].eq_temperature_dew[Vap,Liq]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.feed.properties[0.0].eq_mole_frac_tdew[Vap,Liq,benzene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.feed.properties[0.0].eq_mole_frac_tdew[Vap,Liq,toluene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.feed.properties[0.0].equilibrium_constraint[Vap,Liq,benzene]",
+      "evidence": {
+        "residual": 43773.03174590043,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.feed.properties[0.0].equilibrium_constraint[Vap,Liq,toluene]",
+      "evidence": {
+        "residual": 48582.32660378862,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.material_mixing_equations[0.0,benzene]",
+      "evidence": {
+        "residual": 50.0,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.material_mixing_equations[0.0,toluene]",
+      "evidence": {
+        "residual": 50.0,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.enthalpy_mixing_equations[0.0]",
+      "evidence": {
+        "residual": 4850000.0,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.mix.minimum_pressure_constraint[0.0,1]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.mix.minimum_pressure_constraint[0.0,2]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.mix.mixture_pressure[0.0]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.mix.feed_state[0.0].enth_mol_eqn",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.mix.feed_state[0.0]._t1_constraint_Vap_Liq",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.mix.feed_state[0.0].eq_temperature_bubble[Vap,Liq]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.mix.feed_state[0.0].eq_mole_frac_tbub[Vap,Liq,benzene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.mix.feed_state[0.0].eq_mole_frac_tbub[Vap,Liq,toluene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.mix.feed_state[0.0]._teq_constraint_Vap_Liq",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.mix.feed_state[0.0].eq_temperature_dew[Vap,Liq]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.mix.feed_state[0.0].eq_mole_frac_tdew[Vap,Liq,benzene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.mix.feed_state[0.0].eq_mole_frac_tdew[Vap,Liq,toluene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.feed_state[0.0].equilibrium_constraint[Vap,Liq,benzene]",
+      "evidence": {
+        "residual": 43110.53174590043,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.feed_state[0.0].equilibrium_constraint[Vap,Liq,toluene]",
+      "evidence": {
+        "residual": 47919.82660378862,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.recycle_state[0.0].total_flow_balance",
+      "evidence": {
+        "residual": 50.0,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.recycle_state[0.0].component_flow_balances[benzene]",
+      "evidence": {
+        "residual": 25.0,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.recycle_state[0.0].component_flow_balances[toluene]",
+      "evidence": {
+        "residual": 25.0,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.recycle_state[0.0].phase_fraction_constraint[Liq]",
+      "evidence": {
+        "residual": 25.0,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.recycle_state[0.0].phase_fraction_constraint[Vap]",
+      "evidence": {
+        "residual": 25.0,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.mix.recycle_state[0.0].enth_mol_eqn",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.mix.recycle_state[0.0]._t1_constraint_Vap_Liq",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.mix.recycle_state[0.0].eq_temperature_bubble[Vap,Liq]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.mix.recycle_state[0.0].eq_mole_frac_tbub[Vap,Liq,benzene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.mix.recycle_state[0.0].eq_mole_frac_tbub[Vap,Liq,toluene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.mix.recycle_state[0.0]._teq_constraint_Vap_Liq",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.mix.recycle_state[0.0].eq_temperature_dew[Vap,Liq]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.mix.recycle_state[0.0].eq_mole_frac_tdew[Vap,Liq,benzene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.mix.recycle_state[0.0].eq_mole_frac_tdew[Vap,Liq,toluene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.recycle_state[0.0].equilibrium_constraint[Vap,Liq,benzene]",
+      "evidence": {
+        "residual": 43110.53174590043,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.recycle_state[0.0].equilibrium_constraint[Vap,Liq,toluene]",
+      "evidence": {
+        "residual": 47919.82660378862,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.mix.mixed_state[0.0].enth_mol_eqn",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.mix.mixed_state[0.0]._t1_constraint_Vap_Liq",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.mix.mixed_state[0.0].eq_temperature_bubble[Vap,Liq]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.mix.mixed_state[0.0].eq_mole_frac_tbub[Vap,Liq,benzene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.mix.mixed_state[0.0].eq_mole_frac_tbub[Vap,Liq,toluene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.mix.mixed_state[0.0]._teq_constraint_Vap_Liq",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.mix.mixed_state[0.0].eq_temperature_dew[Vap,Liq]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.mix.mixed_state[0.0].eq_mole_frac_tdew[Vap,Liq,benzene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.mix.mixed_state[0.0].eq_mole_frac_tdew[Vap,Liq,toluene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.mixed_state[0.0].equilibrium_constraint[Vap,Liq,benzene]",
+      "evidence": {
+        "residual": 43110.53174590043,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.mix.mixed_state[0.0].equilibrium_constraint[Vap,Liq,toluene]",
+      "evidence": {
+        "residual": 47919.82660378862,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.heater.control_volume.enthalpy_balances[0.0]",
+      "evidence": {
+        "residual": 359223.3314316431,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.heater.control_volume.properties_in[0.0].enth_mol_eqn",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.heater.control_volume.properties_in[0.0]._t1_constraint_Vap_Liq",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.heater.control_volume.properties_in[0.0].eq_temperature_bubble[Vap,Liq]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.heater.control_volume.properties_in[0.0].eq_mole_frac_tbub[Vap,Liq,benzene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.heater.control_volume.properties_in[0.0].eq_mole_frac_tbub[Vap,Liq,toluene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.heater.control_volume.properties_in[0.0]._teq_constraint_Vap_Liq",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.heater.control_volume.properties_in[0.0].eq_temperature_dew[Vap,Liq]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.heater.control_volume.properties_in[0.0].eq_mole_frac_tdew[Vap,Liq,benzene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.heater.control_volume.properties_in[0.0].eq_mole_frac_tdew[Vap,Liq,toluene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.heater.control_volume.properties_in[0.0].equilibrium_constraint[Vap,Liq,benzene]",
+      "evidence": {
+        "residual": 43110.53174590043,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.heater.control_volume.properties_in[0.0].equilibrium_constraint[Vap,Liq,toluene]",
+      "evidence": {
+        "residual": 47919.82660378862,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.heater.control_volume.properties_out[0.0].enth_mol_eqn",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.heater.control_volume.properties_out[0.0]._t1_constraint_Vap_Liq",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.heater.control_volume.properties_out[0.0].eq_temperature_bubble[Vap,Liq]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.heater.control_volume.properties_out[0.0].eq_mole_frac_tbub[Vap,Liq,benzene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.heater.control_volume.properties_out[0.0].eq_mole_frac_tbub[Vap,Liq,toluene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.heater.control_volume.properties_out[0.0]._teq_constraint_Vap_Liq",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.heater.control_volume.properties_out[0.0].eq_temperature_dew[Vap,Liq]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.heater.control_volume.properties_out[0.0].eq_mole_frac_tdew[Vap,Liq,benzene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.heater.control_volume.properties_out[0.0].eq_mole_frac_tdew[Vap,Liq,toluene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.heater.control_volume.properties_out[0.0].equilibrium_constraint[Vap,Liq,benzene]",
+      "evidence": {
+        "residual": 43110.53174590043,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.heater.control_volume.properties_out[0.0].equilibrium_constraint[Vap,Liq,toluene]",
+      "evidence": {
+        "residual": 47919.82660378862,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.flash.control_volume.enthalpy_balances[0.0]",
+      "evidence": {
+        "residual": 6.507501032203436,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.flash.control_volume.pressure_balance[0.0]",
+      "evidence": {
+        "residual": 1325.0,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.flash.control_volume.properties_in[0.0].enth_mol_eqn",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.flash.control_volume.properties_in[0.0]._t1_constraint_Vap_Liq",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.flash.control_volume.properties_in[0.0].eq_temperature_bubble[Vap,Liq]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.flash.control_volume.properties_in[0.0].eq_mole_frac_tbub[Vap,Liq,benzene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.flash.control_volume.properties_in[0.0].eq_mole_frac_tbub[Vap,Liq,toluene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.flash.control_volume.properties_in[0.0]._teq_constraint_Vap_Liq",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.flash.control_volume.properties_in[0.0].eq_temperature_dew[Vap,Liq]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.flash.control_volume.properties_in[0.0].eq_mole_frac_tdew[Vap,Liq,benzene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.flash.control_volume.properties_in[0.0].eq_mole_frac_tdew[Vap,Liq,toluene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.flash.control_volume.properties_in[0.0].equilibrium_constraint[Vap,Liq,benzene]",
+      "evidence": {
+        "residual": 43110.53174590043,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.flash.control_volume.properties_in[0.0].equilibrium_constraint[Vap,Liq,toluene]",
+      "evidence": {
+        "residual": 47919.82660378862,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.flash.control_volume.properties_out[0.0].enth_mol_eqn",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.flash.control_volume.properties_out[0.0]._t1_constraint_Vap_Liq",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.flash.control_volume.properties_out[0.0].eq_temperature_bubble[Vap,Liq]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.flash.control_volume.properties_out[0.0].eq_mole_frac_tbub[Vap,Liq,benzene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.flash.control_volume.properties_out[0.0].eq_mole_frac_tbub[Vap,Liq,toluene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.flash.control_volume.properties_out[0.0]._teq_constraint_Vap_Liq",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.flash.control_volume.properties_out[0.0].eq_temperature_dew[Vap,Liq]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.flash.control_volume.properties_out[0.0].eq_mole_frac_tdew[Vap,Liq,benzene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.flash.control_volume.properties_out[0.0].eq_mole_frac_tdew[Vap,Liq,toluene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.flash.control_volume.properties_out[0.0].equilibrium_constraint[Vap,Liq,benzene]",
+      "evidence": {
+        "residual": 43773.03174590043,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.flash.control_volume.properties_out[0.0].equilibrium_constraint[Vap,Liq,toluene]",
+      "evidence": {
+        "residual": 48582.32660378862,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.material_splitting_eqn[0.0,purge,benzene]",
+      "evidence": {
+        "residual": 25.0,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.material_splitting_eqn[0.0,purge,toluene]",
+      "evidence": {
+        "residual": 25.0,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.material_splitting_eqn[0.0,recycle,benzene]",
+      "evidence": {
+        "residual": 25.0,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.material_splitting_eqn[0.0,recycle,toluene]",
+      "evidence": {
+        "residual": 25.0,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.split.mixed_state[0.0].enth_mol_eqn",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.split.mixed_state[0.0]._t1_constraint_Vap_Liq",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.split.mixed_state[0.0].eq_temperature_bubble[Vap,Liq]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.split.mixed_state[0.0].eq_mole_frac_tbub[Vap,Liq,benzene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.split.mixed_state[0.0].eq_mole_frac_tbub[Vap,Liq,toluene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.split.mixed_state[0.0]._teq_constraint_Vap_Liq",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.split.mixed_state[0.0].eq_temperature_dew[Vap,Liq]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.split.mixed_state[0.0].eq_mole_frac_tdew[Vap,Liq,benzene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.split.mixed_state[0.0].eq_mole_frac_tdew[Vap,Liq,toluene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.mixed_state[0.0].equilibrium_constraint[Vap,Liq,benzene]",
+      "evidence": {
+        "residual": 43110.53174590043,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.mixed_state[0.0].equilibrium_constraint[Vap,Liq,toluene]",
+      "evidence": {
+        "residual": 47919.82660378862,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.split.purge_state[0.0].enth_mol_eqn",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.split.purge_state[0.0]._t1_constraint_Vap_Liq",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.split.purge_state[0.0].eq_temperature_bubble[Vap,Liq]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.split.purge_state[0.0].eq_mole_frac_tbub[Vap,Liq,benzene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.split.purge_state[0.0].eq_mole_frac_tbub[Vap,Liq,toluene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.split.purge_state[0.0]._teq_constraint_Vap_Liq",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.split.purge_state[0.0].eq_temperature_dew[Vap,Liq]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.split.purge_state[0.0].eq_mole_frac_tdew[Vap,Liq,benzene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.split.purge_state[0.0].eq_mole_frac_tdew[Vap,Liq,toluene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.purge_state[0.0].equilibrium_constraint[Vap,Liq,benzene]",
+      "evidence": {
+        "residual": 43110.53174590043,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.purge_state[0.0].equilibrium_constraint[Vap,Liq,toluene]",
+      "evidence": {
+        "residual": 47919.82660378862,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.split.recycle_state[0.0].enth_mol_eqn",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.split.recycle_state[0.0]._t1_constraint_Vap_Liq",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.split.recycle_state[0.0].eq_temperature_bubble[Vap,Liq]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.split.recycle_state[0.0].eq_mole_frac_tbub[Vap,Liq,benzene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.split.recycle_state[0.0].eq_mole_frac_tbub[Vap,Liq,toluene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.split.recycle_state[0.0]._teq_constraint_Vap_Liq",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.split.recycle_state[0.0].eq_temperature_dew[Vap,Liq]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.split.recycle_state[0.0].eq_mole_frac_tdew[Vap,Liq,benzene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.split.recycle_state[0.0].eq_mole_frac_tdew[Vap,Liq,toluene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.recycle_state[0.0].equilibrium_constraint[Vap,Liq,benzene]",
+      "evidence": {
+        "residual": 43110.53174590043,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.split.recycle_state[0.0].equilibrium_constraint[Vap,Liq,toluene]",
+      "evidence": {
+        "residual": 47919.82660378862,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.vap.properties[0.0].enth_mol_eqn",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.vap.properties[0.0]._t1_constraint_Vap_Liq",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.vap.properties[0.0].eq_temperature_bubble[Vap,Liq]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.vap.properties[0.0].eq_mole_frac_tbub[Vap,Liq,benzene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.vap.properties[0.0].eq_mole_frac_tbub[Vap,Liq,toluene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.vap.properties[0.0]._teq_constraint_Vap_Liq",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.vap.properties[0.0].eq_temperature_dew[Vap,Liq]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.vap.properties[0.0].eq_mole_frac_tdew[Vap,Liq,benzene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.vap.properties[0.0].eq_mole_frac_tdew[Vap,Liq,toluene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.vap.properties[0.0].equilibrium_constraint[Vap,Liq,benzene]",
+      "evidence": {
+        "residual": 43110.53174590043,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.vap.properties[0.0].equilibrium_constraint[Vap,Liq,toluene]",
+      "evidence": {
+        "residual": 47919.82660378862,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.liq.properties[0.0].enth_mol_eqn",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.liq.properties[0.0]._t1_constraint_Vap_Liq",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.liq.properties[0.0].eq_temperature_bubble[Vap,Liq]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.liq.properties[0.0].eq_mole_frac_tbub[Vap,Liq,benzene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.liq.properties[0.0].eq_mole_frac_tbub[Vap,Liq,toluene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.liq.properties[0.0]._teq_constraint_Vap_Liq",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.liq.properties[0.0].eq_temperature_dew[Vap,Liq]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.liq.properties[0.0].eq_mole_frac_tdew[Vap,Liq,benzene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.liq.properties[0.0].eq_mole_frac_tdew[Vap,Liq,toluene]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.liq.properties[0.0].equilibrium_constraint[Vap,Liq,benzene]",
+      "evidence": {
+        "residual": 43110.53174590043,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.liq.properties[0.0].equilibrium_constraint[Vap,Liq,toluene]",
+      "evidence": {
+        "residual": 47919.82660378862,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.a1_expanded.enth_mol_equality[0.0]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.a1_expanded.pressure_equality[0.0]",
+      "evidence": {
+        "residual": 1325.0,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.a2_expanded.enth_mol_equality[0.0]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.a3_expanded.enth_mol_equality[0.0]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.a4_expanded.enth_mol_equality[0.0]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.a4_expanded.flow_mol_equality[0.0]",
+      "evidence": {
+        "residual": 50.0,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.a4_expanded.pressure_equality[0.0]",
+      "evidence": {
+        "residual": 1325.0,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.a5_expanded.enth_mol_equality[0.0]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.a5_expanded.flow_mol_equality[0.0]",
+      "evidence": {
+        "residual": 50.0,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.a5_expanded.pressure_equality[0.0]",
+      "evidence": {
+        "residual": 1325.0,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.a6_expanded.enth_mol_equality[0.0]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "EVAL_ERROR",
+      "severity": "error",
+      "message": "Cannot evaluate constraint",
+      "location": "fs.a7_expanded.enth_mol_equality[0.0]",
+      "evidence": {
+        "exception": "ValueError('Expression has no finite numeric value')"
+      }
+    },
+    {
+      "id": "LARGE_RESIDUAL",
+      "severity": "error",
+      "message": "Constraint residual exceeds tolerance",
+      "location": "fs.a7_expanded.flow_mol_equality[0.0]",
+      "evidence": {
+        "residual": 50.0,
+        "tolerance": 1e-06
+      }
+    },
+    {
+      "id": "DOF_NONZERO",
+      "severity": "error",
+      "message": "Nonzero degrees of freedom",
+      "location": null,
+      "evidence": {
+        "dof": -1,
+        "n_free_vars": 283,
+        "n_equalities": 284
+      }
+    },
+    {
+      "id": "TOOLBOX_UNAVAILABLE",
+      "severity": "info",
+      "message": "Found 41 variables with a value of None in the mathematical program generated by the model. They must be initialized with non-None values before numerical analysis can proceed. Run display_variables_with_none_value_in_activated_constraints to display a list of these variables.",
+      "location": null,
+      "evidence": {
+        "operation": "report_numerical_issues"
+      }
+    },
+    {
+      "id": "STRUCTURAL_WARNING",
+      "severity": "warning",
+      "message": "WARNING: -1 Degree of Freedom",
+      "location": null,
+      "evidence": {}
+    },
+    {
+      "id": "STRUCTURAL_WARNING",
+      "severity": "warning",
+      "message": "WARNING: Structural singularity found\n        Under-Constrained Set: 0 variables, 0 constraints\n        Over-Constrained Set: 173 variables, 174 constraints",
+      "location": null,
+      "evidence": {}
+    },
+    {
+      "id": "TOOLBOX_UNAVAILABLE",
+      "severity": "info",
+      "message": "Error in AMPL evaluation",
+      "location": null,
+      "evidence": {
+        "operation": "_collect_numerical_warnings"
+      }
+    },
+    {
+      "id": "TOOLBOX_UNAVAILABLE",
+      "severity": "info",
+      "message": "Error in AMPL evaluation",
+      "location": null,
+      "evidence": {
+        "operation": "_collect_numerical_cautions"
+      }
+    },
+    {
+      "id": "TOOLBOX_UNAVAILABLE",
+      "severity": "info",
+      "message": "Error in AMPL evaluation",
+      "location": null,
+      "evidence": {
+        "operation": "SVDToolbox"
+      }
+    }
+  ],
+  "summary": {
+    "scaling": {
+      "total_vars": 336,
+      "unscaled_vars": 334,
+      "total_constraints": 284,
+      "unscaled_constraints": 284
+    },
+    "dof": -1,
+    "n_free_vars": 283,
+    "n_equalities": 284,
+    "toolbox_report": "====================================================================================\nModel Statistics\n\n        Activated Blocks: 37 (Deactivated: 0)\n        Free Variables in Activated Constraints: 283 (External: 0)\n            Free Variables with only lower bounds: 78\n            Free Variables with only upper bounds: 0\n            Free Variables with upper and lower bounds: 188\n        Fixed Variables in Activated Constraints: 53 (External: 0)\n        Activated Equality Constraints: 284 (Deactivated: 0)\n        Activated Inequality Constraints: 0 (Deactivated: 0)\n        Activated Objectives: 1 (Deactivated: 0)\n\n------------------------------------------------------------------------------------\n2 WARNINGS\n\n    WARNING: -1 Degree of Freedom\n    WARNING: Structural singularity found\n        Under-Constrained Set: 0 variables, 0 constraints\n        Over-Constrained Set: 173 variables, 174 constraints\n\n------------------------------------------------------------------------------------\n1 Cautions\n\n    Caution: 7 variables fixed to 0\n\n------------------------------------------------------------------------------------\nSuggested next steps:\n\n    display_overconstrained_set()\n\n====================================================================================\n",
+    "private_api_used": true
+  }
+}

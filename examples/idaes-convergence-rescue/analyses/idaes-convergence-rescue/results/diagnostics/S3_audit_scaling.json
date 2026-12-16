@@ -1,0 +1,49 @@
+{
+  "tool": "audit_scaling",
+  "schema_version": 1,
+  "status": "findings",
+  "environment": {
+    "python": "3.13.18",
+    "pyomo": "6.10.1",
+    "idaes": "2.13.0",
+    "watertap": "1.8.0",
+    "prommis": "1.1.0+g68c88dba2",
+    "project-pareto": null
+  },
+  "findings": [
+    {
+      "id": "VAR_BADLY_SCALED",
+      "severity": "error",
+      "message": "Scaled magnitude outside band",
+      "location": "fs.flash.control_volume.deltaP[0.0]",
+      "evidence": {
+        "value": 5.471794133496292e-10,
+        "scaling_factor": 1e-05,
+        "scaled_value": 5.471794133496293e-15,
+        "band": [
+          0.0001,
+          10000.0
+        ]
+      }
+    },
+    {
+      "id": "VAR_BADLY_SCALED",
+      "severity": "error",
+      "message": "Scaled magnitude outside band",
+      "location": "fs.liq.properties[0.0].phase_frac[Vap]",
+      "evidence": {
+        "value": 8.180909014406969e-05,
+        "scaling_factor": 1.0,
+        "scaled_value": 8.180909014406969e-05,
+        "band": [
+          0.0001,
+          10000.0
+        ]
+      }
+    }
+  ],
+  "summary": {
+    "variables": 336,
+    "condition_number": 2395614.1930827936
+  }
+}

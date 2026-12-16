@@ -1,0 +1,334 @@
+{
+  "tool": "audit_scaling",
+  "schema_version": 1,
+  "status": "findings",
+  "environment": {
+    "python": "3.13.18",
+    "pyomo": "6.10.1",
+    "idaes": "2.13.0",
+    "watertap": "1.8.0",
+    "prommis": "1.1.0+g68c88dba2",
+    "project-pareto": null
+  },
+  "findings": [
+    {
+      "id": "VAR_BADLY_SCALED",
+      "severity": "error",
+      "message": "Scaled magnitude outside band",
+      "location": "fs.feed.properties[0.0].flow_mol_phase[Vap]",
+      "evidence": {
+        "value": 4.340235517158638e-06,
+        "scaling_factor": 0.01,
+        "scaled_value": 4.340235517158638e-08,
+        "band": [
+          0.0001,
+          10000.0
+        ]
+      }
+    },
+    {
+      "id": "VAR_BADLY_SCALED",
+      "severity": "error",
+      "message": "Scaled magnitude outside band",
+      "location": "fs.feed.properties[0.0].phase_frac[Vap]",
+      "evidence": {
+        "value": 4.340235517158638e-08,
+        "scaling_factor": 1.0,
+        "scaled_value": 4.340235517158638e-08,
+        "band": [
+          0.0001,
+          10000.0
+        ]
+      }
+    },
+    {
+      "id": "VAR_BADLY_SCALED",
+      "severity": "error",
+      "message": "Scaled magnitude outside band",
+      "location": "fs.mix.feed_state[0.0].flow_mol_phase[Vap]",
+      "evidence": {
+        "value": 4.340236037754236e-06,
+        "scaling_factor": 0.01,
+        "scaled_value": 4.340236037754236e-08,
+        "band": [
+          0.0001,
+          10000.0
+        ]
+      }
+    },
+    {
+      "id": "VAR_BADLY_SCALED",
+      "severity": "error",
+      "message": "Scaled magnitude outside band",
+      "location": "fs.mix.feed_state[0.0].phase_frac[Vap]",
+      "evidence": {
+        "value": 4.340236037754236e-08,
+        "scaling_factor": 1.0,
+        "scaled_value": 4.340236037754236e-08,
+        "band": [
+          0.0001,
+          10000.0
+        ]
+      }
+    },
+    {
+      "id": "VAR_BADLY_SCALED",
+      "severity": "error",
+      "message": "Scaled magnitude outside band",
+      "location": "fs.mix.recycle_state[0.0].flow_mol_phase[Vap]",
+      "evidence": {
+        "value": 0.0002283941339587769,
+        "scaling_factor": 0.01,
+        "scaled_value": 2.283941339587769e-06,
+        "band": [
+          0.0001,
+          10000.0
+        ]
+      }
+    },
+    {
+      "id": "VAR_BADLY_SCALED",
+      "severity": "error",
+      "message": "Scaled magnitude outside band",
+      "location": "fs.mix.recycle_state[0.0].phase_frac[Vap]",
+      "evidence": {
+        "value": 3.7821047163457177e-06,
+        "scaling_factor": 1.0,
+        "scaled_value": 3.7821047163457177e-06,
+        "band": [
+          0.0001,
+          10000.0
+        ]
+      }
+    },
+    {
+      "id": "VAR_BADLY_SCALED",
+      "severity": "error",
+      "message": "Scaled magnitude outside band",
+      "location": "fs.mix.mixed_state[0.0].flow_mol_phase[Vap]",
+      "evidence": {
+        "value": 0.00027968644088202963,
+        "scaling_factor": 0.01,
+        "scaled_value": 2.7968644088202963e-06,
+        "band": [
+          0.0001,
+          10000.0
+        ]
+      }
+    },
+    {
+      "id": "VAR_BADLY_SCALED",
+      "severity": "error",
+      "message": "Scaled magnitude outside band",
+      "location": "fs.mix.mixed_state[0.0].phase_frac[Vap]",
+      "evidence": {
+        "value": 1.7438103789587692e-06,
+        "scaling_factor": 1.0,
+        "scaled_value": 1.7438103789587692e-06,
+        "band": [
+          0.0001,
+          10000.0
+        ]
+      }
+    },
+    {
+      "id": "VAR_BADLY_SCALED",
+      "severity": "error",
+      "message": "Scaled magnitude outside band",
+      "location": "fs.heater.control_volume.properties_in[0.0].flow_mol_phase[Vap]",
+      "evidence": {
+        "value": 0.0002796864409557501,
+        "scaling_factor": 0.01,
+        "scaled_value": 2.7968644095575012e-06,
+        "band": [
+          0.0001,
+          10000.0
+        ]
+      }
+    },
+    {
+      "id": "VAR_BADLY_SCALED",
+      "severity": "error",
+      "message": "Scaled magnitude outside band",
+      "location": "fs.heater.control_volume.properties_in[0.0].phase_frac[Vap]",
+      "evidence": {
+        "value": 1.7438103794184074e-06,
+        "scaling_factor": 1.0,
+        "scaled_value": 1.7438103794184074e-06,
+        "band": [
+          0.0001,
+          10000.0
+        ]
+      }
+    },
+    {
+      "id": "VAR_BADLY_SCALED",
+      "severity": "error",
+      "message": "Scaled magnitude outside band",
+      "location": "fs.flash.control_volume.deltaP[0.0]",
+      "evidence": {
+        "value": -5.594045312583194e-12,
+        "scaling_factor": 1e-05,
+        "scaled_value": -5.594045312583195e-17,
+        "band": [
+          0.0001,
+          10000.0
+        ]
+      }
+    },
+    {
+      "id": "VAR_BADLY_SCALED",
+      "severity": "error",
+      "message": "Scaled magnitude outside band",
+      "location": "fs.split.mixed_state[0.0].flow_mol_phase[Vap]",
+      "evidence": {
+        "value": 0.0004567882676641976,
+        "scaling_factor": 0.01,
+        "scaled_value": 4.567882676641976e-06,
+        "band": [
+          0.0001,
+          10000.0
+        ]
+      }
+    },
+    {
+      "id": "VAR_BADLY_SCALED",
+      "severity": "error",
+      "message": "Scaled magnitude outside band",
+      "location": "fs.split.mixed_state[0.0].phase_frac[Vap]",
+      "evidence": {
+        "value": 3.782104714247984e-06,
+        "scaling_factor": 1.0,
+        "scaled_value": 3.782104714247984e-06,
+        "band": [
+          0.0001,
+          10000.0
+        ]
+      }
+    },
+    {
+      "id": "VAR_BADLY_SCALED",
+      "severity": "error",
+      "message": "Scaled magnitude outside band",
+      "location": "fs.split.purge_state[0.0].flow_mol_phase[Vap]",
+      "evidence": {
+        "value": 0.0002283941339115033,
+        "scaling_factor": 0.01,
+        "scaled_value": 2.283941339115033e-06,
+        "band": [
+          0.0001,
+          10000.0
+        ]
+      }
+    },
+    {
+      "id": "VAR_BADLY_SCALED",
+      "severity": "error",
+      "message": "Scaled magnitude outside band",
+      "location": "fs.split.purge_state[0.0].phase_frac[Vap]",
+      "evidence": {
+        "value": 3.782104715562887e-06,
+        "scaling_factor": 1.0,
+        "scaled_value": 3.782104715562887e-06,
+        "band": [
+          0.0001,
+          10000.0
+        ]
+      }
+    },
+    {
+      "id": "VAR_BADLY_SCALED",
+      "severity": "error",
+      "message": "Scaled magnitude outside band",
+      "location": "fs.split.recycle_state[0.0].flow_mol_phase[Vap]",
+      "evidence": {
+        "value": 0.0002283941339885594,
+        "scaling_factor": 0.01,
+        "scaled_value": 2.283941339885594e-06,
+        "band": [
+          0.0001,
+          10000.0
+        ]
+      }
+    },
+    {
+      "id": "VAR_BADLY_SCALED",
+      "severity": "error",
+      "message": "Scaled magnitude outside band",
+      "location": "fs.split.recycle_state[0.0].phase_frac[Vap]",
+      "evidence": {
+        "value": 3.7821047168389018e-06,
+        "scaling_factor": 1.0,
+        "scaled_value": 3.7821047168389018e-06,
+        "band": [
+          0.0001,
+          10000.0
+        ]
+      }
+    },
+    {
+      "id": "VAR_BADLY_SCALED",
+      "severity": "error",
+      "message": "Scaled magnitude outside band",
+      "location": "fs.vap.properties[0.0].flow_mol_phase[Liq]",
+      "evidence": {
+        "value": 0.00018788120320570515,
+        "scaling_factor": 0.01,
+        "scaled_value": 1.8788120320570516e-06,
+        "band": [
+          0.0001,
+          10000.0
+        ]
+      }
+    },
+    {
+      "id": "VAR_BADLY_SCALED",
+      "severity": "error",
+      "message": "Scaled magnitude outside band",
+      "location": "fs.vap.properties[0.0].phase_frac[Liq]",
+      "evidence": {
+        "value": 4.74305002899435e-06,
+        "scaling_factor": 1.0,
+        "scaled_value": 4.74305002899435e-06,
+        "band": [
+          0.0001,
+          10000.0
+        ]
+      }
+    },
+    {
+      "id": "VAR_BADLY_SCALED",
+      "severity": "error",
+      "message": "Scaled magnitude outside band",
+      "location": "fs.liq.properties[0.0].flow_mol_phase[Vap]",
+      "evidence": {
+        "value": 0.00022839413397970706,
+        "scaling_factor": 0.01,
+        "scaled_value": 2.2839413397970707e-06,
+        "band": [
+          0.0001,
+          10000.0
+        ]
+      }
+    },
+    {
+      "id": "VAR_BADLY_SCALED",
+      "severity": "error",
+      "message": "Scaled magnitude outside band",
+      "location": "fs.liq.properties[0.0].phase_frac[Vap]",
+      "evidence": {
+        "value": 3.7821047166923113e-06,
+        "scaling_factor": 1.0,
+        "scaled_value": 3.7821047166923113e-06,
+        "band": [
+          0.0001,
+          10000.0
+        ]
+      }
+    }
+  ],
+  "summary": {
+    "variables": 336,
+    "condition_number": 1737945.337351507
+  }
+}

@@ -1,0 +1,2363 @@
+{
+  "tool": "audit_scaling",
+  "schema_version": 1,
+  "status": "ok",
+  "environment": {
+    "python": "3.13.18",
+    "pyomo": "6.10.1",
+    "idaes": "2.13.0",
+    "watertap": "1.8.0",
+    "prommis": "1.1.0+g68c88dba2",
+    "project-pareto": null
+  },
+  "findings": [
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.benzene.pressure_crit",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.benzene.temperature_crit",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.benzene.dens_mol_liq_comp_coeff_1",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.benzene.dens_mol_liq_comp_coeff_2",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.benzene.dens_mol_liq_comp_coeff_3",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.benzene.dens_mol_liq_comp_coeff_4",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.benzene.cp_mol_liq_comp_coeff_1",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.benzene.cp_mol_liq_comp_coeff_2",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.benzene.cp_mol_liq_comp_coeff_3",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.benzene.cp_mol_liq_comp_coeff_4",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.benzene.cp_mol_liq_comp_coeff_5",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.benzene.enth_mol_form_liq_comp_ref",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.benzene.cp_mol_ig_comp_coeff_A",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.benzene.cp_mol_ig_comp_coeff_B",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.benzene.cp_mol_ig_comp_coeff_C",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.benzene.cp_mol_ig_comp_coeff_D",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.benzene.enth_mol_form_vap_comp_ref",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.benzene.pressure_sat_comp_coeff_A",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.benzene.pressure_sat_comp_coeff_B",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.benzene.pressure_sat_comp_coeff_C",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.benzene.pressure_sat_comp_coeff_D",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.toluene.pressure_crit",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.toluene.temperature_crit",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.toluene.dens_mol_liq_comp_coeff_1",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.toluene.dens_mol_liq_comp_coeff_2",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.toluene.dens_mol_liq_comp_coeff_3",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.toluene.dens_mol_liq_comp_coeff_4",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.toluene.cp_mol_liq_comp_coeff_1",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.toluene.cp_mol_liq_comp_coeff_2",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.toluene.cp_mol_liq_comp_coeff_3",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.toluene.cp_mol_liq_comp_coeff_4",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.toluene.cp_mol_liq_comp_coeff_5",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.toluene.enth_mol_form_liq_comp_ref",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.toluene.cp_mol_ig_comp_coeff_A",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.toluene.cp_mol_ig_comp_coeff_B",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.toluene.cp_mol_ig_comp_coeff_C",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.toluene.cp_mol_ig_comp_coeff_D",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.toluene.enth_mol_form_vap_comp_ref",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.toluene.pressure_sat_comp_coeff_A",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.toluene.pressure_sat_comp_coeff_B",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.toluene.pressure_sat_comp_coeff_C",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.props.toluene.pressure_sat_comp_coeff_D",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.feed.properties[0.0].flow_mol",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.feed.properties[0.0].mole_frac_comp[benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.feed.properties[0.0].mole_frac_comp[toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.feed.properties[0.0].enth_mol",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.feed.properties[0.0].pressure",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.feed.properties[0.0].flow_mol_phase[Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.feed.properties[0.0].flow_mol_phase[Vap]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.feed.properties[0.0].mole_frac_phase_comp[Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.feed.properties[0.0].mole_frac_phase_comp[Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.feed.properties[0.0].mole_frac_phase_comp[Vap,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.feed.properties[0.0].mole_frac_phase_comp[Vap,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.feed.properties[0.0].temperature",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.feed.properties[0.0].phase_frac[Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.feed.properties[0.0].phase_frac[Vap]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.feed.properties[0.0]._teq[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.feed.properties[0.0]._t1_Vap_Liq",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.feed.properties[0.0].temperature_bubble[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.feed.properties[0.0]._mole_frac_tbub[Vap,Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.feed.properties[0.0]._mole_frac_tbub[Vap,Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.feed.properties[0.0].temperature_dew[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.feed.properties[0.0]._mole_frac_tdew[Vap,Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.feed.properties[0.0]._mole_frac_tdew[Vap,Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.minimum_pressure[0.0,1]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.minimum_pressure[0.0,2]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.feed_state[0.0].flow_mol",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.feed_state[0.0].mole_frac_comp[benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.feed_state[0.0].mole_frac_comp[toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.feed_state[0.0].enth_mol",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.feed_state[0.0].pressure",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.recycle_state[0.0].flow_mol",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.recycle_state[0.0].mole_frac_comp[benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.recycle_state[0.0].mole_frac_comp[toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.recycle_state[0.0].enth_mol",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.recycle_state[0.0].pressure",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.mixed_state[0.0].flow_mol",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.mixed_state[0.0].mole_frac_comp[benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.mixed_state[0.0].mole_frac_comp[toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.mixed_state[0.0].enth_mol",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.mixed_state[0.0].pressure",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.feed_state[0.0].flow_mol_phase[Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.feed_state[0.0].flow_mol_phase[Vap]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.feed_state[0.0].mole_frac_phase_comp[Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.feed_state[0.0].mole_frac_phase_comp[Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.feed_state[0.0].mole_frac_phase_comp[Vap,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.feed_state[0.0].mole_frac_phase_comp[Vap,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.feed_state[0.0].temperature",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.feed_state[0.0].phase_frac[Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.feed_state[0.0].phase_frac[Vap]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.feed_state[0.0]._teq[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.feed_state[0.0]._t1_Vap_Liq",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.feed_state[0.0].temperature_bubble[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.feed_state[0.0]._mole_frac_tbub[Vap,Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.feed_state[0.0]._mole_frac_tbub[Vap,Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.feed_state[0.0].temperature_dew[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.feed_state[0.0]._mole_frac_tdew[Vap,Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.feed_state[0.0]._mole_frac_tdew[Vap,Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.recycle_state[0.0].flow_mol_phase[Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.recycle_state[0.0].flow_mol_phase[Vap]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.recycle_state[0.0].mole_frac_phase_comp[Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.recycle_state[0.0].mole_frac_phase_comp[Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.recycle_state[0.0].mole_frac_phase_comp[Vap,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.recycle_state[0.0].mole_frac_phase_comp[Vap,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.recycle_state[0.0].temperature",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.recycle_state[0.0].phase_frac[Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.recycle_state[0.0].phase_frac[Vap]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.recycle_state[0.0]._teq[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.recycle_state[0.0]._t1_Vap_Liq",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.recycle_state[0.0].temperature_bubble[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.recycle_state[0.0]._mole_frac_tbub[Vap,Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.recycle_state[0.0]._mole_frac_tbub[Vap,Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.recycle_state[0.0].temperature_dew[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.recycle_state[0.0]._mole_frac_tdew[Vap,Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.recycle_state[0.0]._mole_frac_tdew[Vap,Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.mixed_state[0.0].flow_mol_phase[Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.mixed_state[0.0].flow_mol_phase[Vap]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.mixed_state[0.0].mole_frac_phase_comp[Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.mixed_state[0.0].mole_frac_phase_comp[Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.mixed_state[0.0].mole_frac_phase_comp[Vap,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.mixed_state[0.0].mole_frac_phase_comp[Vap,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.mixed_state[0.0].temperature",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.mixed_state[0.0].phase_frac[Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.mixed_state[0.0].phase_frac[Vap]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.mixed_state[0.0]._teq[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.mixed_state[0.0]._t1_Vap_Liq",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.mixed_state[0.0].temperature_bubble[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.mixed_state[0.0]._mole_frac_tbub[Vap,Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.mixed_state[0.0]._mole_frac_tbub[Vap,Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.mixed_state[0.0].temperature_dew[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.mixed_state[0.0]._mole_frac_tdew[Vap,Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.mix.mixed_state[0.0]._mole_frac_tdew[Vap,Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_in[0.0].flow_mol",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_in[0.0].mole_frac_comp[benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_in[0.0].mole_frac_comp[toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_in[0.0].enth_mol",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_in[0.0].pressure",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_out[0.0].flow_mol",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_out[0.0].mole_frac_comp[benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_out[0.0].mole_frac_comp[toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_out[0.0].enth_mol",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_out[0.0].pressure",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.deltaP[0.0]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_in[0.0].flow_mol_phase[Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_in[0.0].flow_mol_phase[Vap]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_in[0.0].mole_frac_phase_comp[Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_in[0.0].mole_frac_phase_comp[Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_in[0.0].mole_frac_phase_comp[Vap,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_in[0.0].mole_frac_phase_comp[Vap,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_in[0.0].temperature",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_in[0.0].phase_frac[Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_in[0.0].phase_frac[Vap]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_in[0.0]._teq[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_in[0.0]._t1_Vap_Liq",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_in[0.0].temperature_bubble[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_in[0.0]._mole_frac_tbub[Vap,Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_in[0.0]._mole_frac_tbub[Vap,Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_in[0.0].temperature_dew[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_in[0.0]._mole_frac_tdew[Vap,Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_in[0.0]._mole_frac_tdew[Vap,Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_out[0.0].flow_mol_phase[Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_out[0.0].flow_mol_phase[Vap]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_out[0.0].mole_frac_phase_comp[Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_out[0.0].mole_frac_phase_comp[Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_out[0.0].mole_frac_phase_comp[Vap,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_out[0.0].mole_frac_phase_comp[Vap,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_out[0.0].temperature",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_out[0.0].phase_frac[Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_out[0.0].phase_frac[Vap]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_out[0.0]._teq[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_out[0.0]._t1_Vap_Liq",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_out[0.0].temperature_bubble[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_out[0.0]._mole_frac_tbub[Vap,Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_out[0.0]._mole_frac_tbub[Vap,Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_out[0.0].temperature_dew[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_out[0.0]._mole_frac_tdew[Vap,Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.heater.control_volume.properties_out[0.0]._mole_frac_tdew[Vap,Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_in[0.0].flow_mol",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_in[0.0].mole_frac_comp[benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_in[0.0].mole_frac_comp[toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_in[0.0].enth_mol",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_in[0.0].pressure",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.heat[0.0]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_in[0.0].flow_mol_phase[Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_in[0.0].flow_mol_phase[Vap]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_in[0.0].mole_frac_phase_comp[Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_in[0.0].mole_frac_phase_comp[Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_in[0.0].mole_frac_phase_comp[Vap,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_in[0.0].mole_frac_phase_comp[Vap,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_in[0.0].temperature",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_in[0.0].phase_frac[Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_in[0.0].phase_frac[Vap]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_in[0.0]._teq[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_in[0.0]._t1_Vap_Liq",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_in[0.0].temperature_bubble[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_in[0.0]._mole_frac_tbub[Vap,Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_in[0.0]._mole_frac_tbub[Vap,Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_in[0.0].temperature_dew[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_in[0.0]._mole_frac_tdew[Vap,Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_in[0.0]._mole_frac_tdew[Vap,Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_out[0.0].flow_mol",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_out[0.0].mole_frac_comp[benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_out[0.0].mole_frac_comp[toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_out[0.0].pressure",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_out[0.0].enth_mol",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_out[0.0].flow_mol_phase[Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_out[0.0].flow_mol_phase[Vap]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_out[0.0].mole_frac_phase_comp[Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_out[0.0].mole_frac_phase_comp[Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_out[0.0].mole_frac_phase_comp[Vap,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_out[0.0].mole_frac_phase_comp[Vap,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_out[0.0].temperature",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_out[0.0].phase_frac[Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_out[0.0].phase_frac[Vap]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_out[0.0]._teq[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_out[0.0]._t1_Vap_Liq",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_out[0.0].temperature_bubble[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_out[0.0]._mole_frac_tbub[Vap,Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_out[0.0]._mole_frac_tbub[Vap,Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_out[0.0].temperature_dew[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_out[0.0]._mole_frac_tdew[Vap,Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.flash.control_volume.properties_out[0.0]._mole_frac_tdew[Vap,Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.mixed_state[0.0].flow_mol",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.mixed_state[0.0].mole_frac_comp[benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.mixed_state[0.0].mole_frac_comp[toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.mixed_state[0.0].enth_mol",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.mixed_state[0.0].pressure",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.split_fraction[0.0,purge]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.split_fraction[0.0,recycle]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.purge_state[0.0].flow_mol",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.purge_state[0.0].mole_frac_comp[benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.purge_state[0.0].mole_frac_comp[toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.purge_state[0.0].enth_mol",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.purge_state[0.0].pressure",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.recycle_state[0.0].flow_mol",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.recycle_state[0.0].mole_frac_comp[benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.recycle_state[0.0].mole_frac_comp[toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.recycle_state[0.0].enth_mol",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.recycle_state[0.0].pressure",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.mixed_state[0.0].flow_mol_phase[Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.mixed_state[0.0].flow_mol_phase[Vap]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.mixed_state[0.0].mole_frac_phase_comp[Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.mixed_state[0.0].mole_frac_phase_comp[Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.mixed_state[0.0].mole_frac_phase_comp[Vap,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.mixed_state[0.0].mole_frac_phase_comp[Vap,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.mixed_state[0.0].temperature",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.mixed_state[0.0].phase_frac[Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.mixed_state[0.0].phase_frac[Vap]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.mixed_state[0.0]._teq[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.mixed_state[0.0]._t1_Vap_Liq",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.mixed_state[0.0].temperature_bubble[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.mixed_state[0.0]._mole_frac_tbub[Vap,Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.mixed_state[0.0]._mole_frac_tbub[Vap,Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.mixed_state[0.0].temperature_dew[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.mixed_state[0.0]._mole_frac_tdew[Vap,Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.mixed_state[0.0]._mole_frac_tdew[Vap,Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.purge_state[0.0].flow_mol_phase[Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.purge_state[0.0].flow_mol_phase[Vap]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.purge_state[0.0].mole_frac_phase_comp[Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.purge_state[0.0].mole_frac_phase_comp[Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.purge_state[0.0].mole_frac_phase_comp[Vap,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.purge_state[0.0].mole_frac_phase_comp[Vap,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.purge_state[0.0].temperature",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.purge_state[0.0].phase_frac[Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.purge_state[0.0].phase_frac[Vap]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.purge_state[0.0]._teq[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.purge_state[0.0]._t1_Vap_Liq",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.purge_state[0.0].temperature_bubble[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.purge_state[0.0]._mole_frac_tbub[Vap,Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.purge_state[0.0]._mole_frac_tbub[Vap,Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.purge_state[0.0].temperature_dew[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.purge_state[0.0]._mole_frac_tdew[Vap,Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.purge_state[0.0]._mole_frac_tdew[Vap,Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.recycle_state[0.0].flow_mol_phase[Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.recycle_state[0.0].flow_mol_phase[Vap]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.recycle_state[0.0].mole_frac_phase_comp[Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.recycle_state[0.0].mole_frac_phase_comp[Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.recycle_state[0.0].mole_frac_phase_comp[Vap,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.recycle_state[0.0].mole_frac_phase_comp[Vap,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.recycle_state[0.0].temperature",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.recycle_state[0.0].phase_frac[Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.recycle_state[0.0].phase_frac[Vap]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.recycle_state[0.0]._teq[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.recycle_state[0.0]._t1_Vap_Liq",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.recycle_state[0.0].temperature_bubble[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.recycle_state[0.0]._mole_frac_tbub[Vap,Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.recycle_state[0.0]._mole_frac_tbub[Vap,Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.recycle_state[0.0].temperature_dew[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.recycle_state[0.0]._mole_frac_tdew[Vap,Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.split.recycle_state[0.0]._mole_frac_tdew[Vap,Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.vap.properties[0.0].flow_mol",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.vap.properties[0.0].mole_frac_comp[benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.vap.properties[0.0].mole_frac_comp[toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.vap.properties[0.0].enth_mol",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.vap.properties[0.0].pressure",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.vap.properties[0.0].flow_mol_phase[Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.vap.properties[0.0].flow_mol_phase[Vap]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.vap.properties[0.0].mole_frac_phase_comp[Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.vap.properties[0.0].mole_frac_phase_comp[Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.vap.properties[0.0].mole_frac_phase_comp[Vap,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.vap.properties[0.0].mole_frac_phase_comp[Vap,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.vap.properties[0.0].temperature",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.vap.properties[0.0].phase_frac[Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.vap.properties[0.0].phase_frac[Vap]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.vap.properties[0.0]._teq[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.vap.properties[0.0]._t1_Vap_Liq",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.vap.properties[0.0].temperature_bubble[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.vap.properties[0.0]._mole_frac_tbub[Vap,Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.vap.properties[0.0]._mole_frac_tbub[Vap,Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.vap.properties[0.0].temperature_dew[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.vap.properties[0.0]._mole_frac_tdew[Vap,Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.vap.properties[0.0]._mole_frac_tdew[Vap,Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.liq.properties[0.0].flow_mol",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.liq.properties[0.0].mole_frac_comp[benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.liq.properties[0.0].mole_frac_comp[toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.liq.properties[0.0].enth_mol",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.liq.properties[0.0].pressure",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.liq.properties[0.0].flow_mol_phase[Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.liq.properties[0.0].flow_mol_phase[Vap]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.liq.properties[0.0].mole_frac_phase_comp[Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.liq.properties[0.0].mole_frac_phase_comp[Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.liq.properties[0.0].mole_frac_phase_comp[Vap,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.liq.properties[0.0].mole_frac_phase_comp[Vap,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.liq.properties[0.0].temperature",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.liq.properties[0.0].phase_frac[Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.liq.properties[0.0].phase_frac[Vap]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.liq.properties[0.0]._teq[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.liq.properties[0.0]._t1_Vap_Liq",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.liq.properties[0.0].temperature_bubble[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.liq.properties[0.0]._mole_frac_tbub[Vap,Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.liq.properties[0.0]._mole_frac_tbub[Vap,Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.liq.properties[0.0].temperature_dew[Vap,Liq]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.liq.properties[0.0]._mole_frac_tdew[Vap,Liq,benzene]",
+      "evidence": {}
+    },
+    {
+      "id": "VAR_UNSCALED",
+      "severity": "warning",
+      "message": "No scaling factor",
+      "location": "fs.liq.properties[0.0]._mole_frac_tdew[Vap,Liq,toluene]",
+      "evidence": {}
+    },
+    {
+      "id": "JACOBIAN_UNAVAILABLE",
+      "severity": "info",
+      "message": "Error in AMPL evaluation",
+      "location": null,
+      "evidence": {}
+    }
+  ],
+  "summary": {
+    "variables": 336
+  }
+}

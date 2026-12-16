@@ -1,0 +1,8 @@
+{
+  "feed_mol_s": 100, "benzene_fraction": 0.5, "feed_K": 300,
+  "feed_Pa": 200000, "flash_Pa": 101325, "heater_K": 368,
+  "purge_fraction": 0.5, "tear_mol_s": 50,
+  "loose": {"tol": 0.1, "constr_viol_tol": 10000},
+  "strict": {"tol": 1e-8, "constr_viol_tol": 1e-8},
+  "balance_rtol": 1e-6, "compare_rtol": 1e-4
+}
