@@ -8,7 +8,7 @@ Follow [flowsheets](../workflow/flowsheets.md) for coupling and solver diagnosti
 Before coupling reactions to a reactor, sum each reaction's stoichiometric
 coefficients weighted by each element count and by species charge across all
 phases, since a nonzero sum creates or destroys atoms or charge.
-In `ReactionBlockData`, scale equilibrium residuals involving `K_eq` and
+In `ReactionBlockDataBase`, scale equilibrium residuals involving `K_eq` and
 kinetic terms for `rate_reaction` using the concentrations and rates expected
 at operating reaction extents.
 

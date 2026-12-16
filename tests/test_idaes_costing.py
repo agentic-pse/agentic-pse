@@ -15,9 +15,11 @@ LCOW = "m.fs.costing.add_LCOW(m.fs.product.flow)"
 
 
 class CostingTests(unittest.TestCase):
-    def diagnose(self, code, *args, source=""):
+    def diagnose(self, code, *args, source="", pyomo=None):
         with tempfile.TemporaryDirectory() as cwd:
             Path(cwd, "model.py").write_text(source, encoding="utf-8")
+            if pyomo is not None:
+                Path(cwd, "pyomo.py").write_text(pyomo, encoding="utf-8")
             proc = subprocess.run(
                 [sys.executable, str(SCRIPT), "--json", "--cwd", cwd, *args],
                 text=True, capture_output=True, timeout=30,
@@ -57,6 +59,48 @@ def main():
         self.assertEqual(self.diagnose(1, "--static", ".", "--entry", "setup", source=source),
                          [("COSTING_AGGREGATE_BEFORE_PROCESS", "error")])
 
+    def test_discover_builders_and_report_untraced_entries(self):
+        source = f"""
+def build_flowsheet():
+    {UNIT}
+    m.fs.costing.add_LCOW(1.0)
+    {PACKAGE}
+
+def empty():
+    pass
+
+def unrelated():
+    exponent = 5
+"""
+        self.assertCountEqual(self.trace(1, source), [
+            ("COSTING_UNIT_BEFORE_FLOWSHEET", "error"),
+            ("COSTING_AGGREGATE_BEFORE_PROCESS", "error"),
+            ("COSTING_PROCESS_MISSING", "error"), ("LCOW_FLOW_UNLINKED", "warning")])
+        self.assertEqual(self.diagnose(0, "--static", "model.py", "--entry", "empty", source=source),
+                         [("COSTING_UNTRACED_CALLS", "warning")])
+        self.assertEqual(self.diagnose(1, "--static", "model.py", "--entry", "typo", source=source),
+                         [("COSTING_ENTRY_NOT_FOUND", "error")])
+
+    def test_independent_costing_packages(self):
+        lines = [
+            "m.fs.zo_costing = ZeroOrderCosting()",
+            "unit1.costing = UnitModelCostingBlock(flowsheet_costing_block=m.fs.zo_costing)",
+            "m.fs.zo_costing.cost_process()",
+            "m.fs.ro_costing = WaterTAPCosting()",
+            "m.fs.ro_costing.base_period = year",
+            "unit2.costing = UnitModelCostingBlock(flowsheet_costing_block=m.fs.ro_costing)",
+            "m.fs.ro_costing.cost_process()",
+            "m.fs.ro_costing.add_LCOW(m.fs.product.flow_vol)",
+        ]
+        self.assertEqual(self.trace(0, *lines), [])
+        for config in ("flowsheet_costing_block=m.fs.zo_costing", "m.fs.zo_costing",
+                       "**{'flowsheet_costing_block': m.fs.zo_costing}"):
+            with self.subTest(config=config):
+                late = f"unit3.costing = UnitModelCostingBlock({config})"
+                self.assertEqual(self.trace(1, *lines[:6], late, *lines[6:]),
+                                 [("COSTING_UNIT_AFTER_PROCESS", "error")])
+        self.assertEqual(self.trace(1, *lines[:6]), [("COSTING_PROCESS_MISSING", "error")])
+
     def test_base_and_unit_order(self):
         self.assertEqual(self.trace(1, PACKAGE, UNIT, "m.fs.costing.base_currency = USD", PROCESS),
                          [("COSTING_BASE_AFTER_UNITS", "error")])
@@ -93,7 +137,12 @@ def make():
         self.assertEqual(self.diagnose(0, "--module", "model", "--builder", "make", source=fixed), [])
 
     def test_unavailable(self):
-        self.diagnose(3, "--module", "fake.idaes.cost")
+        self.diagnose(3, "--module", "wt_typo", pyomo="raise ImportError('missing Pyomo')")
+        self.diagnose(3, "--module", "model", pyomo="", source="import watertap.missing_test_module")
+
+    def test_mistyped_module_with_pyomo(self):
+        self.assertEqual(self.diagnose(2, "--module", "wt_typo", pyomo=""),
+                         [("COSTING_ERROR", "error")])
 
 
 if __name__ == "__main__":

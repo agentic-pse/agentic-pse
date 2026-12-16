@@ -14,7 +14,6 @@ the trial state, while rising regularization warrants checking the KKT system.
 hypotheses at the last evaluable point because restoration can stall for
 several reasons.
 
-- **---.** ---
 - **Inconsistent or active bounds.** Run feasibility-based bounds tightening (FBBT) on a copy. Trace an empty interval or show which active bound prevents reducing the violated residual.
 - **Singular Jacobian.** Compare structural matching with singular vectors of the scaled Jacobian at nearby admissible points.
 - **Severe scaling mismatch.** Compare row and column norms before and after [scaling](./scaling-playbook.md) at the same state.

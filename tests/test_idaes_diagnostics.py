@@ -104,7 +104,7 @@ def build():
         self.assertIn("RuntimeError: boom", issue["evidence"]["traceback_tail"])
 
     def test_missing_pyomo(self):
-        result = self.cli("--module", "fake.idaes.model", "--in-process", expected=3)
+        result = self.cli("--module", "pyomo.missing_test_module", "--in-process", expected=3)
         self.assertEqual(result["status"], "unavailable")
 
     @unittest.skipUnless(importlib.util.find_spec("idaes"), "IDAES is optional")
