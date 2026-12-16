@@ -95,7 +95,9 @@ reuse so an initialization mismatch does not masquerade as a solver defect.
 
 See [failure triage](failure-triage.md#bound-the-claim) for solver-message
 interpretation and [independent recomputation](numerical-testing.md#independent-recomputation)
-for balance and cost claims.
+for balance and cost claims. When driving an external simulator through MCP
+tools, see [simulator MCP sessions](simulator-mcp.md) for specification
+readback and closure independent of simulator checks.
 
 ## Equation-oriented solver diagnostics and external-function coupling
 
