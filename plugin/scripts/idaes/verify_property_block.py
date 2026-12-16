@@ -75,8 +75,9 @@ def jacobian(func, derivative, state, rtol):
             zip(analytic, vector(func(plus)), vector(func(minus)), strict=True)
         ):
             a, n = row[col], number((hi - lo) / (2 * h))
-            scale = max(1.0, abs(a), abs(n))
-            if abs(a - n) > rtol * scale:
+            scale = max(abs(a), abs(n))
+            floor = max(1e-12, 100 * sys.float_info.epsilon * max(1.0, abs(hi), abs(lo)) / h)
+            if abs(a - n) > rtol * scale + floor:
                 yield common.finding(
                     "PROPERTY_JACOBIAN_MISMATCH",
                     "error",
@@ -91,6 +92,8 @@ def jacobian(func, derivative, state, rtol):
 
 
 def gibbs_duhem(func, compositions, tolerance):
+    h = 1e-5
+    noise_floor = 100 * sys.float_info.epsilon / h
     tested = False
     if not compositions:
         raise ValueError("Expected a nonempty composition grid")
@@ -98,23 +101,24 @@ def gibbs_duhem(func, compositions, tolerance):
         x = vector(composition)
         if len(x) < 2 or min(x) < 0 or abs(sum(x) - 1) > PHASE_TOL:
             raise ValueError("Expected normalized nonnegative mole fractions")
-        interior = [i for i, xi in enumerate(x) if xi >= STEP]
+        interior = [i for i, xi in enumerate(x) if xi >= h]
         for k in interior[:-1]:
             tested = True
             direction = [0] * len(x)
             direction[k], direction[interior[-1]] = 1, -1
-            hi = vector(func([v + STEP * d for v, d in zip(x, direction)]))
-            lo = vector(func([v - STEP * d for v, d in zip(x, direction)]))
-            terms = [v * (p - m) / (2 * STEP) for v, p, m in zip(x, hi, lo, strict=True)]
-            residual = number(abs(sum(terms)) / max(sum(map(abs, terms)), 1e-12))
-            if residual > tolerance:
+            hi = vector(func([v + h * d for v, d in zip(x, direction)]))
+            lo = vector(func([v - h * d for v, d in zip(x, direction)]))
+            terms = [v * (p - m) / (2 * h) for v, p, m in zip(x, hi, lo, strict=True)]
+            scale = max(sum(map(abs, terms)), 1e-12)
+            absolute = number(abs(sum(terms)))
+            if absolute > tolerance * scale + noise_floor:
                 yield common.finding(
                     "GIBBS_DUHEM_VIOLATION",
                     "error",
                     "Activity coefficient derivatives violate Gibbs–Duhem",
                     composition=x,
                     direction=direction,
-                    residual=residual,
+                    residual=absolute / scale,
                     tolerance=tolerance,
                 )
     if not tested:
@@ -172,14 +176,17 @@ def static_checks(paths):
             for base in cls.bases:
                 name = ast.unparse(base).split(".")[-1]
                 missing = requirements.get(aliases.get(name, name), set()) - methods
-                if missing:
+                optional = missing & {"get_enthalpy_flow_terms"}
+                for severity, absent in (("error", missing - optional), ("warning", optional)):
+                    if not absent:
+                        continue
                     yield common.finding(
                         "STATE_BLOCK_METHOD_MISSING",
-                        "error",
-                        f"{cls.name} lacks required methods",
+                        severity,
+                        f"{cls.name} lacks {', '.join(sorted(absent))}",
                         f"{path}:{cls.lineno}",
                         class_name=cls.name,
-                        missing_methods=sorted(missing),
+                        missing_methods=sorted(absent),
                     )
 
 
@@ -188,6 +195,18 @@ def live_checks(block):
     if not states:
         yield common.finding("STATE_VARS_EMPTY", "error", "No state variables defined")
     pyo = common.optional_import("pyomo.environ")
+    try:
+        if pyo and getattr(block, "ctype", None) is pyo.Block:
+            from pyomo.util.check_units import assert_units_consistent
+
+            assert_units_consistent(block)
+        elif hasattr(block, "assert_units_consistent"):
+            block.assert_units_consistent()
+        elif getattr(block, "units_consistent", True) is False:
+            raise ValueError("State block reports inconsistent units")
+    except Exception as exc:
+        yield common.finding("UNITS_INCONSISTENT", "error", "Inconsistent state block units",
+                             error=str(exc))
     for name, var in states.items():
         for item in var.values() if hasattr(var, "values") else [var]:
             if pyo and hasattr(item, "is_numeric_type"):
@@ -307,8 +326,8 @@ def main():
         findings.extend(checks(args))
     except Exception as exc:
         status = "error"
-        if isinstance(exc, ModuleNotFoundError) and (
-            (exc.name or "").split(".")[0] in {"idaes", "pyomo"}
+        if isinstance(exc, ImportError) and (
+            (exc.name or "").split(".")[0] in {"idaes", "pyomo", "watertap", "prommis", "pareto", "reaktoro_pse"}
             or (args.module and common.optional_import("pyomo") is None)
         ):
             status = "unavailable"

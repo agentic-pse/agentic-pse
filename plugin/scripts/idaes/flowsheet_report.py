@@ -7,6 +7,7 @@ The optional resolve(model) callback tightens and solves the model in place.
 
 import argparse
 import csv
+import importlib
 import json
 import math
 import sys
@@ -31,7 +32,8 @@ def stream_row(stream, findings):
     name, role = stream["name"], stream["role"]
     if role not in ROLES:
         raise ValueError(f"Unknown stream role {role!r}")
-    flows = {k: number(v) for k, v in stream["flow_mass_comp"].items()}
+    basis = "flow_mol_comp" if "flow_mol_comp" in stream else "flow_mass_comp"
+    flows = {k: number(v) for k, v in stream[basis].items()}
     total = number(stream.get("total_flow", sum(flows.values())))
     invalid = {k: v for k, v in flows.items() if v < -1e-12}
     for field in ("mole_frac", "mass_frac"):
@@ -47,27 +49,32 @@ def stream_row(stream, findings):
     row = {"name": name, "role": role, "total_flow": total}
     for key in ("T", "P", "enthalpy_flow"):
         row[key] = number(stream[key]) if stream.get(key) is not None else None
-    row.update({f"flow_mass_comp[{k}]": v for k, v in flows.items()})
+    row.update({f"{basis}[{k}]": v for k, v in flows.items()})
     return row
 
 
 def balances(rows, data, tolerance, findings):
     sides = [[r for r in rows if r["role"] == role] for role in ("inlet", "outlet")]
+    missing = [r["name"] for side in sides for r in side if r["enthalpy_flow"] is None]
+    if missing:
+        findings.append(finding("CHECK_NOT_RUN", "warning", "Missing boundary enthalpy flow",
+                                "energy_balance", streams=missing, check="energy_balance"))
     if not all(sides):
         return "not_run"
     generation = data.get("generation", {})
     components = set(generation)
-    for stream in data["streams"]:
-        if stream["role"] != "internal":
-            components.update(stream["flow_mass_comp"])
-    checks = [(k, f"flow_mass_comp[{k}]", number(generation.get(k, 0)))
+    boundary = [s for s in data["streams"] if s["role"] != "internal"]
+    basis = "flow_mol_comp" if "flow_mol_comp" in boundary[0] else "flow_mass_comp"
+    for stream in boundary:
+        if basis not in stream:
+            raise ValueError("Mixed mass and molar flow bases")
+        components.update(stream[basis])
+    checks = [(k, f"{basis}[{k}]", number(generation.get(k, 0)))
               for k in sorted(components)]
-    if all(r["enthalpy_flow"] is not None for side in sides for r in side):
+    status = "pass" if checks and not missing else "not_run"
+    if not missing:
         checks.append(("energy", "enthalpy_flow",
                        number(data.get("heat_in", 0)) + number(data.get("work_in", 0))))
-    if not checks:
-        return "not_run"
-    status = "pass"
     for component, field, gen in checks:
         incoming, outgoing = (number(sum(r.get(field, 0) for r in side)) for side in sides)
         scale = max(abs(incoming), abs(outgoing), abs(gen), 1.0)
@@ -121,6 +128,8 @@ def report(data, args):
         "balance_closure": balances(rows, data, args.balance_rtol, findings),
     }
     for check, state in checklist.items():
+        if check == "balance_closure" and any(f["location"] == "energy_balance" for f in findings):
+            continue
         if state == "not_run":
             findings.append(finding("CHECK_NOT_RUN", "warning", f"No evidence for {check}",
                                     check=check))
@@ -145,14 +154,49 @@ def report(data, args):
 def live_stream(model, path, role):
     stream = resolve_block(model, path)
     row = dict(name=path, role=role)
-    for field in ("flow_mass_comp", "mole_frac", "mass_frac"):
+    material = getattr(stream, "get_material_flow_terms", None)
+    enthalpy = getattr(stream, "get_enthalpy_flow_terms", None)
+    if material or enthalpy:
+        params = getattr(stream, "params", None)
+        if params is None:
+            params = getattr(getattr(stream, "config", None), "parameters", stream)
+        phases = list(params.phase_list)
+    if material:
+        pairs = getattr(stream, "phase_component_set", None)
+        if pairs is None:
+            pairs = ((p, j) for p in phases for j in params.component_list)
+        basis = getattr(stream, "get_material_flow_basis", lambda: None)()
+        field = "flow_mol_comp" if getattr(basis, "name", basis) == "molar" else "flow_mass_comp"
+        flows = row[field] = {}
+        for p, j in pairs:
+            flows[str(j)] = flows.get(str(j), 0) + number(value(material(p, j)))
+    elif getattr(stream, "flow_mass_comp", None) is not None:
+        row["flow_mass_comp"] = {str(j): number(value(v)) for j, v in stream.flow_mass_comp.items()}
+    elif getattr(stream, "flow_mol_comp", None) is not None:
+        row["flow_mol_comp"] = {str(j): number(value(v)) for j, v in stream.flow_mol_comp.items()}
+    else:
+        flows = row["flow_mol_comp"] = {}
+        for (_, j), v in stream.flow_mol_phase_comp.items():
+            flows[str(j)] = flows.get(str(j), 0) + number(value(v))
+    if enthalpy:
+        try:
+            terms = [value(enthalpy(p)) for p in phases]
+            if terms and None not in terms:
+                row["enthalpy_flow"] = sum(terms)
+        except NotImplementedError:
+            pass
+    elif getattr(stream, "enthalpy_flow", None) is not None:
+        row["enthalpy_flow"] = value(stream.enthalpy_flow)
+    elif getattr(stream, "enth_mol", None) is not None and hasattr(stream, "flow_mol"):
+        row["enthalpy_flow"] = number(value(stream.enth_mol)) * number(value(stream.flow_mol))
+    for field in ("mole_frac", "mass_frac"):
         obj = getattr(stream, field, None)
         if hasattr(obj, "items") and getattr(obj, "is_indexed", lambda: True)():
             row[field] = {str(k): number(value(v)) for k, v in obj.items()}
         elif obj is not None:
             row[field] = number(value(obj))
-    for field, attr in (("T", "temperature"), ("P", "pressure"),
-                        ("total_flow", "flow_mass"), ("enthalpy_flow", "enthalpy_flow")):
+    total = "flow_mol" if "flow_mol_comp" in row else "flow_mass"
+    for field, attr in (("T", "temperature"), ("P", "pressure"), ("total_flow", total)):
         obj = getattr(stream, field, None)
         if obj is None:
             obj = getattr(stream, attr, None)
@@ -179,9 +223,7 @@ def snapshot(args):
             data[field] = number(value(getattr(model, field, 0)))
         if args.resolve:
             module, callback = args.resolve.split(":", 1)
-            target = optional_import(module)
-            if target is None:
-                raise ImportError(f"Cannot import {module}")
+            target = importlib.import_module(module)
             getattr(target, callback)(model)
             data["tight_exit"] = str(getattr(model, "termination", ""))
             solutions["tight_tol"] = keys()
@@ -231,8 +273,10 @@ def main(argv):
         else:
             result = live(args, argv)
     except ImportError as exc:
+        ecosystem = {"pyomo", "idaes", "watertap", "prommis", "pareto", "reaktoro_pse"}
+        unavailable = (exc.name or "").split(".")[0] in ecosystem or optional_import("pyomo") is None
         result = envelope(TOOL, [finding("IMPORT_FAILED", "error", str(exc))], {},
-                          status="unavailable")
+                          status="unavailable" if unavailable else "error")
     except (ValueError, KeyError, AttributeError, TypeError, OSError, OverflowError) as exc:
         result = envelope(TOOL, [finding("INVALID_REPORT", "error", str(exc))], {}, status="error")
     return emit(result, args.json)
