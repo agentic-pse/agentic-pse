@@ -9,10 +9,10 @@
     },
     "idaes": {
       "label": "IDAES ecosystem",
-      "description": "IDAES, PrOMMiS, WaterTAP, and PARETO conventions and upstream pull request preflight.",
+      "description": "IDAES, PrOMMiS, WaterTAP, and PARETO modeling, diagnostics, scaling and initialization, properties, unit models, costing, and upstream pull request preflight.",
       "default": "auto",
-      "skills": ["idaes"],
-      "routing_line": "pse:idaes — IDAES, PrOMMiS, WaterTAP, and PARETO modeling conventions and upstream PR preflight"
+      "skills": ["idaes", "idaes-diagnose", "idaes-scale-init", "idaes-properties", "idaes-units-flowsheets", "idaes-costing"],
+      "routing_line": "pse:idaes — IDAES-family front door, environment and import checks, and upstream PR preflight; pse:idaes-diagnose — DiagnosticsToolbox and IPOPT failure triage; pse:idaes-scale-init — scalers, initializers, and homotopy; pse:idaes-properties — property and reaction packages; pse:idaes-units-flowsheets — unit models, arcs, and stream tables; pse:idaes-costing — costing blocks and LCOW build order"
     },
     "study": {
       "label": "Study",
@@ -21,5 +21,7 @@
       "skills": ["design", "analyze", "audit", "data"]
     }
   },
-  "partial_lines": []
+  "partial_lines": [
+    {"skills": ["idaes"], "text": "pse:idaes — IDAES-family front door, environment and import checks, and upstream PR preflight"}
+  ]
 }

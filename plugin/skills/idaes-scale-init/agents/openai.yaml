@@ -1,0 +1,4 @@
+interface:
+  display_name: "PSE: IDAES — Scaling and initialization"
+  short_description: "Scale and initialize an IDAES model from a cold start"
+  default_prompt: "Use $pse:idaes-scale-init to scale and initialize an IDAES model from a cold start."

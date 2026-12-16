@@ -1,0 +1,4 @@
+interface:
+  display_name: "PSE: IDAES — Units and flowsheets"
+  short_description: "Build and check connected IDAES unit models"
+  default_prompt: "Use $pse:idaes-units-flowsheets to build and check connected IDAES unit models."
