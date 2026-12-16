@@ -8,7 +8,7 @@ metadata:
   pse-tags: "workflow"
   pse-routing:
     direct: [operating-model, failure-triage]
-    conditional: [analysis-sets, scientific-method, numerical-testing, flowsheets, thermodynamics-and-properties, estimation-and-surrogates, dynamics-and-tea]
+    conditional: [analysis-sets, scientific-method, numerical-testing, flowsheets, simulator-mcp, thermodynamics-and-properties, estimation-and-surrogates, dynamics-and-tea]
 ---
 
 # Diagnose numerical behavior
@@ -21,6 +21,9 @@ to name the dominant cost family and largest precision-preserving reductions.
 Activate [flowsheets](../../references/workflow/flowsheets.md) when
 diagnosing process degrees of freedom, initialization, campaign behavior, or
 [equation-oriented solver and external-function coupling](../../references/workflow/flowsheets.md#equation-oriented-solver-diagnostics-and-external-function-coupling).
+Activate [simulator-mcp](../../references/workflow/simulator-mcp.md) when
+readback or independent balances contradict success or convergence reported
+by an external simulator through MCP.
 Activate [thermodynamics-and-properties](../../references/workflow/thermodynamics-and-properties.md)
 for trivial flash roots, missed phase splits, spinodal crossings, or reference-state mismatches;
 [estimation-and-surrogates](../../references/workflow/estimation-and-surrogates.md)

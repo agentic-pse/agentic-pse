@@ -354,6 +354,18 @@ One | Two | Three | Four | Five
         ):
             self.assertIn(f"\n{heading}\n", workflow)
 
+    def test_simulator_mcp_reference_is_optional_and_routed(self):
+        for path in (PLUGIN / "skills").glob("*/SKILL.md"):
+            skill = path.parent.name
+            frontmatter = path.read_text(encoding="utf-8").split("---", 2)[1]
+            routing = yaml.safe_load(frontmatter)["metadata"]["pse-routing"]
+            with self.subTest(skill=skill):
+                self.assertNotIn("simulator-mcp", routing["direct"])
+                if skill in ("build", "diagnose"):
+                    self.assertIn("simulator-mcp", routing["conditional"])
+        flowsheets = (PLUGIN / "references/workflow/flowsheets.md").read_text(encoding="utf-8")
+        self.assertIn("(simulator-mcp.md)", flowsheets)
+
     def test_pse_domain_references_are_wired_without_drift(self):
         domain_refs = {
             "thermodynamics-and-properties",
