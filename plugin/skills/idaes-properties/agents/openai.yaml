@@ -1,0 +1,4 @@
+interface:
+  display_name: "PSE: IDAES — Properties"
+  short_description: "Verify IDAES property and reaction packages"
+  default_prompt: "Use $pse:idaes-properties to verify IDAES property and reaction packages."

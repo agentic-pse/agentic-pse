@@ -18,8 +18,13 @@ class ReadinessTests(unittest.TestCase):
             output = check_readiness.report()
 
         self.assertIn("Core — ready", output)
-        self.assertIn("pse:setup", output)
-        self.assertIn("pse:data", output)
+        manifest = Path(__file__).resolve().parents[1] / "plugin" / "packs.json"
+        packs = json.loads(manifest.read_text(encoding="utf-8"))["packs"]
+        skills = next(line.strip() for line in output.splitlines() if line.strip().startswith("Skills: "))
+        self.assertCountEqual(
+            skills.removeprefix("Skills: ").split(", "),
+            [f"pse:{skill}" for pack in packs.values() for skill in pack["skills"]],
+        )
         self.assertIn("Workflow automation (optional) — unavailable", output)
         self.assertIn("Snakemake: missing; optional workflow automation", output)
         self.assertIn(check_readiness.COMPANION_NOTE, output)

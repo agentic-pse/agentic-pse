@@ -29,9 +29,7 @@ visualization/manuscripts, bibliographic/extraction tools, and public benchmark
 methodology across four public repositories:
 
 - **[`pse` (`agentic-pse/agentic-pse`, this repository)](https://github.com/agentic-pse/agentic-pse):**
-  10 core workflow, numerical diagnosis, modeling, dataset, audit, and IDAES
-  skills (`setup`, `research`, `diagnose`, `design`, `build`, `analyze`,
-  `review`, `audit`, `idaes`, `data`) arranged into three feature packs
+  15 skills arranged into three feature packs
   (`core`, `study`, `idaes`), canonical shared `plugin/kit/`, and the unified
   `pse` marketplace catalog.
 - **[`pse-visualize` (`agentic-pse/pse-visualize`)](https://github.com/agentic-pse/pse-visualize):**
@@ -56,7 +54,11 @@ self-contained at runtime with zero required cross-plugin dependencies.
 |---|---|
 | `core` (always on) | `setup`, `diagnose`, `build`, `review`, `research` |
 | `study` | `design`, `analyze`, `audit`, `data` |
-| `idaes` (suggested when detected) | `idaes`: IDAES, PrOMMiS, WaterTAP, and PARETO conventions, with [`upstream_preflight.py`](plugin/scripts/workflow/upstream_preflight.py) |
+| `idaes` (suggested when detected) | `idaes`, `idaes-diagnose`, `idaes-scale-init`, `idaes-properties`, `idaes-units-flowsheets`, `idaes-costing` |
+
+Start with [`pse:idaes`](plugin/references/idaes/ecosystem-overview.md#skill-routing-map)
+for IDAES, PrOMMiS, WaterTAP, and PARETO. The [helper guide](plugin/README.md#idaes-helpers)
+covers model checks and [upstream preflight](plugin/scripts/workflow/upstream_preflight.py).
 
 ### Install
 

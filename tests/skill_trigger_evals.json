@@ -98,15 +98,79 @@
     },
     "idaes": {
       "positives": [
-        "Write a CustomScalerBase scaler for my new IDAES unit model instead of the legacy calculate_scaling_factors functions.",
-        "Add a WaterTAP UnitTestHarness test with unit_solutions and conservation_equality for the new membrane unit model.",
         "Is this branch ready for an upstream PR to PrOMMiS? Check pytest markers, license headers, and stray AGENTS.md files.",
-        "Preflight my PARETO pull request against the repository's CI checks and the PR template's LLM disclosure."
+        "Preflight my PARETO pull request against the repository's CI checks and the PR template's LLM disclosure.",
+        "Which IDAES, WaterTAP, and Pyomo versions are installed here, and what is the right import path for this class?"
       ],
       "near_miss_negatives": [
         {
-          "prompt": "My IDAES flowsheet solve is infeasible and IPOPT diverges with NaNs; why does the solver diverge?",
+          "prompt": "DiagnosticsToolbox reports a structural singularity and DegeneracyHunter finds degenerate equations in my IDAES flowsheet.",
+          "expected_skill": "idaes-diagnose"
+        }
+      ]
+    },
+    "idaes-diagnose": {
+      "positives": [
+        "Run DiagnosticsToolbox report_structural_issues on my IDAES flowsheet; degrees of freedom look wrong.",
+        "IPOPT enters restoration phase and fails on my WaterTAP model; should I switch from MUMPS to MA57?",
+        "SVDToolbox shows tiny singular values in my IDAES model; which constraints are degenerate?"
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "My Julia ODE integration diverges with NaNs after a parameter change; why does my solver diverge?",
           "expected_skill": "diagnose"
+        }
+      ]
+    },
+    "idaes-scale-init": {
+      "positives": [
+        "Write a CustomScalerBase scaler for my new IDAES unit model instead of the legacy calculate_scaling_factors functions.",
+        "BlockTriangularizationInitializer fails on my IDAES block; should I use SequentialDecomposition or homotopy?",
+        "What scaling magnitudes should I use, and is a Jacobian condition number of 1e14 acceptable?"
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Implement the new heat-exchanger model from the accepted design handoff.",
+          "expected_skill": "build"
+        }
+      ]
+    },
+    "idaes-properties": {
+      "positives": [
+        "Build a GenericParameterBlock property package with a cubic equation of state for my IDAES flowsheet.",
+        "Check my custom PhysicalParameterBlock state variables and Gibbs-Duhem consistency.",
+        "Set up a Reaktoro ReactionParameterBlock for speciation of a mixed-acid leach solution."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Find the paper for this activity coefficient correlation and check if the equation is valid here.",
+          "expected_skill": "research"
+        }
+      ]
+    },
+    "idaes-units-flowsheets": {
+      "positives": [
+        "Add a WaterTAP UnitTestHarness test with unit_solutions and conservation_equality for the new membrane unit model.",
+        "Write a UnitModelBlockData with a ControlVolume0D and connect it with an Arc and expand_arcs.",
+        "Connect PrOMMiS leaching and solvent extraction units into one flowsheet and print the stream table."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Draw a flowsheet diagram of the process for the paper.",
+          "expected_skill": "flowsheet"
+        }
+      ]
+    },
+    "idaes-costing": {
+      "positives": [
+        "Add UnitModelCostingBlock to each unit and compute LCOW with WaterTAPCostingBlockData.",
+        "Set base_currency and base_period on my FlowsheetCostingBlock before unit costing; add_LCOW is failing.",
+        "Use PrOMMiS QGESSCostingData with CEPCI escalation for plant capital cost."
+      ],
+      "near_miss_negatives": [
+        {
+          "prompt": "Run the sweep and analyze the results of the accepted study.",
+          "expected_skill": "analyze"
         }
       ]
     },

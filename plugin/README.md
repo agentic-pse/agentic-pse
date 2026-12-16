@@ -29,7 +29,7 @@ It works with any simulator and any coding agent. Reviewers who did not produce
 a result check it, selected claims are recomputed independently from retained
 records, and the investigator approves the exact reviewed revision, its
 intended use, and its limits before a deliverable uses it. Core supplies its
-10 skills as `pse:<skill>` for Claude Code, Codex, Antigravity, and any agent or
+15 skills as `pse:<skill>` for Claude Code, Codex, Antigravity, and any agent or
 IDE reading `SKILL.md` and `AGENTS.md`.
 
 ## Worked examples
@@ -107,13 +107,29 @@ the skills, and `core` is always installed.
 
 ### Feature packs
 
-The 10 core skills form three packs, owned by `packs.json`:
+The 15 core skills form three packs, owned by `packs.json`:
 
 | Pack | Skills |
 |---|---|
 | `core` (always on) | `setup`, `diagnose`, `build`, `review`, `research` |
 | `study` | `design`, `analyze`, `audit`, `data` |
-| `idaes` (suggested when detected) | `idaes` |
+| `idaes` (suggested when detected) | `idaes`, `idaes-diagnose`, `idaes-scale-init`, `idaes-properties`, `idaes-units-flowsheets`, `idaes-costing` |
+
+### IDAES helpers
+
+The [routing map](references/idaes/ecosystem-overview.md#skill-routing-map)
+pairs each skill with its modeling references. Run the [helpers](scripts/idaes/)
+with `--json` for structured findings. Live checks execute trusted model code
+and need the model's Python environment.
+
+| Helper | What it checks |
+|---|---|
+| `env_inventory.py` | Package versions, imports, and solver availability |
+| `collect_idaes_diagnostics.py` | Active equations, variables, and structural issues |
+| `audit_scaling.py` | Scaling conventions and model magnitudes |
+| `verify_property_block.py` | Property callbacks and state blocks |
+| `flowsheet_report.py` | Flowsheet convergence and stream results |
+| `verify_costing_order.py` | Costing block construction order |
 
 `pse:idaes` applies IDAES, PrOMMiS, WaterTAP, and PARETO conventions. Before an
 upstream commit or pull request,
@@ -144,7 +160,7 @@ optional workflow automation, and Stop-hook availability; companion plugins
 
 | Category | External tools | What you can do |
 |---|---|---|
-| Core | Git and Python ≥ 3.11 | `pse:setup`, `pse:research`, `pse:diagnose`, `pse:design`, `pse:build`, `pse:analyze`, `pse:review`, `pse:audit`, `pse:data`, `pse:idaes`, `check_prose.py`, `check_dataset.py`, and `check_analysis_authority.py` |
+| Core | Git and Python ≥ 3.11 | All 15 [skills](#feature-packs), `check_prose.py`, `check_dataset.py`, and `check_analysis_authority.py` |
 | Workflow automation (opt-in) | Snakemake | Optional step automation only when a repository uses a `Snakefile` or explicitly requests Snakemake |
 | Stop hooks (opt-in) | POSIX shell + Python ≥ 3.11 | Optional Stop-time prose, setup-drift, and analysis-authority checks |
 
@@ -203,8 +219,8 @@ The [workflow terminology](references/workflow/terminology.md) and
   [ChemE-as-Code](https://github.com/ChemE-as-Code/core), [arXiv:2611.07947](https://arxiv.org/abs/2611.07947)
 - John Kitchin's Knowhow (MIT) provides skills for IDAES, optimization,
   scientific review, and writing. [Knowhow](https://github.com/jkitchin/knowhow)
-- PrOMMiS PSE Skills covers building and diagnosing IDAES and WaterTAP
-  flowsheets. [PrOMMiS PSE Skills](https://github.com/prommis/pse-skills)
+- [PrOMMiS PSE Skills](https://github.com/prommis/pse-skills), when installed,
+  supports interactive IDAES and WaterTAP flowsheet construction and diagnosis.
 - Ahuora agent plugins (MIT) expose flowsheet building and diagnosis through
   MCP. [Ahuora agent plugins](https://github.com/waikato-ahuora-smart-energy-systems/ahuora-agent-plugins)
 - Writing-tell advisories draw on KalarisLabs' academic writing skill (MIT).

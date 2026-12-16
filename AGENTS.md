@@ -1,8 +1,8 @@
 # Agentic PSE
 
-This repository is the canonical source for the 10-skill `pse` core plugin (Agentic PSE), the canonical shared `plugin/kit/`, the unified `pse` marketplace catalog, its validation suite, and worked examples. Sibling organization repositories own visualization and manuscript tooling ([`agentic-pse/pse-visualize`](https://github.com/agentic-pse/pse-visualize)), bibliographic verification, Zotero evidence, and figure digitization ([`agentic-pse/pse-sources`](https://github.com/agentic-pse/pse-sources)), and public evaluation methodology ([`agentic-pse/benchmarks`](https://github.com/agentic-pse/benchmarks)).
+This repository is the canonical source for the 15-skill `pse` core plugin (Agentic PSE), the canonical shared `plugin/kit/`, the unified `pse` marketplace catalog, its validation suite, and worked examples. Sibling organization repositories own visualization and manuscript tooling ([`agentic-pse/pse-visualize`](https://github.com/agentic-pse/pse-visualize)), bibliographic verification, Zotero evidence, and figure digitization ([`agentic-pse/pse-sources`](https://github.com/agentic-pse/pse-sources)), and public evaluation methodology ([`agentic-pse/benchmarks`](https://github.com/agentic-pse/benchmarks)).
 
-- `plugin/` owns the installable `pse` plugin payload: 10 skills across three packs (`core`, `study`, `idaes`), references, canonical shared `kit/`, assets, scripts, and Setup.
+- `plugin/` owns the installable `pse` plugin payload: 15 skills across three packs (`core`, `study`, `idaes`), references, canonical shared `kit/`, assets, scripts, and Setup.
 - `.claude-plugin/marketplace.json` owns the root marketplace catalog (`pse` from `./plugin` plus `git-subdir` entries for `pse-visualize` and `pse-sources`).
 - `scripts/`, `tests/`, `docs/`, and `examples/` own validation, packaging, kit synchronization, architecture documentation, and worked studies.
 - `.github/` owns the issue and pull request templates, public hygiene check, CI workflows, and shared contributing and security files.

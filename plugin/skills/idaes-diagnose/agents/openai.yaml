@@ -1,0 +1,4 @@
+interface:
+  display_name: "PSE: IDAES — Diagnose"
+  short_description: "Diagnose an IDAES model failure with numerical evidence"
+  default_prompt: "Use $pse:idaes-diagnose to diagnose an IDAES model failure with numerical evidence."

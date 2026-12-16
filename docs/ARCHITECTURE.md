@@ -17,11 +17,13 @@ plugin/                           Installable payload (staged by scripts/package
   kit/                            Canonical shared kit (CONTRACT.md, BANNED.md, pse_contract.py, check_prose.py, manuscript_text.py)
   README.md                       Plugin user guide
   packs.json                      Feature-pack membership (`core`, `study`, `idaes`) and routing lines
-  skills/<skill>/SKILL.md         10 callable core skills (pse:<skill>) and agents/openai.yaml
+  skills/<skill>/SKILL.md         15 callable core skills (pse:<skill>) and agents/openai.yaml
   references/
     workflow/                     Operating model, method, testing, domain standards, datasets, review
+    idaes/                        Ecosystem routing, modeling playbooks, and upstream conventions
     hosts/                        Host guides and the shared Stop-hook reference
   assets/workflow/                Project templates, managed protocol, and host hook templates
+  scripts/idaes/                  Environment inventory and five model checks with shared JSON output
   scripts/workflow/               Deterministic checks, setup, datasets, analysis authority, hooks
 examples/                         Worked tool and analysis studies (outside the payload)
 scripts/                          Offline validation, package inventory, kit lock/sync, local sync helpers
@@ -37,21 +39,21 @@ The `agentic-pse` organization separates scientific modeling and review from
 heavy rendering toolchains, bibliographic companions, and benchmark reporting:
 
 - **[`agentic-pse/agentic-pse`](https://github.com/agentic-pse/agentic-pse) (`pse`):**
-  10 core workflow, numerical diagnosis, modeling, dataset, audit, and IDAES
+  15 core workflow, numerical diagnosis, modeling, dataset, audit, and IDAES
   skills under `pse:<skill>`, canonical shared `plugin/kit/`, and worked studies.
 - **[`agentic-pse/pse-visualize`](https://github.com/agentic-pse/pse-visualize) (`pse-visualize`):**
   9 engineering visualization, flowsheet, document/slide rendering, writing,
   and prose-inspection skills (`plot`, `tikz`, `flowsheet`, `latex`, `quarto`,
-  `beamer`, `touying`, `write`, `prose`) under `pse-visualize:<skill>`.
+  `beamer`, `touying`, `write`, `prose`) under `pse-visualize:<skill>` when installed.
 - **[`agentic-pse/pse-sources`](https://github.com/agentic-pse/pse-sources) (`pse-sources`):**
   3 bibliographic verification, Zotero evidence, and figure-digitization skills
-  (`cite`, `zotero`, `digitize`) under `pse-sources:<skill>` plus the
+  (`cite`, `zotero`, `digitize`) under `pse-sources:<skill>` when installed, plus the
   `pse-zotero` Python package.
 - **[`agentic-pse/benchmarks`](https://github.com/agentic-pse/benchmarks):**
   public evaluation methodology and redacted aggregate leaderboards keyed by
   source commit and payload tree hash.
 
-Core owns 10 skills under the `pse:<skill>` namespace:
+Core owns 15 skills under the `pse:<skill>` namespace:
 
 | Group | Skills | Role |
 |---|---|---|
@@ -60,6 +62,8 @@ Core owns 10 skills under the `pse:<skill>` namespace:
 | Independent checks | `review`, `audit` | Check scientific support and practice leanness |
 | Retained data | `data` | Validate `dataset.toml` and Tier 0 CSV datasets and trace lineage |
 | Ecosystem | `idaes` | Apply IDAES-family conventions and preflight upstream pull requests (`upstream_preflight.py`) |
+| Diagnosis and initialization | `idaes-diagnose`, `idaes-scale-init` | Diagnose solver failures, scale equations, and initialize models |
+| Model construction | `idaes-properties`, `idaes-units-flowsheets`, `idaes-costing` | Verify property and reaction packages, connect units, and check costing order |
 
 Companion plugins (`pse-visualize` and `pse-sources`) interoperate softly via
 `plugin/kit/CONTRACT.md` when installed and never require one another at runtime.

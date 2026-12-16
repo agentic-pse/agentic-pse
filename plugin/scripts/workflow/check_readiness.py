@@ -30,7 +30,9 @@ def sections() -> list[dict]:
         ("Core", "ready" if core_ready else "incomplete", [
             f"Git: {'present' if git else 'missing'}",
             f"Python: {python_version} ({'supported' if python_ready else 'Python 3.11 or newer required'})",
-            "Skills: pse:setup, pse:research, pse:diagnose, pse:design, pse:build, pse:analyze, pse:review, pse:audit, pse:data, pse:idaes",
+            "Skills: pse:setup, pse:research, pse:diagnose, pse:design, pse:build, pse:analyze, pse:review, pse:audit, pse:data, "
+            "pse:idaes, pse:idaes-diagnose, pse:idaes-scale-init, pse:idaes-properties, "
+            "pse:idaes-units-flowsheets, pse:idaes-costing",
             "Numerical runs also need the repository's selected solver and dependencies.",
         ]),
         ("Workflow automation (optional)", workflow_auto_state, [

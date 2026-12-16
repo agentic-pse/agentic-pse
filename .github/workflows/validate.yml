@@ -74,4 +74,11 @@ jobs:
         run: python plugin/scripts/workflow/setup_scientific_project.py --detect --repo .
 
       - name: Run cross-platform tests
-        run: python -m unittest tests/test_readiness.py tests/test_packs.py tests/test_upstream_preflight.py tests/test_check_dataset.py tests/test_install_script.py tests/test_analysis_authority.py -v
+        run: >-
+          python -m unittest tests/test_readiness.py tests/test_packs.py
+          tests/test_upstream_preflight.py tests/test_check_dataset.py
+          tests/test_install_script.py tests/test_analysis_authority.py
+          tests/test_idaes_common.py tests/test_idaes_env_inventory.py
+          tests/test_idaes_diagnostics.py tests/test_idaes_scaling.py
+          tests/test_idaes_properties.py tests/test_idaes_flowsheet_report.py
+          tests/test_idaes_costing.py -v

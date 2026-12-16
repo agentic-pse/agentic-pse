@@ -51,16 +51,30 @@ class PackTests(unittest.TestCase):
 
     def test_enabled_auto_packs_add_only_their_routing_line(self):
         line = f"- {PACKS['idaes']['routing_line']}"
+        partial = next(
+            f"- {item['text']}" for item in load_packs()["partial_lines"] if item["skills"] == ["idaes"]
+        )
         undeclared = render_protocol(*ARGUMENTS, packs=None)
         self.assertNotIn(line, undeclared)
-        for kwargs in (
-            {"packs": ["core", "idaes"]},
-            {"packs": ["core"], "include_skills": ["idaes"]},
-            {"include_skills": ["idaes"]},
-        ):
+        enabled = render_protocol(*ARGUMENTS, packs=["core", "idaes"]).splitlines()
+        self.assertIn(line, enabled)
+        self.assertNotIn(partial, enabled)
+        for kwargs in ({"packs": ["core"]}, {}):
             with self.subTest(**kwargs):
-                self.assertIn(line, render_protocol(*ARGUMENTS, **kwargs).splitlines())
-        self.assertNotIn(line, render_protocol(*ARGUMENTS, packs=["core", "idaes"], exclude_skills=["idaes"]))
+                block = render_protocol(*ARGUMENTS, include_skills=["idaes"], **kwargs)
+                lines = block.splitlines()
+                self.assertIn(partial, lines)
+                self.assertNotIn(line, lines)
+                self.assertEqual({"idaes"}, named_skills(block) & set(PACKS["idaes"]["skills"]))
+
+        excluded = render_protocol(*ARGUMENTS, packs=["core", "idaes"], exclude_skills=["idaes"])
+        self.assertNotIn(line, excluded.splitlines())
+        self.assertNotIn(partial, excluded.splitlines())
+        individual = [row for row in excluded.splitlines() if "pse:idaes" in row]
+        self.assertCountEqual(
+            [named_skills(row) for row in individual],
+            [{skill} for skill in PACKS["idaes"]["skills"] if skill != "idaes"],
+        )
         everything = render_protocol(*ARGUMENTS, packs=list(PACKS))
         self.assertEqual(undeclared, everything.replace(f"\n{line}", ""))
 

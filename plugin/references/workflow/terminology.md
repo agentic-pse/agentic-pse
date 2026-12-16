@@ -28,7 +28,8 @@ _Avoid_: “context” as a phase name or tool when referring to a stage.
 
 **Supporting tool**:
 A capability invoked by a workflow stage and normally returning evidence or
-files to that stage. Core tools are `audit`, `data`, and `idaes`; companion
+files to that stage. Core tools include `audit`, `data`, and the six skills in the
+[IDAES pack](../idaes/ecosystem-overview.md#skill-routing-map). Companion
 plugins add visualization, prose-inspection, and source tools when installed.
 _Avoid_: workflow stage or an extra step in the agent path.
 

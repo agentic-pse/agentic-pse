@@ -1,0 +1,4 @@
+interface:
+  display_name: "PSE: IDAES — Costing"
+  short_description: "Check IDAES costing order and the basis for LCOW"
+  default_prompt: "Use $pse:idaes-costing to check IDAES costing order and the basis for LCOW."
