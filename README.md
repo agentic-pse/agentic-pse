@@ -131,6 +131,7 @@ for wiring `AGENTS.md` and invoking skills in any host.
 
 ## Worked examples
 
+- **[IDAES convergence rescue](examples/idaes-convergence-rescue/)** (`analysis`) — five-stage IDAES 2.13 recycle-flash rescue (`S0`–`S4`) exercising `collect_idaes_diagnostics.py`, `audit_scaling.py`, and `flowsheet_report.py`
 - **[Peng–Robinson derivative kernel](examples/eos-derivative-kernel/)** (`tool`)
 - **[`tannerpolley/epcsaft`](https://github.com/tannerpolley/epcsaft)** (`tool`)
 - **[HDA recycle optimization](examples/hda-recycle-optimization/)** (`analysis`)
